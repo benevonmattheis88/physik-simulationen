@@ -32,6 +32,8 @@ elektrizitaet/
     Stromkreis_Labor.html
     Ersatzwiderstand_herleiten.html
     Heiss_Kaltleiter.html      Heißleiter (NTC) und Kaltleiter (PTC): R-ϑ- und U-I-Diagramm
+  oberstufe/
+    Feldlabor.html             elektrisches Feld: Ladungen, Feldlinien, Äquipotentiallinien, Plattenkondensator
 energie/
   mittelstufe/
     Energiefluss_Baukasten.html
@@ -218,6 +220,15 @@ Mit Wechselspannung starten: `?spannung=wechsel` vor das `#` setzen, z. B. https
 | Schräg | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#schraeg |
 | Früher gedacht | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#frueher-gedacht |
 | Zielwurf | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#zielwurf |
+
+### Feldlabor
+
+| Reiter | Direktlink |
+|---|---|
+| Ladungen | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Feldlabor.html#ladungen |
+| Plattenkondensator | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Feldlabor.html#kondensator |
+
+Lehreransicht mit Formeln: `-lehrer` anhängen, z. B. `Feldlabor.html#kondensator-lehrer`.
 
 ### Prisma-Labor
 
