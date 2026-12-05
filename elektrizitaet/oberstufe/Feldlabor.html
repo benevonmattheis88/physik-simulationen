@@ -1,0 +1,936 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Feldlabor: elektrisches Feld, Feldlinien und Potenzial</title>
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3;
+          --blue:#1F4E79; --red:#C0392B; --green:#2E7D32; --plus:#c62828; --minus:#1f5fbf; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#eef1f5; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.45rem; overflow-y:auto; }
+  body.nopanel #panel { display:none; }
+  #ctrl, #info { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .tabs { display:flex; gap:5px; flex-wrap:wrap; }
+  .tabs button { flex:1 1 auto; }
+  button { font:inherit; font-size:1rem; padding:.5rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:2.6rem; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:var(--green); color:#fff; border-color:var(--green); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  .par { display:flex; flex-direction:column; gap:.15rem; }
+  .par .head { display:flex; justify-content:space-between; align-items:baseline; font-size:1rem; gap:.5rem; }
+  .par .head output { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .par .line { display:flex; align-items:center; gap:6px; }
+  .par .line button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .par input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row { display:flex; align-items:center; gap:8px; font-size:1rem; }
+  .row label { flex:0 0 auto; }
+  select { font:inherit; font-size:1rem; padding:.3rem; flex:1; min-width:0; min-height:2.4rem; }
+  .checks { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:1rem; }
+  .checks label { display:flex; align-items:center; gap:5px; min-height:1.9rem; }
+  .checks input { width:1.3rem; height:1.3rem; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 0; white-space:nowrap; padding-left:.3rem; padding-right:.3rem; }
+  .btns button.klein { flex:0 0 auto; }
+  .seg { display:flex; gap:0; flex:1; }
+  .seg button { flex:1; border-radius:0; padding-left:.2rem; padding-right:.2rem; }
+  .seg button:first-child { border-radius:8px 0 0 8px; }
+  .seg button:last-child { border-radius:0 8px 8px 0; }
+  #out table { border-collapse:collapse; width:100%; font-size:.98rem; font-variant-numeric:tabular-nums; }
+  #out td { padding:.12rem .25rem; border-bottom:1px solid #eef1f5; vertical-align:baseline; }
+  #out td:last-child { text-align:right; font-weight:600; white-space:nowrap; }
+  #out .hint { font-size:.9rem; color:var(--muted); }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.4rem .55rem; line-height:1.35; }
+  #expl p { margin:.25rem 0; }
+  .formel { font-size:.98rem; background:#fbf8ee; border:1px solid #eadfb8; border-radius:8px; padding:.3rem .55rem; line-height:1.7; }
+  .formel summary { cursor:pointer; font-weight:600; min-height:1.8rem; display:flex; align-items:center; }
+  .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.92em; margin:0 .1em; }
+  .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .15em; }
+  .frac > span:last-child { padding:0 .15em; }
+  #notes table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  #notes td, #notes th { border-bottom:1px solid var(--line); padding:.2rem .25rem; text-align:right; white-space:nowrap; }
+  #notes th { color:var(--muted); font-weight:600; font-size:.8rem; white-space:normal; vertical-align:bottom; }
+  #notes .empty { font-size:.9rem; color:var(--muted); }
+  details.small summary { cursor:pointer; min-height:1.9rem; display:flex; align-items:center; }
+  .small { font-size:.86rem; color:var(--muted); line-height:1.35; }
+  .hidden { display:none !important; }
+  #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
+
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; }
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.88); border:1px solid #c3ccd8; border-radius:10px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active { background:#dde5ef; }
+
+  @media (max-height: 800px) {
+    h1 { display:none; }
+    button { padding:.35rem .6rem; min-height:2.4rem; }
+    .par input[type=range] { height:1.7rem; }
+    .checks label { min-height:1.6rem; }
+  }
+  @media (max-width: 900px) and (orientation: landscape) { #panel { flex-basis:21rem; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:44vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.4rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:min(105vw, 58vh); }
+    body.nopanel #stage { height:100vh; height:100dvh; }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+  }
+
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Feldbild: Ladungen, Feldlinien und Äquipotentiallinien"></canvas>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="ctrl">
+      <h1>Feldlabor</h1>
+      <div id="lehrerHinweis" class="hidden">Lehreransicht: mit Formeln</div>
+      <div class="tabs">
+        <button data-tab="lad">Ladungen</button>
+        <button data-tab="kond">Plattenkondensator</button>
+      </div>
+
+      <div class="row" data-sc="lad"><label for="preset">Anordnung</label><select id="preset">
+        <option value="einzel">Einzelne Ladung</option>
+        <option value="dipol">Dipol (+ und −)</option>
+        <option value="gleich">Zwei gleiche Ladungen (+ +)</option>
+        <option value="ungleich">Ungleiche Ladungen (+2 nC, −1 nC)</option>
+        <option value="vier">Vier Ladungen im Quadrat</option>
+        <option value="leer">Leer (selbst setzen)</option>
+      </select></div>
+      <div class="btns" data-sc="lad">
+        <button id="addP" title="Positive Ladung hinzufügen">+ Ladung</button>
+        <button id="addN" title="Negative Ladung hinzufügen">− Ladung</button>
+        <button id="delQ" title="Ausgewählte Ladung entfernen">Entfernen</button>
+      </div>
+      <div class="par" data-k="q" data-sc="lad"><div class="head"><span id="qLab">Ladung Q (angetippte)</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="par" data-k="U" data-sc="kond"><div class="head"><span>Spannung U</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="d" data-sc="kond"><div class="head"><span>Plattenabstand d</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="L" data-sc="kond"><div class="head"><span>Plattenlänge</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="checks">
+        <label><input id="cbLines" type="checkbox" checked>Feldlinien</label>
+        <label><input id="cbEqui" type="checkbox" checked>Äquipotentiallinien</label>
+        <label><input id="cbPot" type="checkbox">Potenzial als Farbe</label>
+        <label><input id="cbVec" type="checkbox">Feldpfeile</label>
+        <label><input id="cbProbe" type="checkbox" checked>Probeladung</label>
+        <label><input id="cbGrid" type="checkbox">Gitter (1 cm)</label>
+      </div>
+      <div class="row"><label>Probeladung q</label>
+        <div class="seg"><button id="qpP" class="on">+1 nC</button><button id="qpN">−1 nC</button></div></div>
+    </div>
+    <div id="info">
+      <div id="out"></div>
+      <details class="formel hidden" id="formelBox" open><summary>Formeln</summary><div id="formel"></div></details>
+      <div id="expl"></div>
+      <div class="btns"><button id="noteBtn" class="go">Messwert notieren</button></div>
+      <div id="notes"></div>
+      <div class="btns hidden" id="noteMore">
+        <button id="noteUndo">Letzten löschen</button>
+        <button id="noteClear">Alle löschen</button>
+        <button id="noteCsv" title="Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle</button>
+      </div>
+      <div class="btns"><button id="reset">Zurücksetzen</button></div>
+      <details class="small"><summary>Hinweise und Vereinfachungen</summary><div id="simpl"></div></details>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const FONT = "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const K = 8.9875e9, EPS0 = 8.854e-12;        // k = 1/(4πε0) in N m²/C², ε0 in As/(Vm)
+  const VIEW_W = 0.40, VIEW_H = 0.30;            // fester Ausschnitt: mindestens 40 cm × 30 cm sichtbar
+  const RQ = 0.008;                              // gezeichneter Kugelradius 8 mm (vergrößert)
+  const LINES_PER_NC = 8;                        // Feldlinien je nC (Ladungen)
+  const KOND_LINE = 2.5e-9;                      // Ladung je Meter Plattentiefe pro Feldlinie in C/m (Kondensator)
+  const PMAX = { lad:1000, kond:2000 };          // feste Farbskala in V
+  const EQ_STEP = 100;                           // Äquipotentiallinien alle 100 V
+  const ESC = { lad:2000, kond:10000 };          // Pfeilmaßstab: 1 cm Pfeil ≙ … V/m
+  const QMAX = 6;                                // höchstens 6 Ladungen
+  const C_LINE = "#2c3e50", C_F = "#e67e22", C_E = "#1d2733";
+  const PARS = {
+    q: { min:-5,  max:5,    step:0.5 },          // nC
+    U: { min:0,   max:2000, step:50 },           // V
+    d: { min:2,   max:12,   step:0.5 },          // cm
+    L: { min:8,   max:30,   step:1 }             // cm
+  };
+  const PRESETS = {
+    einzel:   [[0, 0, 2]],
+    dipol:    [[-0.06, 0, 2], [0.06, 0, -2]],
+    gleich:   [[-0.06, 0, 2], [0.06, 0, 2]],
+    ungleich: [[-0.05, 0, 2], [0.05, 0, -1]],
+    vier:     [[-0.06, 0.06, 1.5], [0.06, 0.06, -1.5], [0.06, -0.06, 1.5], [-0.06, -0.06, -1.5]],
+    leer:     []
+  };
+  const PRESET_N = { einzel:"Einzelne Ladung", dipol:"Dipol", gleich:"Zwei gleiche Ladungen", ungleich:"Ungleiche Ladungen", vier:"Vier Ladungen", leer:"Eigene Anordnung" };
+  const S = {
+    scene:"lad", teach:false, view:"3d", fs:1,
+    preset:"dipol", charges:[], sel:0, edited:false,
+    probe:{ lad:{ x:0, y:0.08 }, kond:{ x:0, y:0 } }, qp:1,
+    val:{ q:2, U:1000, d:5, L:20 },
+    notes:[], cache:{}
+  };
+  const V = { w:1, h:1, pxm:1, cx:0, cy:0, hw:0.2, hh:0.15 };
+
+  const de = (v, n) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(n).replace(".", ",");
+  const sig = (v, n) => { if (v === 0) return "0"; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return de(v, Math.min(d, 6)); };
+  const fmtE = E => E >= 1000 ? sig(E / 1000, 3) + " kV/m" : Math.round(E) + " V/m";
+  const fmtQ = q => (q > 0 ? "+" : "") + de(q, q % 1 ? 1 : 0) + " nC";
+  const sx = x => V.cx + x * V.pxm, sy = y => V.cy - y * V.pxm;
+  const wx = p => (p - V.cx) / V.pxm, wy = p => (V.cy - p) / V.pxm;
+
+  // ---------- Farben: feste Potenzialskala (0 V = Erde = grün), wie im Stromkreis-Labor ----------
+  function potHue(v) { const m = PMAX[S.scene]; v = Math.max(-m, Math.min(m, v)); return v >= 0 ? 125 * (1 - Math.pow(v / m, 0.75)) : 125 + (-v) / m * 150; }
+  const potColor = (v, l) => "hsl(" + potHue(v).toFixed(1) + ",78%," + (l || 42) + "%)";
+  function hsl2rgb(h, s, l) {
+    h /= 360; const q = l < .5 ? l * (1 + s) : l + s - l * s, p = 2 * l - q;
+    const f = t => { t = (t + 1) % 1; return t < 1 / 6 ? p + (q - p) * 6 * t : t < .5 ? q : t < 2 / 3 ? p + (q - p) * (2 / 3 - t) * 6 : p; };
+    return [f(h + 1 / 3) * 255, f(h) * 255, f(h - 1 / 3) * 255];
+  }
+
+  // ---------- Physik: Punktladungen ----------
+  function fieldLad(x, y, out) {
+    let ex = 0, ey = 0, p = 0, rmin = 1e9;
+    for (const c of S.charges) {
+      const dx = x - c.x, dy = y - c.y, r2 = dx * dx + dy * dy + 1e-12, r = Math.sqrt(r2), kq = K * c.q * 1e-9;
+      ex += kq * dx / (r2 * r); ey += kq * dy / (r2 * r); p += kq / r; if (r < rmin) rmin = r;
+    }
+    out[0] = ex; out[1] = ey; out[2] = p; out[3] = rmin; return out;
+  }
+
+  // ---------- Physik: Plattenkondensator (2D, Platten unendlich tief) ----------
+  // Jede Platte besteht aus N Streifen mit gleichmäßiger Ladung λ (C/m). Feld und Potenzial eines Streifens sind exakt bekannt.
+  let KD = null;
+  function stripAdd(out, x, y, xc, yc, lam, w) {
+    const u2 = x - xc + w / 2, u1 = x - xc - w / 2; let yy = y - yc;
+    if (Math.abs(yy) < 1e-9) yy = yy < 0 ? -1e-9 : 1e-9;
+    const l1 = 0.5 * Math.log(u1 * u1 + yy * yy + 1e-20), l2 = 0.5 * Math.log(u2 * u2 + yy * yy + 1e-20);
+    const a1 = Math.atan(u1 / yy), a2 = Math.atan(u2 / yy), c = lam / (2 * Math.PI * EPS0 * w);
+    out[0] += c * (l2 - l1); out[1] += c * (a2 - a1);
+    out[2] -= c * ((u2 * l2 - u2 + yy * a2) - (u1 * l1 - u1 + yy * a1));
+  }
+  function solveKond() {
+    const U = S.val.U, d = S.val.d / 100, L = S.val.L / 100, key = U + "|" + d + "|" + L;
+    if (KD && KD.key === key) return KD;
+    const N = 60, w = L / N, xs = [], y0 = d / 2;
+    for (let i = 0; i < N; i++) xs.push(-L / 2 + (i + 0.5) * w);
+    // Gleichungssystem: Potenzial der oberen Platte = +U/2, untere Platte spiegelbildlich mit −λ (−U/2)
+    const A = [], b = [], o = [0, 0, 0];
+    for (let i = 0; i < N; i++) {
+      const row = new Float64Array(N);
+      for (let j = 0; j < N; j++) { o[0] = o[1] = o[2] = 0; stripAdd(o, xs[i], y0, xs[j], y0, 1, w); stripAdd(o, xs[i], y0, xs[j], -y0, -1, w); row[j] = o[2]; }
+      A.push(row); b.push(U / 2);
+    }
+    for (let c = 0; c < N; c++) {                 // Gauß-Elimination mit Pivotsuche
+      let p = c; for (let r = c + 1; r < N; r++) if (Math.abs(A[r][c]) > Math.abs(A[p][c])) p = r;
+      [A[c], A[p]] = [A[p], A[c]]; [b[c], b[p]] = [b[p], b[c]];
+      for (let r = c + 1; r < N; r++) { const f = A[r][c] / A[c][c]; if (!f) continue; for (let k = c; k < N; k++) A[r][k] -= f * A[c][k]; b[r] -= f * b[c]; }
+    }
+    const lam = new Float64Array(N);
+    for (let r = N - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < N; k++) s -= A[r][k] * lam[k]; lam[r] = s / A[r][r]; }
+    let Q = 0; for (let i = 0; i < N; i++) Q += lam[i];
+    KD = { key, U, d, L, N, w, xs, lam, y0, Q };
+    return KD;
+  }
+  function fieldKond(x, y, out) {
+    const k = solveKond(); out[0] = out[1] = out[2] = 0;
+    for (let j = 0; j < k.N; j++) { if (!k.lam[j]) continue; stripAdd(out, x, y, k.xs[j], k.y0, k.lam[j], k.w); stripAdd(out, x, y, k.xs[j], -k.y0, -k.lam[j], k.w); }
+    out[2] += k.U / 2;                             // untere Platte geerdet: 0 V
+    out[3] = 1; return out;
+  }
+  const field = (x, y, out) => S.scene === "lad" ? fieldLad(x, y, out || [0, 0, 0, 0]) : fieldKond(x, y, out || [0, 0, 0, 0]);
+
+  // ---------- Feldlinien ----------
+  function inView(x, y, m) { return Math.abs(x) < V.hw + m && Math.abs(y) < V.hh + m; }
+  function traceLad(x, y, dir) {
+    const pts = [[x, y]], o = [0, 0, 0, 0];
+    for (let n = 0; n < 3000; n++) {
+      fieldLad(x, y, o); let E = Math.hypot(o[0], o[1]); if (E < 1e-6) return { pts, end:"stop" };
+      const h = Math.min(0.003, Math.max(0.0005, 0.2 * o[3]));
+      const mx = x + dir * o[0] / E * h / 2, my = y + dir * o[1] / E * h / 2;
+      fieldLad(mx, my, o); E = Math.hypot(o[0], o[1]); if (E < 1e-6) return { pts, end:"stop" };
+      x += dir * o[0] / E * h; y += dir * o[1] / E * h; pts.push([x, y]);
+      for (const c of S.charges) if (Math.hypot(x - c.x, y - c.y) < 0.004) { pts.push([c.x, c.y]); return { pts, end:c.q > 0 ? "plus" : "minus" }; }
+      if (!inView(x, y, 0.03)) return { pts, end:"out" };
+    }
+    return { pts, end:"max" };
+  }
+  function linesLad() {
+    const lines = [], cs = S.charges;
+    const seeds = c => {
+      const n = Math.max(2, Math.round(Math.abs(c.q) * LINES_PER_NC)); let ref = 0, best = 1e9;
+      for (const o of cs) { const r = Math.hypot(o.x - c.x, o.y - c.y); if (o !== c && r < best) { best = r; ref = Math.atan2(o.y - c.y, o.x - c.x); } }
+      const a = []; for (let k = 0; k < n; k++) a.push(ref + Math.PI / n + k * 2 * Math.PI / n); return a;
+    };
+    for (const c of cs) if (c.q > 0) for (const a of seeds(c)) {
+      const t = traceLad(c.x + 0.004 * Math.cos(a), c.y + 0.004 * Math.sin(a), 1); t.pts.unshift([c.x, c.y]); lines.push(t.pts);
+    }
+    // Von negativen Ladungen rückwärts: nur Linien behalten, die nicht schon von einer positiven Ladung kommen
+    for (const c of cs) if (c.q < 0) for (const a of seeds(c)) {
+      const t = traceLad(c.x + 0.004 * Math.cos(a), c.y + 0.004 * Math.sin(a), -1);
+      if (t.end === "plus") continue; t.pts.unshift([c.x, c.y]); lines.push(t.pts.reverse());
+    }
+    return lines;
+  }
+  function linesKond() {
+    const k = solveKond(), lines = [], o = [0, 0, 0, 0];
+    if (k.U <= 0) return lines;
+    const dl = 0.0003, side = [[], []];          // Ladung je Streifen auf Ober- und Unterseite der oberen Platte
+    for (let j = 0; j < k.N; j++) {
+      fieldKond(k.xs[j], k.y0 + dl, o); const up = Math.max(0, o[1]);
+      fieldKond(k.xs[j], k.y0 - dl, o); const dn = Math.max(0, -o[1]);
+      const f = up + dn > 0 ? up / (up + dn) : 0.5;
+      side[0].push(k.lam[j] * f); side[1].push(k.lam[j] * (1 - f));
+    }
+    const h = 0.0012;
+    [[0, 1], [1, -1]].forEach(([si, sg]) => {
+      let acc = 0, next = KOND_LINE / 2;
+      for (let j = 0; j < k.N; j++) {
+        const a0 = acc; acc += side[si][j];
+        while (next <= acc) {
+          let x = k.xs[j] - k.w / 2 + (next - a0) / (side[si][j] || 1) * k.w, y = k.y0 + sg * 0.0004; next += KOND_LINE;
+          const pts = [[x, k.y0], [x, y]];
+          for (let n = 0; n < 1500; n++) {
+            fieldKond(x, y, o); let E = Math.hypot(o[0], o[1]); if (E < 1e-3) break;
+            const yb = -k.y0, hit = (ya, yn, xa, xn) => (ya - yb) * (yn - yb) <= 0 && Math.abs(xa) <= k.L / 2 + 0.001 ? [xa + (ya - yb) / (ya - yn) * (xn - xa), yb] : null;
+            const px = x + o[0] / E * h, py = y + o[1] / E * h, h1 = hit(y, py, x, px);   // untere Platte schon im Vorschritt getroffen?
+            if (h1) { pts.push(h1); break; }
+            const mx = x + o[0] / E * h / 2, my = y + o[1] / E * h / 2;
+            fieldKond(mx, my, o); E = Math.hypot(o[0], o[1]); if (E < 1e-3) break;
+            const nx = x + o[0] / E * h, ny = y + o[1] / E * h, h2 = hit(y, ny, x, nx);
+            if (h2) { pts.push(h2); break; }
+            x = nx; y = ny; pts.push([x, y]);
+            if (!inView(x, y, 0.03)) break;
+          }
+          lines.push(pts);
+        }
+      }
+    });
+    return lines;
+  }
+
+  // ---------- Potenzialgitter und Äquipotentiallinien (Marching Squares) ----------
+  function buildGrid() {
+    const g = S.scene === "lad" ? 6 : 8, nx = Math.floor(V.w / g) + 2, ny = Math.floor(V.h / g) + 2, phi = new Float32Array(nx * ny), o = [0, 0, 0, 0];
+    for (let j = 0; j < ny; j++) for (let i = 0; i < nx; i++) {
+      field(wx(i * g), wy(j * g), o); phi[j * nx + i] = Math.max(-1e6, Math.min(1e6, o[2]));
+    }
+    return { g, nx, ny, phi };
+  }
+  function levels() {
+    const L = [];
+    if (S.scene === "lad") { for (let v = -PMAX.lad; v <= PMAX.lad; v += EQ_STEP) L.push(v); }
+    else for (let v = EQ_STEP; v < S.val.U; v += EQ_STEP) L.push(v);
+    return L;
+  }
+  function contour(G, lev) {
+    const { g, nx, ny, phi } = G, seg = [];
+    for (let j = 0; j < ny - 1; j++) for (let i = 0; i < nx - 1; i++) {
+      const a = phi[j * nx + i], b = phi[j * nx + i + 1], c = phi[(j + 1) * nx + i + 1], d = phi[(j + 1) * nx + i];
+      if (Math.abs(a) > 5e4 || Math.abs(b) > 5e4 || Math.abs(c) > 5e4 || Math.abs(d) > 5e4) continue;
+      const idx = (a > lev ? 8 : 0) | (b > lev ? 4 : 0) | (c > lev ? 2 : 0) | (d > lev ? 1 : 0);
+      if (idx === 0 || idx === 15) continue;
+      const x0 = i * g, y0 = j * g;
+      const T = [x0 + g * (lev - a) / (b - a), y0], R = [x0 + g, y0 + g * (lev - b) / (c - b)];
+      const B = [x0 + g * (lev - d) / (c - d), y0 + g], Lf = [x0, y0 + g * (lev - a) / (d - a)];
+      const ctr = (a + b + c + d) / 4 > lev;
+      switch (idx) {
+        case 1: case 14: seg.push(Lf, B); break;
+        case 2: case 13: seg.push(B, R); break;
+        case 3: case 12: seg.push(Lf, R); break;
+        case 4: case 11: seg.push(T, R); break;
+        case 6: case 9: seg.push(T, B); break;
+        case 7: case 8: seg.push(Lf, T); break;
+        case 5: if (ctr) seg.push(Lf, T, B, R); else seg.push(Lf, B, T, R); break;
+        case 10: if (ctr) seg.push(T, R, Lf, B); else seg.push(Lf, T, B, R); break;
+      }
+    }
+    return seg;
+  }
+  function potImage(G) {
+    const c = document.createElement("canvas"); c.width = G.nx; c.height = G.ny;
+    const x = c.getContext("2d"), im = x.createImageData(G.nx, G.ny);
+    for (let k = 0; k < G.nx * G.ny; k++) {
+      const [r, gg, bb] = hsl2rgb(potHue(G.phi[k]), 0.7, 0.8);
+      im.data[4 * k] = r; im.data[4 * k + 1] = gg; im.data[4 * k + 2] = bb; im.data[4 * k + 3] = 255;
+    }
+    x.putImageData(im, 0, 0); return c;
+  }
+  function cacheKey() {
+    return S.scene + "|" + V.w + "x" + V.h + "|" + (S.scene === "lad" ? S.charges.map(c => c.x.toFixed(4) + "," + c.y.toFixed(4) + "," + c.q).join(";") : S.val.U + "," + S.val.d + "," + S.val.L);
+  }
+  function ensureCache() {
+    const key = cacheKey(), C = S.cache;
+    if (C.key === key) return C;
+    C.key = key; C.lines = null; C.grid = null; C.img = null; C.segs = null; return C;
+  }
+  const getLines = C => C.lines || (C.lines = S.scene === "lad" ? linesLad() : linesKond());
+  const getGrid = C => C.grid || (C.grid = buildGrid());
+  function getSegs(C) {
+    if (C.segs) return C.segs;
+    const G = getGrid(C); C.segs = levels().map(v => ({ v, s:contour(G, v) })); return C.segs;
+  }
+
+  // ---------- Zeichnen ----------
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    V.w = w; V.h = h; V.pxm = Math.min(w / VIEW_W, h / VIEW_H); V.cx = w / 2; V.cy = h / 2;
+    V.hw = w / 2 / V.pxm; V.hh = h / 2 / V.pxm;
+    clampAll(); draw();
+  }
+  function txt(s, x, y, size, col, align, weight, base) {
+    ctx.font = (weight || 400) + " " + size + "px " + FONT; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "middle"; ctx.fillText(s, x, y);
+  }
+  function label(s, x, y, size, col, align) {
+    ctx.font = "600 " + size + "px " + FONT; const w = ctx.measureText(s).width;
+    const xx = align === "right" ? x - w : align === "center" ? x - w / 2 : x;
+    ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(xx - 3, y - size * 0.72, w + 6, size * 1.44);
+    txt(s, xx, y, size, col, "left", 600);
+  }
+  function arrow(x1, y1, x2, y2, col, w, head) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 1.5) return;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, hl = Math.min(head || w * 3.2 + 4, L * 0.6);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * hl * 0.8, y2 - uy * hl * 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * hl - uy * hl * 0.5, y2 - uy * hl + ux * hl * 0.5);
+    ctx.lineTo(x2 - ux * hl + uy * hl * 0.5, y2 - uy * hl - ux * hl * 0.5); ctx.closePath(); ctx.fill();
+  }
+  function headAt(pts, i, col) {
+    const a = pts[Math.max(0, i - 1)], b = pts[Math.min(pts.length - 1, i + 1)];
+    const x = sx(pts[i][0]), y = sy(pts[i][1]), dx = sx(b[0]) - sx(a[0]), dy = sy(b[1]) - sy(a[1]), L = Math.hypot(dx, dy); if (L < 1e-6) return;
+    const ux = dx / L, uy = dy / L, s = 6.5;
+    ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(x + ux * s, y + uy * s);
+    ctx.lineTo(x - ux * s - uy * s * 0.6, y - uy * s + ux * s * 0.6); ctx.lineTo(x - ux * s + uy * s * 0.6, y - uy * s - ux * s * 0.6); ctx.closePath(); ctx.fill();
+  }
+  function drawLines(C) {
+    const lines = getLines(C);
+    ctx.strokeStyle = C_LINE; ctx.lineWidth = 1.4; ctx.lineJoin = "round";
+    for (const p of lines) {
+      if (p.length < 2) continue;
+      ctx.beginPath(); ctx.moveTo(sx(p[0][0]), sy(p[0][1])); for (let i = 1; i < p.length; i++) ctx.lineTo(sx(p[i][0]), sy(p[i][1])); ctx.stroke();
+    }
+    for (const p of lines) {                     // Pfeilspitzen etwa alle 9 cm, die erste bei 4 cm
+      let s = 0, next = S.scene === "lad" ? 0.04 : Math.min(0.02, S.val.d / 200);
+      for (let i = 1; i < p.length; i++) {
+        s += Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]);
+        if (s >= next) { if (inView(p[i][0], p[i][1], -0.005)) headAt(p, i, C_LINE); next += 0.09; }
+      }
+    }
+  }
+  function drawEqui(C) {
+    ctx.lineWidth = 1.8; ctx.lineCap = "round";
+    for (const L of getSegs(C)) {
+      if (!L.s.length) continue;
+      ctx.strokeStyle = potColor(L.v); ctx.beginPath();
+      for (let i = 0; i < L.s.length; i += 2) { ctx.moveTo(L.s[i][0], L.s[i][1]); ctx.lineTo(L.s[i + 1][0], L.s[i + 1][1]); }
+      ctx.stroke();
+    }
+    ctx.setLineDash([]);
+  }
+  function drawGrid() {
+    const x0 = Math.ceil(-V.hw * 100), x1 = Math.floor(V.hw * 100), y0 = Math.ceil(-V.hh * 100), y1 = Math.floor(V.hh * 100);
+    for (let i = x0; i <= x1; i++) { ctx.strokeStyle = i % 5 ? "rgba(60,80,110,.10)" : "rgba(60,80,110,.22)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(sx(i / 100), 0); ctx.lineTo(sx(i / 100), V.h); ctx.stroke(); }
+    for (let j = y0; j <= y1; j++) { ctx.strokeStyle = j % 5 ? "rgba(60,80,110,.10)" : "rgba(60,80,110,.22)"; ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(0, sy(j / 100)); ctx.lineTo(V.w, sy(j / 100)); ctx.stroke(); }
+  }
+  function drawVectors() {
+    const o = [0, 0, 0, 0], step = 0.02, cap = 0.016, sc = ESC[S.scene];
+    for (let i = Math.ceil(-V.hw / step); i <= Math.floor(V.hw / step); i++) for (let j = Math.ceil(-V.hh / step); j <= Math.floor(V.hh / step); j++) {
+      const x = i * step, y = j * step;
+      if (S.scene === "lad" && S.charges.some(c => Math.hypot(x - c.x, y - c.y) < RQ + 0.004)) continue;
+      if (S.scene === "kond" && Math.abs(x) <= S.val.L / 200 + 0.002 && Math.abs(Math.abs(y) - S.val.d / 200) < 0.003) continue;
+      field(x, y, o); const E = Math.hypot(o[0], o[1]); if (!E) continue;
+      let len = E / sc * 0.01; const cut = len > cap; if (cut) len = cap;
+      const px = sx(x), py = sy(y), ex = o[0] / E * len * V.pxm, ey = -o[1] / E * len * V.pxm;
+      arrow(px - ex / 2, py - ey / 2, px + ex / 2, py + ey / 2, cut ? "rgba(90,90,90,.45)" : "rgba(40,40,40,.85)", 1.6, 6);
+    }
+  }
+  function drawCharge(c, idx) {
+    const x = sx(c.x), y = sy(c.y), r = RQ * V.pxm, pos = c.q > 0, sel = idx === S.sel;
+    if (S.view === "3d") {
+      ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(x + r * 0.25, y + r * 0.9, r * 0.95, r * 0.35, 0, 0, 2 * Math.PI); ctx.fill();
+      const gr = ctx.createRadialGradient(x - r * 0.35, y - r * 0.4, r * 0.1, x, y, r);
+      if (pos) { gr.addColorStop(0, "#ffb3ad"); gr.addColorStop(0.45, "#d8352a"); gr.addColorStop(1, "#7a0d0d"); }
+      else { gr.addColorStop(0, "#b8d8ff"); gr.addColorStop(0.45, "#2a6fd0"); gr.addColorStop(1, "#0b2a63"); }
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.55)"; ctx.beginPath(); ctx.ellipse(x - r * 0.35, y - r * 0.45, r * 0.32, r * 0.18, -0.6, 0, 2 * Math.PI); ctx.fill();
+      txt(pos ? "+" : "−", x, y + 1, r * 1.35, "#fff", "center", 700);
+    } else {
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = pos ? "#c62828" : "#1f5fbf"; ctx.lineWidth = 2.5;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+      txt(pos ? "+" : "−", x, y + 1, r * 1.35, pos ? "#c62828" : "#1f5fbf", "center", 700);
+    }
+    if (sel && S.charges.length > 1) { ctx.strokeStyle = "#1F4E79"; ctx.lineWidth = 2; ctx.setLineDash([4, 3]); ctx.beginPath(); ctx.arc(x, y, r + 5, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+    label(fmtQ(c.q), x, y + r + 12, 12, pos ? "#9b1c1c" : "#17478f", "center");
+  }
+  function plateRect(top) {
+    const L = S.val.L / 100, d = S.val.d / 100, t = Math.max(6, 0.003 * V.pxm), y = sy(top ? d / 2 : -d / 2);
+    return { x:sx(-L / 2), y:top ? y - t : y, w:L * V.pxm, h:t };
+  }
+  function drawSupply() {
+    const L = S.val.L / 100, d = S.val.d / 100, U = S.val.U;
+    const bw = 0.07 * V.pxm, bh = 0.045 * V.pxm, bx = sx(0) - bw / 2, by = sy(-0.10);   // Netzgerät unter dem Kondensator
+    const tM = [bx + bw * 0.3, by + bh * 0.24], tP = [bx + bw * 0.7, by + bh * 0.24];
+    const rT = plateRect(true), rB = plateRect(false), xr = rT.x + rT.w;
+    const cab = (pts, v) => {
+      ctx.lineJoin = "round"; ctx.lineCap = "round";
+      if (S.view === "3d") { ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 6; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke(); }
+      ctx.strokeStyle = potColor(v, 45); ctx.lineWidth = S.view === "3d" ? 4 : 2; ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(p[0], p[1]) : ctx.moveTo(p[0], p[1])); ctx.stroke();
+    };
+    const hB = by - 24, hA = by - 12;          // Kabel kreuzen sich nicht: unteres Kabel innen, oberes außen
+    cab([[xr, rT.y + rT.h / 2], [xr + 18, rT.y + rT.h / 2], [xr + 18, hA], [tP[0], hA], [tP[0], tP[1]]], U);
+    cab([[xr, rB.y + rB.h / 2], [xr + 8, rB.y + rB.h / 2], [xr + 8, hB], [tM[0], hB], [tM[0], tM[1]]], 0);
+    // Erdung am Minuspol
+    const ex = bx - 22, ey = hB;
+    ctx.strokeStyle = potColor(0, 35); ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(tM[0], ey); ctx.lineTo(ex, ey); ctx.lineTo(ex, ey + 14); ctx.stroke();
+    [[12, 0], [8, 5], [4, 10]].forEach(([w2, dy]) => { ctx.beginPath(); ctx.moveTo(ex - w2, ey + 14 + dy); ctx.lineTo(ex + w2, ey + 14 + dy); ctx.stroke(); });
+    if (S.view === "3d") {
+      ctx.fillStyle = "rgba(0,0,0,.2)"; ctx.fillRect(bx + 5, by + 6, bw, bh);
+      const g = ctx.createLinearGradient(0, by, 0, by + bh); g.addColorStop(0, "#f2f4f7"); g.addColorStop(1, "#b9c1cc");
+      ctx.fillStyle = g; ctx.strokeStyle = "#7d8794"; ctx.lineWidth = 1.2; ctx.beginPath(); ctx.roundRect ? ctx.roundRect(bx, by, bw, bh, 6) : ctx.rect(bx, by, bw, bh); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = "#18231c"; ctx.fillRect(bx + bw * 0.1, by + bh * 0.48, bw * 0.8, bh * 0.38);
+      txt(U + " V", bx + bw * 0.86, by + bh * 0.67, Math.max(10, bh * 0.26), "#6dff8b", "right", 700);
+      [[tP, "#d32f2f"], [tM, "#1565c0"]].forEach(([p, c]) => {
+        const r = Math.max(4, bh * 0.1), gg = ctx.createRadialGradient(p[0] - r * 0.3, p[1] - r * 0.3, 1, p[0], p[1], r);
+        gg.addColorStop(0, "#fff"); gg.addColorStop(0.35, c); gg.addColorStop(1, "#000"); ctx.fillStyle = gg; ctx.beginPath(); ctx.arc(p[0], p[1], r, 0, 2 * Math.PI); ctx.fill();
+      });
+      txt("Hochspannung", bx + bw / 2, by + bh + 10, 11, "#4a5563", "center", 600);
+    } else {
+      ctx.fillStyle = "#fff"; ctx.strokeStyle = "#333"; ctx.lineWidth = 1.5; ctx.fillRect(bx, by, bw, bh); ctx.strokeRect(bx, by, bw, bh);
+      txt("U = " + U + " V", bx + bw / 2, by + bh * 0.68, Math.max(10, bh * 0.22), "#1d2733", "center", 700);
+      [[tP, "+"], [tM, "−"]].forEach(([p, s]) => { ctx.fillStyle = "#333"; ctx.beginPath(); ctx.arc(p[0], p[1], 3.5, 0, 2 * Math.PI); ctx.fill(); txt(s, p[0] + (s === "+" ? 12 : -12), p[1] + 1, 13, "#333", "center", 700); });
+    }
+    txt("0 V (Erde)", ex, ey + 40, 11, potColor(0, 32), "center", 600);
+  }
+  function drawPlates() {
+    [true, false].forEach(top => {
+      const r = plateRect(top), v = top ? S.val.U : 0;
+      if (S.view === "3d") {
+        ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.fillRect(r.x + 3, r.y + 4, r.w, r.h);
+        const g = ctx.createLinearGradient(0, r.y, 0, r.y + r.h); g.addColorStop(0, "#f5f7fa"); g.addColorStop(0.45, "#a9b3bf"); g.addColorStop(1, "#6b7683");
+        ctx.fillStyle = g; ctx.fillRect(r.x, r.y, r.w, r.h);
+        ctx.fillStyle = potColor(v, 48); ctx.fillRect(r.x, top ? r.y : r.y + r.h - 2.5, r.w, 2.5);
+      } else { ctx.fillStyle = potColor(v, 40); ctx.fillRect(r.x, r.y, r.w, r.h); }
+      label(top ? "+" + S.val.U + " V" : "0 V", r.x - 6, r.y + r.h / 2, 12, potColor(v, 32), "right");
+    });
+  }
+  function drawProbe() {
+    const p = S.probe[S.scene], x = sx(p.x), y = sy(p.y), o = field(p.x, p.y), E = Math.hypot(o[0], o[1]);
+    const inside = S.scene === "lad" && S.charges.some(c => Math.hypot(p.x - c.x, p.y - c.y) < RQ);
+    if (!inside && E > 0) {
+      let len = E / ESC[S.scene] * 0.01; const max = 0.09, cut = len > max; if (cut) len = max;
+      const ux = o[0] / E, uy = -o[1] / E, L = len * V.pxm, sg = S.qp;
+      ctx.globalAlpha = 0.85; arrow(x, y, x + sg * ux * L, y + sg * uy * L, C_F, 6, 16); ctx.globalAlpha = 1;
+      arrow(x, y, x + ux * L, y + uy * L, C_E, 1.8, 9);
+      const nx = -uy * 12, ny = ux * 12;
+      label("F" + (cut ? " (gekürzt)" : ""), x + sg * ux * L + nx, y + sg * uy * L + ny, 13, "#a04d00", "center");
+      label("E", x + ux * L - nx, y + uy * L - ny, 13, C_E, "center");
+    }
+    const r = 0.005 * V.pxm;
+    if (S.view === "3d") {
+      const g = ctx.createRadialGradient(x - r * 0.3, y - r * 0.35, 1, x, y, r);
+      g.addColorStop(0, "#fff6d8"); g.addColorStop(0.5, "#f2b01e"); g.addColorStop(1, "#8a5a00"); ctx.fillStyle = g;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill();
+    } else { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#b37400"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+    txt(S.qp > 0 ? "+" : "−", x, y + 1, r * 1.5, S.view === "3d" ? "#3a2600" : "#b37400", "center", 700);
+    label("q", x - r - 8, y - r - 6, 12, "#7a4a00", "center");
+  }
+  function drawScale() {
+    const L = 0.05 * V.pxm, x = 14, y = V.h - 30;
+    ctx.fillStyle = "rgba(255,255,255,.85)"; ctx.fillRect(x - 6, y - 18, L + 12, 30);
+    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + L, y); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.moveTo(x + L, y - 6); ctx.lineTo(x + L, y + 6); ctx.stroke();
+    txt("5 cm", x + L / 2, y - 9, 12, "#1d2733", "center", 600);
+  }
+  function drawLegend() {
+    if (!$("cbEqui").checked && !$("cbPot").checked) return;
+    const m = PMAX[S.scene], lo = S.scene === "lad" ? -m : 0, nar = V.w < 560, w = nar ? 130 : Math.min(190, V.w * 0.42), h = 11, x = V.w - w - 14, y = V.h - (nar ? 52 : 84);   // unten rechts, über der KI-Zeile
+    ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(x - 6, y - 4, w + 12, 46);
+    for (let i = 0; i < w; i++) { ctx.fillStyle = potColor(lo + (m - lo) * i / (w - 1), 50); ctx.fillRect(x + i, y + 15, 1.5, h); }
+    txt("Potenzial φ (Erde = 0 V)", x, y + 5, 11, "#1d2733", "left", 600);
+    const lbl = S.scene === "lad" ? ["≤ −1000 V", "0 V", "≥ +1000 V"] : ["0 V", "1000 V", "2000 V"];
+    txt(lbl[0], x, y + 35, 10.5, "#1d2733", "left"); txt(lbl[1], x + w / 2, y + 35, 10.5, "#1d2733", "center"); txt(lbl[2], x + w, y + 35, 10.5, "#1d2733", "right");
+  }
+  function draw() {
+    if (!V.w) return;
+    ctx.clearRect(0, 0, V.w, V.h);
+    ctx.fillStyle = "#f7f9fb"; ctx.fillRect(0, 0, V.w, V.h);
+    const C = ensureCache();
+    if ($("cbPot").checked) {
+      const G = getGrid(C); if (!C.img) C.img = potImage(G);
+      ctx.imageSmoothingEnabled = true; ctx.drawImage(C.img, 0, 0, G.nx, G.ny, -G.g / 2, -G.g / 2, G.nx * G.g, G.ny * G.g);
+    }
+    if ($("cbGrid").checked) drawGrid();
+    if (S.scene === "kond") drawSupply();
+    if ($("cbEqui").checked) drawEqui(C);
+    if ($("cbLines").checked) drawLines(C);
+    if ($("cbVec").checked) drawVectors();
+    if (S.scene === "kond") drawPlates(); else S.charges.forEach(drawCharge);
+    if ($("cbProbe").checked) drawProbe();
+    if (S.scene === "lad" && !S.charges.length) txt("Mit „+ Ladung“ oder „− Ladung“ Ladungen hinzufügen.", V.w / 2, V.h / 2, 15, "#5b6675", "center", 600);
+    drawScale(); drawLegend();
+  }
+
+  // ---------- Messwerte ----------
+  function measure() {
+    const p = S.probe[S.scene], o = field(p.x, p.y), E = Math.hypot(o[0], o[1]);
+    const inside = S.scene === "lad" && S.charges.some(c => Math.hypot(p.x - c.x, p.y - c.y) < RQ);
+    return { x:p.x * 100, y:p.y * 100, E, phi:o[2], F:E * Math.abs(S.qp), inside };   // F in µN bei q = 1 nC: E in V/m · 10⁻⁹ C = E · 10⁻³ µN
+  }
+  function showOut() {
+    const rows = [];
+    if (!$("cbProbe").checked) { $("out").innerHTML = "<div class='hint'>Probeladung einschalten, um Feldstärke und Potenzial zu messen.</div>"; $("noteBtn").disabled = true; return; }
+    const m = measure(); $("noteBtn").disabled = m.inside;
+    rows.push(["Ort der Probeladung", "x = " + de(m.x, 1) + " cm, y = " + de(m.y, 1) + " cm"]);
+    if (m.inside) rows.push(["", "Probeladung liegt in einer Ladung"]);
+    else {
+      rows.push(["Feldstärke E", fmtE(m.E)]);
+      rows.push(["Potenzial φ", de(m.phi, 0) + " V"]);
+      rows.push(["Kraft F auf q = " + (S.qp > 0 ? "+1" : "−1") + " nC", sig(m.F / 1000, 3) + " µN"]);
+      if (S.scene === "lad" && S.charges[S.sel]) { const c = S.charges[S.sel]; rows.push(["Abstand r zur markierten Ladung", de(Math.hypot(m.x / 100 - c.x, m.y / 100 - c.y) * 100, 1) + " cm"]); }
+      if (S.scene === "kond") rows.push(["Vergleich U / d", S.val.d ? fmtE(S.val.U / (S.val.d / 100)) : "–"]);
+    }
+    $("out").innerHTML = "<table>" + rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</table>";
+  }
+  function anordnung() { return S.scene === "lad" ? (S.edited ? "Eigene Anordnung" : PRESET_N[S.preset]) + " (" + S.charges.map(c => fmtQ(c.q)).join(", ") + ")" : "U = " + S.val.U + " V, d = " + de(S.val.d, 1) + " cm, Plattenlänge " + S.val.L + " cm"; }
+  function note() {
+    const m = measure(); if (m.inside || !$("cbProbe").checked) return;
+    S.notes.push({ sc:S.scene, an:anordnung(), x:m.x, y:m.y, E:m.E, phi:m.phi, q:S.qp, F:m.F / 1000 });
+    showNotes();
+  }
+  function showNotes() {
+    const n = S.notes; $("noteMore").classList.toggle("hidden", !n.length);
+    if (!n.length) { $("notes").innerHTML = "<div class='empty'>Probeladung an eine Stelle ziehen und „Messwert notieren“ drücken: Die Werte landen in dieser Liste.</div>"; return; }
+    $("notes").innerHTML = "<table><tr><th>Nr</th><th>Ort (x | y) in cm</th><th>E</th><th>φ in V</th><th>F in µN</th></tr>" +
+      n.map((q, i) => "<tr title='" + q.an + "'><td>" + (i + 1) + "</td><td>" + de(q.x, 1) + " | " + de(q.y, 1) + "</td><td>" + fmtE(q.E) + "</td><td>" + de(q.phi, 0) + "</td><td>" + sig(q.F, 3) + "</td></tr>").join("") + "</table>";
+  }
+  function csv() {
+    if (!S.notes.length) return;
+    const head = ["Nr", "Reiter", "Anordnung", "x in cm", "y in cm", "E in V/m", "φ in V", "q in nC", "F in µN"];
+    const rows = [head].concat(S.notes.map((q, i) => [i + 1, q.sc === "lad" ? "Ladungen" : "Plattenkondensator", q.an, de(q.x, 1), de(q.y, 1), String(Math.round(q.E)), String(Math.round(q.phi)), q.q > 0 ? "1" : "-1", sig(q.F, 3).replace("−", "-")]));
+    const qt = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const t = "﻿" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : qt(v)).join(";")).join("\r\n");
+    const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    el.download = "Messwerte_Feldlabor.csv"; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 1000);
+  }
+  $("noteBtn").onclick = note;
+  $("noteUndo").onclick = () => { S.notes.pop(); showNotes(); };
+  $("noteClear").onclick = () => { S.notes = []; showNotes(); };
+  $("noteCsv").onclick = csv;
+
+  // ---------- Bedienung: Regler ----------
+  function fmtPar(k, v) {
+    if (k === "q") return S.charges[S.sel] ? fmtQ(v) : "–";
+    if (k === "U") return v + " V";
+    return de(v, k === "d" ? 1 : 0) + " cm";
+  }
+  function syncInputs() {
+    if (S.charges[S.sel]) S.val.q = S.charges[S.sel].q;
+    document.querySelectorAll(".par").forEach(p => {
+      const k = p.dataset.k, P = PARS[k], inp = p.querySelector("input");
+      inp.min = P.min; inp.max = P.max; inp.step = P.step; inp.value = S.val[k];
+      p.querySelector("output").textContent = fmtPar(k, S.val[k]);
+      if (k === "q") p.querySelectorAll("input,button").forEach(e => e.disabled = !S.charges[S.sel]);
+    });
+    $("qLab").textContent = S.charges.length > 1 ? "Ladung Q (markierte Kugel)" : "Ladung Q";
+    $("addP").disabled = $("addN").disabled = S.charges.length >= QMAX;
+    $("delQ").disabled = !S.charges[S.sel];
+    $("qpP").classList.toggle("on", S.qp > 0); $("qpN").classList.toggle("on", S.qp < 0);
+    $("preset").value = S.preset;
+  }
+  function changed() { syncInputs(); draw(); showOut(); }
+  document.querySelectorAll(".par").forEach(p => {
+    const k = p.dataset.k, inp = p.querySelector("input");
+    const set = (v, dirn) => {
+      const P = PARS[k]; v = Math.max(P.min, Math.min(P.max, Math.round(v / P.step) * P.step));
+      if (k === "q") {
+        if (!S.charges[S.sel]) return;
+        if (v === 0) v = dirn < 0 ? -0.5 : dirn > 0 ? 0.5 : (S.val.q > 0 ? -0.5 : 0.5);
+        S.charges[S.sel].q = v; S.edited = true;
+      } else if (k === "d") { S.val.d = Math.round(v * 10) / 10; clampAll(); }
+      S.val[k] = k === "d" ? Math.round(v * 10) / 10 : v; changed();
+    };
+    inp.addEventListener("input", () => set(+inp.value, +inp.value - S.val[k]));
+    p.querySelector(".minus").onclick = () => set(S.val[k] - PARS[k].step, -1);
+    p.querySelector(".plus").onclick = () => set(S.val[k] + PARS[k].step, 1);
+  });
+  function loadPreset(name) {
+    S.preset = name; S.edited = false;
+    S.charges = PRESETS[name].map(([x, y, q]) => ({ x, y, q })); S.sel = 0; changed();
+  }
+  $("preset").onchange = e => loadPreset(e.target.value);
+  function addCharge(sign) {
+    if (S.charges.length >= QMAX) return;
+    const pr = S.probe.lad; let best = null;
+    for (let r = 0; r <= 0.12 && !best; r += 0.02) for (let a = 0; a < 12 && !best; a++) {
+      const x = Math.round(r * Math.cos(a * Math.PI / 6) * 200) / 200, y = Math.round(r * Math.sin(a * Math.PI / 6) * 200) / 200;
+      if (S.charges.every(c => Math.hypot(c.x - x, c.y - y) > 0.035) && Math.hypot(pr.x - x, pr.y - y) > 0.02) best = { x, y };
+      if (r === 0) break;
+    }
+    if (!best) best = { x:0, y:0 };
+    S.charges.push({ x:best.x, y:best.y, q:sign }); S.sel = S.charges.length - 1; S.edited = true; changed();
+  }
+  $("addP").onclick = () => addCharge(1);
+  $("addN").onclick = () => addCharge(-1);
+  $("delQ").onclick = () => { if (!S.charges[S.sel]) return; S.charges.splice(S.sel, 1); S.sel = Math.max(0, S.sel - 1); S.edited = true; changed(); };
+  $("qpP").onclick = () => { S.qp = 1; changed(); };
+  $("qpN").onclick = () => { S.qp = -1; changed(); };
+  ["cbLines", "cbEqui", "cbPot", "cbVec", "cbProbe", "cbGrid"].forEach(id => $(id).addEventListener("change", () => { draw(); showOut(); }));
+  $("reset").onclick = () => {
+    if (S.scene === "lad") { S.probe.lad = { x:0, y:0.08 }; loadPreset("dipol"); }
+    else { S.val.U = 1000; S.val.d = 5; S.val.L = 20; S.probe.kond = { x:0, y:0 }; changed(); }
+  };
+
+  // ---------- Bedienung: Ziehen und Antippen ----------
+  function clampPt(p, m) { p.x = Math.max(-V.hw + m, Math.min(V.hw - m, p.x)); p.y = Math.max(-V.hh + m, Math.min(V.hh - m, p.y)); }
+  function clampAll() { if (!V.pxm || V.w < 2) return; S.charges.forEach(c => clampPt(c, RQ)); clampPt(S.probe.lad, 0.005); clampPt(S.probe.kond, 0.005); }
+  let drag = null, rafPending = false;
+  function redrawSoon() { if (rafPending) return; rafPending = true; requestAnimationFrame(() => { rafPending = false; draw(); showOut(); }); }
+  function evPos(e) { const r = cv.getBoundingClientRect(); return { px:e.clientX - r.left, py:e.clientY - r.top }; }
+  cv.addEventListener("pointerdown", e => {
+    const { px, py } = evPos(e), x = wx(px), y = wy(py), tol = Math.max(0.012, 24 / V.pxm);
+    let hit = null;
+    if ($("cbProbe").checked) { const p = S.probe[S.scene]; if (Math.hypot(p.x - x, p.y - y) < tol) hit = { k:"probe" }; }
+    if (!hit && S.scene === "lad") {
+      let best = 1e9; S.charges.forEach((c, i) => { const r = Math.hypot(c.x - x, c.y - y); if (r < RQ + 14 / V.pxm && r < best) { best = r; hit = { k:"q", i }; } });
+    }
+    drag = { hit, x0:px, y0:py, moved:false, ox:0, oy:0 };
+    if (hit && hit.k === "q") { const c = S.charges[hit.i]; drag.ox = c.x - x; drag.oy = c.y - y; if (S.sel !== hit.i) { S.sel = hit.i; syncInputs(); draw(); showOut(); } }
+    if (hit && hit.k === "probe") { const p = S.probe[S.scene]; drag.ox = p.x - x; drag.oy = p.y - y; }
+    try { cv.setPointerCapture(e.pointerId); } catch (err) {}
+    e.preventDefault();
+  });
+  cv.addEventListener("pointermove", e => {
+    if (!drag) return;
+    const { px, py } = evPos(e); if (!drag.moved && Math.hypot(px - drag.x0, py - drag.y0) < 5) return;
+    drag.moved = true; if (!drag.hit) return;
+    const x = wx(px) + drag.ox, y = wy(py) + drag.oy;
+    if (drag.hit.k === "probe") { const p = S.probe[S.scene]; p.x = Math.round(x * 1000) / 1000; p.y = Math.round(y * 1000) / 1000; clampPt(p, 0.005); }
+    else { const c = S.charges[drag.hit.i]; c.x = Math.round(x * 200) / 200; c.y = Math.round(y * 200) / 200; clampPt(c, RQ); S.edited = true; }
+    redrawSoon();
+  });
+  const endDrag = e => {
+    if (!drag) return;
+    if (!drag.moved && !drag.hit && $("cbProbe").checked) {          // Antippen auf freie Stelle: Probeladung dorthin
+      const { px, py } = evPos(e), p = S.probe[S.scene]; p.x = Math.round(wx(px) * 1000) / 1000; p.y = Math.round(wy(py) * 1000) / 1000; clampPt(p, 0.005); redrawSoon();
+    }
+    if (drag.moved && drag.hit && drag.hit.k === "q") syncInputs();
+    drag = null;
+  };
+  cv.addEventListener("pointerup", endDrag);
+  cv.addEventListener("pointercancel", () => { drag = null; });
+
+  // ---------- Texte ----------
+  const EXPL = {
+    lad:"<p><b>Ziehen:</b> Kugeln und Probeladung q lassen sich verschieben. Eine Kugel antippen, um ihre Ladung mit dem Regler zu ändern. Auf eine freie Stelle tippen setzt die Probeladung dorthin.</p>" +
+        "<p><b>Feldlinien</b> zeigen, in welche Richtung eine positive Probeladung gezogen wird. <b>Äquipotentiallinien</b> (farbig, alle 100 V) verbinden Punkte gleichen Potenzials und kreuzen die Feldlinien immer im rechten Winkel.</p>",
+    kond:"<p>Zwischen den Platten ist das Feld fast <b>homogen</b>: Die Feldlinien verlaufen parallel und gleich dicht, die Äquipotentiallinien haben gleiche Abstände. Am Rand quillt das Feld heraus (<b>Randfeld</b>).</p>" +
+         "<p>Ziehe die Probeladung durch den Kondensator und vergleiche die gemessene Feldstärke mit U / d.</p>"
+  };
+  const FORM = {
+    lad:"Feldstärke: E = <span class='frac'><span>F</span><span>q</span></span><br>" +
+        "Punktladung: E = <span class='frac'><span>1</span><span>4πε<sub>0</sub></span></span>·<span class='frac'><span>Q</span><span>r²</span></span>, &nbsp; φ = <span class='frac'><span>1</span><span>4πε<sub>0</sub></span></span>·<span class='frac'><span>Q</span><span>r</span></span><br>" +
+        "Mehrere Ladungen: Feldstärken als Pfeile addieren, Potenziale als Zahlen addieren.<br>" +
+        "<span class='frac'><span>1</span><span>4πε<sub>0</sub></span></span> ≈ 8,99·10<sup>9</sup> N m²/C², Bezug: φ = 0 V weit weg (Erde).",
+    kond:"Homogenes Feld: E = <span class='frac'><span>U</span><span>d</span></span><br>" +
+         "Kraft: F = q·E, &nbsp; Arbeit beim Weg von Platte zu Platte: W = q·U<br>" +
+         "Flächenladungsdichte innen: σ = ε<sub>0</sub>·E, &nbsp; ε<sub>0</sub> = 8,85·10<sup>−12</sup> As/(Vm)"
+  };
+  const SIMPL = "<p>Ladungen: Punktladungen im Raum, gezeigt wird ihr Feld in der Zeichenebene. Die Kugeln sind vergrößert gezeichnet. Die Dichte der Feldlinien in der Ebene gibt die Feldstärke nur grob wieder.</p>" +
+    "<p>Kondensator: Die Platten sind in die Tiefe unendlich lang gerechnet (zweidimensionales Modell) und unendlich dünn. Die Kabel und das Netzgerät verändern das Feld im Modell nicht.</p>" +
+    "<p>Die Probeladung verändert das Feld nicht. Luft wird wie Vakuum behandelt. Farbskala fest: Ladungen −1000 V bis +1000 V, Kondensator 0 V bis 2000 V; 0 V (Erde) ist grün.</p>";
+
+  // ---------- Reiter, Direktlinks, Schrift, Ansicht ----------
+  const LINKS = { lad:"ladungen", kond:"kondensator" };
+  function linkParse() {
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {}
+    let t = false; if (h === "lehrer") return { k:null, t:true };
+    if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); }
+    return { k:Object.keys(LINKS).find(k => LINKS[k] === h), t };
+  }
+  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene)) { S.teach = L.t; setScene(L.k || S.scene); } });
+  function setScene(s) {
+    S.scene = s; linkSet(s);
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === s));
+    document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
+    $("expl").innerHTML = EXPL[s]; $("formel").innerHTML = FORM[s]; $("simpl").innerHTML = SIMPL;
+    $("formelBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
+    syncInputs(); resize(); showOut();
+  }
+  function setFs(v) {
+    S.fs = Math.max(0.8, Math.min(1.6, Math.round(v * 10) / 10));
+    document.documentElement.style.fontSize = (14 * S.fs) + "px";
+    store.set("feld_fs", S.fs); resize();
+  }
+  function setView(v) {
+    S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D";
+    $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln";
+    store.set("feld_view", v); draw();
+  }
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1);
+  $("fsPlus").onclick = () => setFs(S.fs + 0.1);
+  $("view").onclick = () => setView(S.view === "3d" ? "sym" : "3d");
+  $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  const docEl = document.documentElement, reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+  if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => {
+    const cur = document.fullscreenElement || document.webkitFullscreenElement;
+    if (cur) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(docEl);
+  };
+  $("rotGo").onclick = () => document.body.classList.add("quer");
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setScene(b.dataset.tab));
+
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+  S.view = store.get("feld_view") === "sym" ? "sym" : "3d"; $("view").textContent = S.view === "3d" ? "Symbol" : "3D";
+  S.charges = PRESETS.dipol.map(([x, y, q]) => ({ x, y, q }));
+  showNotes();
+  { const L = linkParse(); S.teach = L.t; setScene(L.k || "lad"); }
+  setFs(+store.get("feld_fs") || 1);
+  window.feldTest = { S, field, solveKond, measure };
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Ladungen: Punktladungen im Raum, gezeigt wird nur ihr Feld in der Zeichenebene. Die Dichte der Feldlinien in der Ebene gibt die Feldstärke deshalb nur grob wieder (im Raum nimmt sie mit 1/r² ab, in der Zeichnung langsamer).</li>
+  <li>Die Kugeln sind stark vergrößert gezeichnet. Gerechnet wird mit Punktladungen in ihrer Mitte.</li>
+  <li>Plattenkondensator: Die Platten sind in die Tiefe unendlich lang und unendlich dünn gerechnet (zweidimensionales Modell). Kabel und Netzgerät verändern das Feld im Modell nicht.</li>
+  <li>Die Probeladung verändert das Feld nicht. Luft wird wie Vakuum behandelt (ε<sub>r</sub> = 1).</li>
+  <li>Potenzial: Bei den Ladungen ist „weit weg“ 0 V, beim Kondensator die geerdete untere Platte. Die Farbskala ist fest und endet bei ±1000 V bzw. 2000 V; höhere Werte haben die Endfarbe.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
+  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
+  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:20px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
