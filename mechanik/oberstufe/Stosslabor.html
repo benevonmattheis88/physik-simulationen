@@ -57,6 +57,11 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-tran
 .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .run { display: flex; gap: 8px; flex-wrap: wrap; }
+.bil { position: relative; }
+.bil h2 { padding-right: 9.5rem; }
+.bil .mess { position: absolute; top: 8px; right: 10px; display: inline-flex; gap: 6px; }
+.bil .mess button { font: 600 0.85rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; min-height: 1.9rem; cursor: pointer; }
+.bil .mess button:disabled { opacity: .45; cursor: default; }
 .run .go { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
@@ -102,7 +107,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 .bar .val { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .pfill { background: var(--accent); }
 .efill { background: var(--warn); }
-.summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 0.95rem; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; font-size: 0.95rem; }
 .summary b { font-family: var(--mono); }
 .vt canvas { width: 100%; height: 13rem; display: block; }
 @media (max-width: 640px) { .dias { grid-template-columns: minmax(0, 1fr); } }
@@ -236,14 +241,13 @@ td { font-family: var(--mono); font-size: 0.9rem; }
       <div class="run">
         <button class="go" id="start">Stoß starten</button>
         <button id="reset">Zurücksetzen</button>
-        <button id="csv" title="Alle bisherigen Stöße als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers" disabled>⤓ Tabelle (<span id="csvn">0</span>)</button>
-        <button id="csvdel" title="Liste der gespeicherten Stöße leeren" aria-label="Liste der gespeicherten Stöße leeren" disabled>🗑</button>
       </div>
     </section>
 
     <div class="right">
       <section class="panel bil" aria-label="Bilanz">
         <h2>Bilanz unmittelbar vor und nach dem Stoß</h2>
+        <span class="mess"><button id="csv" title="Alle bisherigen Stöße als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers" disabled>⤓ Tabelle (<span id="csvn">0</span>)</button><button id="csvdel" title="Liste der gespeicherten Stöße leeren" aria-label="Liste der gespeicherten Stöße leeren" disabled>🗑</button></span>
         <div class="tablebox">
           <table>
             <thead><tr><th></th><th>v vorher</th><th>v nachher</th><th>p vorher</th><th>p nachher</th></tr></thead>
