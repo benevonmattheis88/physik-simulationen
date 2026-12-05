@@ -61,6 +61,8 @@ archiv/                       eingefrorene ältere Stände, gleiche Ordnerstrukt
 - Änderungen an `Kernlabor.html` müssen auch in die Dateien in `Kernlabor_einzeln/` übernommen werden.
 - Startseite in zwei Teilen: oben **Lernmodule** (zum Selbstlernen mit Rückmeldung und Ergebnis-Übersicht für Moodle: Ersatzwiderstand, Aufgaben im Energiefluss-Baukasten, Nachfahren in den Bewegungsdiagrammen), darunter die **Simulationen** zum Vorführen und Erkunden, nach Thema sortiert. Die Dateien liegen trotzdem alle im Themenordner.
 - Einzelne Reiter lassen sich direkt verlinken, siehe [Direktlinks zu einzelnen Reitern](#direktlinks-zu-einzelnen-reitern).
+- **Was ist vereinfacht?** In jeder Simulation steht in der grauen KI-Zeile unten rechts der Link „ⓘ Was ist vereinfacht?“ (auf dem Handy nur „ⓘ“). Er öffnet eine kurze Liste der wichtigsten Vereinfachungen des Modells. Der Inhalt steht in jeder Datei im Block `<template id="vereinfachungen">`.
+- **Messwerte als Tabelle:** Viele Simulationen speichern notierte Messwerte mit „⤓ Tabelle“ als CSV-Datei (öffnet sich in Excel oder Numbers).
 
 ## Direktlinks zu einzelnen Reitern
 
