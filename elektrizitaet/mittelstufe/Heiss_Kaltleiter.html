@@ -155,7 +155,8 @@
         <button id="auto">Messreihe automatisch</button>
       </div>
       <div class="btns lab">
-        <button id="clear">Messwerte löschen</button>
+        <button id="csv" title="Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle</button>
+        <button id="clear" title="Messwerte löschen">Löschen</button>
         <button id="reset">Zurücksetzen</button>
       </div>
     </div>
@@ -936,6 +937,16 @@
     });
     $("mw").innerHTML = h;
   }
+  function csv() {   // Messwerte als Tabelle (Semikolon, Dezimalkomma: Excel/Numbers auf Deutsch)
+    if (!S.pts.length) return;
+    const d = (v, n) => v.toFixed(n).replace(".", ",");
+    const rows = [["Nr", "Bauteil", "Umgebung", "Temperatur ϑ in °C", "Spannung U in V", "Stromstärke I in mA", "Widerstand R in Ω"]];
+    S.pts.forEach((p, i) => rows.push([i + 1, M[p.k].name, p.env === "air" ? "Luft" : "Wasserbad", d(p.T, 1), d(p.U, 1), d(p.I * 1000, 2), d(p.R, 1)]));
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const t = "\ufeff" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : q(v)).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    a.download = "Messreihe_Heiss_Kaltleiter.csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
   let lastVals = "";
   function updVals() {
     let h = "<tr><th></th><th>ϑ Bauteil</th><th>I</th><th>R</th></tr>";
@@ -975,7 +986,7 @@
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.m === S.mode));
     document.querySelectorAll("#envs button").forEach(b => b.classList.toggle("on", b.dataset.e === S.env));
     document.querySelectorAll("#dias button").forEach(b => b.classList.toggle("on", b.dataset.d === S.dia));
-    ["mark", "clear", "reset", "uMinus", "uPlus"].forEach(i => $(i).disabled = !!S.seq);
+    ["mark", "clear", "csv", "reset", "uMinus", "uPlus"].forEach(i => $(i).disabled = !!S.seq);
     $("u").disabled = $("tw").disabled = !!S.seq;
     expl(); updVals();
   }
@@ -1026,6 +1037,7 @@
   ["cbKl", "cbEl"].forEach(i => $(i).addEventListener("change", draw));
   $("mark").onclick = record;
   $("clear").onclick = () => { S.pts = []; renderMw(); };
+  $("csv").onclick = csv;
   $("auto").onclick = () => {
     if (S.seq) { stopSeq(); outs(); return; }
     setHeat(0);

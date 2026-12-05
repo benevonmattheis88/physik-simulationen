@@ -48,6 +48,7 @@
   th { color:var(--muted); font-weight:600; }
   .btns { display:flex; gap:6px; }
   .btns button { flex:1; }
+  .btns.mess { margin-top:6px; } .btns.mess .mdel { flex:0 0 auto; padding-left:10px; padding-right:10px; }
   #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.4rem .55rem; line-height:1.35; }
   #expl.warn { background:#fff4e5; border-color:#f0c88a; }
   .small { font-size:.86rem; color:var(--muted); }
@@ -153,6 +154,7 @@
         <button id="tirBtn" title="Einfallswinkel so klein, dass Totalreflexion auftritt">Totalreflexion zeigen</button>
         <button id="reset">Zurücksetzen</button>
       </div>
+      <div class="btns mess" data-mess="prisma"><button class="mnote">Messwert notieren</button><button class="mcsv" disabled title="Notierte Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle (<span>0</span>)</button><button class="mdel" disabled title="Messliste leeren" aria-label="Messliste leeren">🗑</button></div>
     </div>
     <div id="info">
       <div id="expl"></div>
@@ -753,6 +755,59 @@
   setView(store.get("prisma_view") === "sym" ? "sym" : "3d");
   setFs(+store.get("prisma_fs") || 1);
   setLight(linkGet() || "white");
+  // ---------- Messliste: "Messwert notieren" merkt Einstellungen + Ergebnisse, "⤓ Tabelle" speichert sie als CSV ----------
+  // Spalten = Beschriftungen; "54 m/s" wird zu Spalte "… in m/s" mit Zahl 54 (Dezimalkomma, Semikolon: Excel/Numbers auf Deutsch)
+  const MESS = {};
+  const messText = el => el.innerHTML.replace(/<sub>(.*?)<\/sub>/g, "_$1").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  function messZelle(label, wert) {
+    const m = wert.match(/^(−|-)?(\d+(?:[.,]\d+)?)\s*(°C|°|[A-Za-zµμΩ][A-Za-zµμΩ/²³·]*)?(?:\s|$)/);
+    if (!m) return [label, wert];
+    return [m[3] ? label + " in " + m[3] : label, (m[1] ? "-" : "") + m[2].replace(".", ",")];
+  }
+  function messNotieren(key, paare) {
+    const L = MESS[key] || (MESS[key] = { cols: [], rows: [] });
+    const row = {};
+    const einzeln = [];   // "α_1 / β_1" mit "45° / 28°" wird zu zwei Spalten
+    paare.forEach(([lab, w]) => { const a = lab.split(" / "), b = w.split(" / "); if (a.length > 1 && a.length === b.length) a.forEach((x, i) => einzeln.push([x, b[i]])); else einzeln.push([lab, w]); });
+    einzeln.forEach(([lab, w]) => { const [c, v] = messZelle(lab, w); if (!L.cols.includes(c)) L.cols.push(c); row[c] = v; });
+    L.rows.push(row); messZeigen(key);
+  }
+  function messZeigen(key) {
+    const n = MESS[key] ? MESS[key].rows.length : 0;
+    document.querySelectorAll('[data-mess="' + key + '"] .mcsv').forEach(b => { b.disabled = !n; b.querySelector("span").textContent = n; });
+    document.querySelectorAll('[data-mess="' + key + '"] .mdel').forEach(b => b.disabled = !n);
+  }
+  function messCSV(key, name) {
+    const L = MESS[key]; if (!L || !L.rows.length) return;
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const rows = [["Nr", ...L.cols]].concat(L.rows.map((r, i) => [i + 1, ...L.cols.map(c => r[c] ?? "")]));
+    const t = "﻿" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : q(v)).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    a.download = name + ".csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function messKnoepfe(box, key, name, paareFn) {   // box: Element mit data-mess, darin .mnote, .mcsv, .mdel
+    box.querySelector(".mnote").onclick = () => messNotieren(key, paareFn());
+    box.querySelector(".mcsv").onclick = () => messCSV(key, name);
+    box.querySelector(".mdel").onclick = () => { if (MESS[key]) MESS[key].rows = []; messZeigen(key); };
+    messZeigen(key);
+  }
+  // Paare aus Reglern (label + output) und Ergebnistabelle (td + td) eines Bereichs
+  function messPaare(ctl, tab) {
+    const p = [];
+    ctl.querySelectorAll(".row").forEach(r => { if (!r.offsetParent) return; const l = r.querySelector("label"), o = r.querySelector("output"); if (l && o) p.push([messText(l), messText(o)]); });
+    let kopf = null;   // dreispaltige Tabelle (rot / violett): Kopfzeile merken
+    if (tab) tab.querySelectorAll("tr").forEach(tr => {
+      const td = [...tr.querySelectorAll("td,th")];
+      if (tr.querySelector("th")) { kopf = td.map(messText); return; }
+      if (td.length >= 3 && kopf) { for (let i = 1; i < td.length; i++) p.push([messText(td[0]) + " " + kopf[i], messText(td[i])]); }
+      else if (td.length >= 2) p.push([messText(td[0]), messText(td[1])]);
+    });
+    return p;
+  }
+  messKnoepfe(document.querySelector('[data-mess="prisma"]'), "prisma", "Messreihe_Prisma_Labor", () => {
+    const p = [["Licht", $("tabMono").classList.contains("on") ? "einfarbig" : "weiß"], ["Material", $("mat").selectedOptions[0].textContent]];
+    return p.concat(messPaare($("ctrl"), $("vals")));
+  });
 })();
 </script>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
