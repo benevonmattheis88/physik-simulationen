@@ -1,0 +1,751 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Teilchen in Feldern: Ablenkröhre, Fadenstrahlrohr, Wien-Filter</title>
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3;
+          --blue:#1F4E79; --red:#C0392B; --green:#2E7D32; --plus:#c62828; --minus:#1f5fbf; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#eef1f5; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.45rem; overflow-y:auto; }
+  body.nopanel #panel { display:none; }
+  #ctrl, #info { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .tabs { display:flex; gap:5px; flex-wrap:wrap; }
+  .tabs button { flex:1 1 auto; }
+  button { font:inherit; font-size:1rem; padding:.5rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:2.6rem; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:var(--green); color:#fff; border-color:var(--green); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  .par { display:flex; flex-direction:column; gap:.15rem; }
+  .par .head { display:flex; justify-content:space-between; align-items:baseline; font-size:1rem; gap:.5rem; }
+  .par .head output { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .par .line { display:flex; align-items:center; gap:6px; }
+  .par .line button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .par input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row { display:flex; align-items:center; gap:8px; font-size:1rem; }
+  .row label { flex:0 0 auto; }
+  select { font:inherit; font-size:1rem; padding:.3rem; flex:1; min-width:0; min-height:2.4rem; }
+  .checks { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:1rem; }
+  .checks label { display:flex; align-items:center; gap:5px; min-height:1.9rem; }
+  .checks input { width:1.3rem; height:1.3rem; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 0; white-space:nowrap; padding-left:.3rem; padding-right:.3rem; }
+  .btns button.klein { flex:0 0 auto; }
+  .seg { display:flex; gap:0; flex:1; }
+  .seg button { flex:1; border-radius:0; padding-left:.2rem; padding-right:.2rem; }
+  .seg button:first-child { border-radius:8px 0 0 8px; }
+  .seg button:last-child { border-radius:0 8px 8px 0; }
+  #out table { border-collapse:collapse; width:100%; font-size:.98rem; font-variant-numeric:tabular-nums; }
+  #out td { padding:.12rem .25rem; border-bottom:1px solid #eef1f5; vertical-align:baseline; }
+  #out td:last-child { text-align:right; font-weight:600; white-space:nowrap; }
+  #out .hint { font-size:.9rem; color:var(--muted); }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.4rem .55rem; line-height:1.35; }
+  #expl p { margin:.25rem 0; }
+  .formel { font-size:.98rem; background:#fbf8ee; border:1px solid #eadfb8; border-radius:8px; padding:.3rem .55rem; line-height:1.7; }
+  .formel summary { cursor:pointer; font-weight:600; min-height:1.8rem; display:flex; align-items:center; }
+  .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.92em; margin:0 .1em; }
+  .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .15em; }
+  .frac > span:last-child { padding:0 .15em; }
+  #notes table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  #notes td, #notes th { border-bottom:1px solid var(--line); padding:.2rem .25rem; text-align:right; white-space:nowrap; }
+  #notes th { color:var(--muted); font-weight:600; font-size:.8rem; white-space:normal; vertical-align:bottom; }
+  #notes .empty { font-size:.9rem; color:var(--muted); }
+  details.small summary { cursor:pointer; min-height:1.9rem; display:flex; align-items:center; }
+  .small { font-size:.86rem; color:var(--muted); line-height:1.35; }
+  .hidden { display:none !important; }
+  #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
+
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; }
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.88); border:1px solid #c3ccd8; border-radius:10px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active { background:#dde5ef; }
+
+  @media (max-height: 800px) {
+    h1 { display:none; }
+    button { padding:.35rem .6rem; min-height:2.4rem; }
+    .par input[type=range] { height:1.7rem; }
+    .checks label { min-height:1.6rem; }
+  }
+  @media (max-width: 900px) and (orientation: landscape) { #panel { flex-basis:21rem; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:44vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.4rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:min(105vw, 58vh); }
+    body.nopanel #stage { height:100vh; height:100dvh; }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+  }
+
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Elektronenstrahl in elektrischen und magnetischen Feldern"></canvas>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="ctrl">
+      <h1>Teilchen in Feldern</h1>
+      <div id="lehrerHinweis" class="hidden">Lehreransicht: mit Formeln</div>
+      <div class="tabs">
+        <button data-tab="ef">E-Feld</button>
+        <button data-tab="fs">Fadenstrahlrohr</button>
+        <button data-tab="wf">Wien-Filter</button>
+      </div>
+
+      <div class="par" data-k="UBe" data-sc="ef"><div class="head"><span>Beschleunigungsspannung U<sub>B</sub></span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="UPe" data-sc="ef"><div class="head"><span>Ablenkspannung U<sub>A</sub></span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="par" data-k="UBf" data-sc="fs"><div class="head"><span>Beschleunigungsspannung U<sub>B</sub></span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="If" data-sc="fs"><div class="head"><span>Spulenstrom I</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="par" data-k="UBw" data-sc="wf"><div class="head"><span>Beschleunigungsspannung U<sub>B</sub></span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="UPw" data-sc="wf"><div class="head"><span>Ablenkspannung U<sub>A</sub></span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="Iw" data-sc="wf"><div class="head"><span>Spulenstrom I</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="btns">
+        <button id="polE" data-sc="ef wf" title="Plus- und Minuspol der Platten tauschen">⇅ Platten umpolen</button>
+        <button id="polB" data-sc="fs wf" title="Stromrichtung in den Spulen umkehren">⟲ Spulenstrom umpolen</button>
+      </div>
+      <div class="checks">
+        <label><input id="cbVel" type="checkbox">Geschwindigkeit v</label>
+        <label><input id="cbForce" type="checkbox" checked>Kräfte</label>
+        <label><input id="cbAnim" type="checkbox" checked>Elektronen bewegen</label>
+        <label data-sc="ef wf"><input id="cbGrid" type="checkbox" checked>Raster (cm)</label>
+        <label data-sc="fs"><input id="cbRad" type="checkbox" checked>Radius anzeigen</label>
+        <label data-sc="wf"><input id="cbSpread" type="checkbox">verschiedene v</label>
+      </div>
+    </div>
+    <div id="info">
+      <div id="out"></div>
+      <details class="formel hidden" id="formelBox" open><summary>Formeln</summary><div id="formel"></div></details>
+      <div id="expl"></div>
+      <div class="btns"><button id="noteBtn" class="go">Messwert notieren</button></div>
+      <div id="notes"></div>
+      <div class="btns hidden" id="noteMore">
+        <button id="noteUndo">Letzten löschen</button>
+        <button id="noteClear">Alle löschen</button>
+        <button id="noteCsv" title="Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle</button>
+      </div>
+      <div class="btns"><button id="reset">Zurücksetzen</button></div>
+      <details class="small"><summary>Hinweise und Vereinfachungen</summary><div id="simpl"></div></details>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const FONT = "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+  const QE = 1.602177e-19, ME = 9.10938e-31, EM = QE / ME, MU0 = 4e-7 * Math.PI;
+  // Ablenkröhre: Platten 10 cm lang, Abstand 5 cm. Helmholtz-Spulen am Wien-Filter: 320 Windungen, Radius 6,8 cm.
+  const PL = 0.10, D = 0.05, NW = 320, RW = 0.068, KW = Math.pow(0.8, 1.5) * MU0 * NW / RW;
+  // Fadenstrahlrohr: Glaskolben Radius 8 cm, Helmholtz-Spulen 130 Windungen, Radius 15 cm.
+  const RK = 0.08, NF = 130, RF = 0.15, KF = Math.pow(0.8, 1.5) * MU0 * NF / RF, GUN_F = { x:0, y:-0.06 };
+  const UPMAX = 5000;                            // feste Farbskala der Platten: 0 V (grün) bis 5 kV (rot)
+  const VIEWS = { ef:{ cx:0.022, cy:0, w:0.23, h:0.17 }, wf:{ cx:0.022, cy:0, w:0.23, h:0.17 }, fs:{ cx:0, cy:0, w:0.36, h:0.30 } };
+  const ARW = { ef:{ v:1e7, F:5e-15 }, wf:{ v:1e7, F:5e-15 }, fs:{ v:2e6, F:1e-15 } };   // Pfeilmaßstab je 1 cm
+  const PARS = {
+    UBe:{ min:1000, max:5000, step:100, u:"kV" }, UPe:{ min:0, max:5000, step:100, u:"kV" },
+    UBf:{ min:100,  max:300,  step:5,   u:"V" },  If:{ min:0, max:3, step:0.05, u:"A" },
+    UBw:{ min:1000, max:5000, step:100, u:"kV" }, UPw:{ min:0, max:5000, step:100, u:"kV" }, Iw:{ min:0, max:1, step:0.01, u:"A" }
+  };
+  const DEF = { UBe:3000, UPe:1000, UBf:200, If:1.5, UBw:2500, UPw:2500, Iw:0.4 };
+  const S = { scene:"ef", teach:false, view:"3d", fs:1, val:Object.assign({}, DEF), polE:{ ef:1, wf:1 }, polB:{ fs:1, wf:-1 }, notes:{ ef:[], fs:[], wf:[] }, cache:{} };
+  const V = { w:1, h:1, pxm:1, ox:0, oy:0 };
+
+  const de = (v, n) => (v < 0 ? "−" : "") + Math.abs(v).toFixed(n).replace(".", ",");
+  function sci(v, n, unit) {            // 2,97·10⁷ m/s
+    if (v === 0) return "0 " + unit; const e = Math.floor(Math.log10(Math.abs(v))), m = v / Math.pow(10, e);
+    return de(m, n) + "·10<sup>" + (e < 0 ? "−" + (-e) : e) + "</sup> " + unit;
+  }
+  const csvNum = (v, n) => v.toExponential(n).replace(".", ",").replace("e", "E");
+  const fmtPar = (k, v) => PARS[k].u === "kV" ? de(v / 1000, 1) + " kV" : PARS[k].u === "A" ? de(v, 2) + " A" : v + " V";
+  const sx = x => V.ox + x * V.pxm, sy = y => V.oy - y * V.pxm;
+
+  // ---------- Bahnen ----------
+  const vOf = U => Math.sqrt(2 * EM * U);
+  function fields(sc) {
+    const v = S.val;
+    if (sc === "ef") return { E:S.polE.ef * v.UPe / D, B:0 };
+    if (sc === "wf") return { E:S.polE.wf * v.UPw / D, B:S.polB.wf * KW * v.Iw };
+    return { E:0, B:S.polB.fs * KF * v.If };
+  }
+  // Bewegung eines Elektrons (q = −e): a = −(e/m)·(E + v × B), E zeigt bei positiver oberer Platte nach unten (E_y = −E)
+  function trace(sc, U) {
+    const f = fields(sc), v0 = vOf(U), pts = [];
+    const inField = (x, y) => sc === "fs" ? true : x >= 0 && x <= PL && Math.abs(y) < D / 2;
+    const acc = (x, y, vx, vy) => {
+      if (!inField(x, y)) return [0, 0];
+      const Ey = -f.E;                           // V/m
+      return [-EM * (vy * f.B), -EM * (Ey - vx * f.B)];
+    };
+    let x, y, vx = v0, vy = 0, t = 0;
+    if (sc === "fs") { x = GUN_F.x; y = GUN_F.y; } else { x = -0.012; y = 0; }
+    const dt = 0.0004 / v0, Tmax = sc === "fs" && f.B ? 2 * Math.PI / (EM * Math.abs(f.B)) : 1;
+    pts.push({ x, y, t, vx, vy }); let end = "rand";
+    for (let n = 0; n < 6000; n++) {
+      const k1 = acc(x, y, vx, vy), k2 = acc(x + vx * dt / 2, y + vy * dt / 2, vx + k1[0] * dt / 2, vy + k1[1] * dt / 2);
+      const k3 = acc(x + (vx + k2[0] * dt / 2) * dt / 2, y + (vy + k2[1] * dt / 2) * dt / 2, vx + k2[0] * dt / 2, vy + k2[1] * dt / 2);
+      const k4 = acc(x + (vx + k3[0] * dt / 2) * dt, y + (vy + k3[1] * dt / 2) * dt, vx + k3[0] * dt, vy + k3[1] * dt);
+      const nx = x + dt * (vx + (k1[0] + k2[0] + k3[0]) * dt / 6), ny = y + dt * (vy + (k1[1] + k2[1] + k3[1]) * dt / 6);
+      const nvx = vx + dt / 6 * (k1[0] + 2 * k2[0] + 2 * k3[0] + k4[0]), nvy = vy + dt / 6 * (k1[1] + 2 * k2[1] + 2 * k3[1] + k4[1]);
+      t += dt;
+      if (sc !== "fs") {
+        if (nx >= 0 && nx <= PL && Math.abs(ny) >= D / 2 - 0.0012) {   // Platte getroffen
+          const yy = Math.sign(ny) * (D / 2 - 0.0012), fr = (yy - y) / ((ny - y) || 1e-12);
+          pts.push({ x:x + fr * (nx - x), y:yy, t:t - dt + fr * dt, vx:nvx, vy:nvy }); end = "platte"; break;
+        }
+        if (nx >= PL && x < PL) { const fr = (PL - x) / (nx - x); pts.push({ x:PL, y:y + fr * (ny - y), t:t - dt + fr * dt, vx:nvx, vy:nvy, mark:true }); }
+        if (nx > PL + 0.012) { pts.push({ x:nx, y:ny, t, vx:nvx, vy:nvy }); end = "ende"; break; }
+      } else {
+        if (Math.hypot(nx, ny) > RK - 0.003) { pts.push({ x:nx, y:ny, t, vx:nvx, vy:nvy }); end = "glas"; break; }
+        if (t >= Tmax) { pts.push({ x:pts[0].x, y:pts[0].y, t:Tmax, vx:v0, vy:0 }); end = "kreis"; break; }
+      }
+      x = nx; y = ny; vx = nvx; vy = nvy; pts.push({ x, y, t, vx, vy });
+    }
+    return { pts, end, v0, T:pts[pts.length - 1].t, U };
+  }
+  function yAtPlateEnd(tr) { const m = tr.pts.find(p => p.mark); return m ? m.y : null; }
+  function beams() {
+    const key = S.scene + JSON.stringify(S.val) + JSON.stringify(S.polE) + JSON.stringify(S.polB) + $("cbSpread").checked;
+    if (S.cache.key === key) return S.cache.b;
+    let b;
+    if (S.scene === "ef") b = [trace("ef", S.val.UBe)];
+    else if (S.scene === "fs") b = [trace("fs", S.val.UBf)];
+    else {
+      const U = S.val.UBw;
+      b = $("cbSpread").checked ? [0.5, 0.7, 1, 1.4, 2].map(f => trace("wf", U * f)) : [trace("wf", U)];
+    }
+    S.cache = { key, b }; return b;
+  }
+  // Kreisradius im Fadenstrahlrohr (exakt): r = m·v / (e·B)
+  const rFs = () => { const B = KF * S.val.If; return B ? vOf(S.val.UBf) / (EM * B) : Infinity; };
+
+  // ---------- Zeichnen: Hilfen ----------
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight;
+    if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    const vw = VIEWS[S.scene]; V.w = w; V.h = h; V.pxm = Math.min(w / vw.w, h / vw.h); V.ox = w / 2 - vw.cx * V.pxm; V.oy = h / 2 + vw.cy * V.pxm;
+    draw();
+  }
+  function txt(s, x, y, size, col, align, weight, base) {
+    ctx.font = (weight || 400) + " " + size + "px " + FONT; ctx.fillStyle = col; ctx.textAlign = align || "left"; ctx.textBaseline = base || "middle"; ctx.fillText(s, x, y);
+  }
+  function label(s, x, y, size, col, align, bg) {
+    ctx.font = "600 " + size + "px " + FONT; const w = ctx.measureText(s).width;
+    const xx = Math.max(4, Math.min(V.w - w - 6, align === "right" ? x - w : align === "center" ? x - w / 2 : x));
+    ctx.fillStyle = bg || "rgba(255,255,255,.88)"; ctx.fillRect(xx - 3, y - size * 0.72, w + 6, size * 1.44);
+    txt(s, xx, y, size, col, "left", 600);
+  }
+  function arrow(x1, y1, x2, y2, col, w) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, hl = Math.min(w * 3 + 6, L * 0.6);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = w; ctx.lineCap = "round";
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * hl * 0.8, y2 - uy * hl * 0.8); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * hl - uy * hl * 0.5, y2 - uy * hl + ux * hl * 0.5);
+    ctx.lineTo(x2 - ux * hl + uy * hl * 0.5, y2 - uy * hl - ux * hl * 0.5); ctx.closePath(); ctx.fill();
+  }
+  function subLabel(m, sub, x, y, col) {        // Beschriftung mit echtem Index, z. B. F mit tiefgestelltem el
+    ctx.font = "600 13px " + FONT; const w1 = ctx.measureText(m).width; ctx.font = "600 10px " + FONT; const w2 = ctx.measureText(sub).width, w = w1 + w2 + 1;
+    ctx.fillStyle = dark() ? "rgba(20,26,36,.78)" : "rgba(255,255,255,.88)"; ctx.fillRect(x - w / 2 - 3, y - 10, w + 6, 21);
+    txt(m, x - w / 2, y - 1, 13, col, "left", 600); txt(sub, x - w / 2 + w1 + 1, y + 4, 10, col, "left", 600);
+  }
+  function potHue(v) { v = Math.max(0, Math.min(UPMAX, v)); return 125 * (1 - Math.pow(v / UPMAX, 0.75)); }
+  const potColor = (v, l) => "hsl(" + potHue(v).toFixed(1) + ",78%," + (l || 45) + "%)";
+  const dark = () => S.view === "3d";
+  function bSymbols(cx, cy, R, B) {          // ⊙ = Feld aus der Bildebene heraus, ⊗ = hinein
+    if (!B) return;
+    const st = 0.02, col = dark() ? "rgba(190,160,255,.55)" : "rgba(110,60,180,.55)", r = Math.max(3, 0.0022 * V.pxm);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = 1.3;
+    for (let x = cx - R; x <= cx + R + 1e-9; x += st) for (let y = cy - R; y <= cy + R + 1e-9; y += st) {
+      if (Math.hypot(x - cx, y - cy) > R - 0.006) continue;
+      const px = sx(x + st / 2), py = sy(y + st / 2);
+      ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.stroke();
+      if (B > 0) { ctx.beginPath(); ctx.arc(px, py, r * 0.3, 0, 2 * Math.PI); ctx.fill(); }
+      else { ctx.beginPath(); ctx.moveTo(px - r * 0.7, py - r * 0.7); ctx.lineTo(px + r * 0.7, py + r * 0.7); ctx.moveTo(px + r * 0.7, py - r * 0.7); ctx.lineTo(px - r * 0.7, py + r * 0.7); ctx.stroke(); }
+    }
+  }
+  function coil(cx, cy, R, th, I) {
+    const x = sx(cx), y = sy(cy), r = R * V.pxm, t = th * V.pxm;
+    if (dark()) {
+      ctx.lineWidth = t; const g = ctx.createRadialGradient(x, y, r - t / 2, x, y, r + t / 2);
+      g.addColorStop(0, "#5a2d0c"); g.addColorStop(0.35, "#d08a4a"); g.addColorStop(0.55, "#f3c28d"); g.addColorStop(1, "#6b3510");
+      ctx.strokeStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke();
+      ctx.lineWidth = 1; ctx.strokeStyle = "rgba(60,25,5,.35)";
+      for (let k = -2; k <= 2; k++) { ctx.beginPath(); ctx.arc(x, y, r + k * t / 6, 0, 2 * Math.PI); ctx.stroke(); }
+    } else { ctx.lineWidth = 3; ctx.strokeStyle = "#b5651d"; ctx.setLineDash([10, 6]); ctx.beginPath(); ctx.arc(x, y, r, 0, 2 * Math.PI); ctx.stroke(); ctx.setLineDash([]); }
+    label("Spule, I = " + de(I, 2) + " A", x + r * 0.71 + 6, y - r * 0.71 - 4, 12, dark() ? "#f3c28d" : "#8a4a10", "left", dark() ? "rgba(20,26,36,.75)" : null);
+  }
+  function scaleBar(L, txtL) {
+    const l = L * V.pxm, x = 14, y = V.h - 30;
+    ctx.fillStyle = dark() ? "rgba(20,26,36,.8)" : "rgba(255,255,255,.85)"; ctx.fillRect(x - 6, y - 18, l + 12, 30);
+    const c = dark() ? "#e8eef5" : "#1d2733";
+    ctx.strokeStyle = c; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + l, y); ctx.stroke();
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y - 6); ctx.lineTo(x, y + 6); ctx.moveTo(x + l, y - 6); ctx.lineTo(x + l, y + 6); ctx.stroke();
+    txt(txtL, x + l / 2, y - 9, 12, c, "center", 600);
+  }
+  function beamPath(tr, col, w, glow) {
+    const p = tr.pts; if (p.length < 2) return;
+    ctx.save(); ctx.lineJoin = "round"; ctx.lineCap = "round";
+    if (glow && dark()) { ctx.shadowColor = col; ctx.shadowBlur = 10; }
+    ctx.strokeStyle = col; ctx.lineWidth = w; ctx.beginPath(); ctx.moveTo(sx(p[0].x), sy(p[0].y));
+    for (let i = 1; i < p.length; i++) ctx.lineTo(sx(p[i].x), sy(p[i].y)); ctx.stroke(); ctx.restore();
+  }
+  function at(tr, t) {
+    const p = tr.pts; if (t <= 0) return p[0]; if (t >= tr.T) return p[p.length - 1];
+    let lo = 0, hi = p.length - 1; while (hi - lo > 1) { const m = (lo + hi) >> 1; if (p[m].t <= t) lo = m; else hi = m; }
+    const A = p[lo], B = p[hi], f = (t - A.t) / ((B.t - A.t) || 1);
+    return { x:A.x + f * (B.x - A.x), y:A.y + f * (B.y - A.y), vx:A.vx + f * (B.vx - A.vx), vy:A.vy + f * (B.vy - A.vy), t };
+  }
+  // Animation: Zeitlupe, 1 cm Bahn dauert etwa 0,15 s
+  let phase = 0, lastT = 0, raf = 0;
+  function slow(tr) { return 0.01 / tr.v0 / 0.15; }     // Simulationssekunden je echter Sekunde
+  function dots(tr, col) {
+    const sp = 0.012 / tr.v0, n = Math.ceil(tr.T / sp) + 1, ph = (phase * slow(tr)) % sp;
+    ctx.fillStyle = col;
+    for (let k = 0; k < n; k++) { const t = ph + k * sp; if (t > tr.T) break; const q = at(tr, t); ctx.beginPath(); ctx.arc(sx(q.x), sy(q.y), 3.2, 0, 2 * Math.PI); ctx.fill(); }
+  }
+  function probeArrows(tr) {
+    const show = $("cbVel").checked || $("cbForce").checked; if (!show) return;
+    const anim = $("cbAnim").checked, T = tr.T, t = anim ? (phase * slow(tr) * 0.35) % T : T * 0.45, q = at(tr, t), x = sx(q.x), y = sy(q.y);
+    const f = fields(S.scene), sc = ARW[S.scene], cm = 0.01 * V.pxm, inF = S.scene === "fs" || (q.x >= 0 && q.x <= PL);
+    if ($("cbVel").checked) { const v = Math.hypot(q.vx, q.vy); arrow(x, y, x + q.vx / sc.v * cm, y - q.vy / sc.v * cm, dark() ? "#6dff8b" : "#1b8a3a", 3); label("v", x + q.vx / sc.v * cm + 10, y - q.vy / sc.v * cm - 8, 13, dark() ? "#6dff8b" : "#1b8a3a", "center", dark() ? "rgba(20,26,36,.75)" : null); }
+    if ($("cbForce").checked && inF) {
+      if (f.E) { const Fy = QE * f.E; arrow(x, y, x, y - Fy / sc.F * cm, "#ff7a1a", 4); subLabel("F", "el", x + 18, y - Fy / sc.F * cm, "#ff7a1a"); }
+      if (f.B) { const Fx = -QE * q.vy * f.B, Fy = QE * q.vx * f.B; arrow(x, y, x + Fx / sc.F * cm, y - Fy / sc.F * cm, dark() ? "#d6a8ff" : "#7b3fa0", 4); subLabel("F", "L", x + Fx / sc.F * cm - 18, y - Fy / sc.F * cm, dark() ? "#d6a8ff" : "#7b3fa0"); }
+    }
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#0b4f6c"; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, 5.5, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    txt("−", x, y, 10, "#0b4f6c", "center", 700);
+  }
+
+  // ---------- Ablenkröhre (E-Feld, Wien-Filter) ----------
+  function drawTube() {
+    const wf = S.scene === "wf", pe = S.polE[S.scene], UA = wf ? S.val.UPw : S.val.UPe, f = fields(S.scene);
+    if (wf) { coil(PL / 2, 0, RW, 0.010, S.val.Iw); }
+    // Glaskolben
+    const gx0 = sx(-0.075), gx1 = sx(PL + 0.018), gy0 = sy(0.042), gy1 = sy(-0.042), rr = 0.03 * V.pxm;
+    if (dark()) {
+      const g = ctx.createLinearGradient(0, gy0, 0, gy1); g.addColorStop(0, "rgba(200,225,255,.22)"); g.addColorStop(0.15, "rgba(40,60,90,.35)"); g.addColorStop(0.85, "rgba(40,60,90,.35)"); g.addColorStop(1, "rgba(200,225,255,.18)");
+      ctx.fillStyle = g; ctx.strokeStyle = "rgba(210,230,255,.55)"; ctx.lineWidth = 2;
+    } else { ctx.fillStyle = "rgba(255,255,255,.6)"; ctx.strokeStyle = "#7d8794"; ctx.lineWidth = 1.5; }
+    ctx.beginPath(); ctx.roundRect ? ctx.roundRect(gx0, gy0, gx1 - gx0, gy1 - gy0, rr) : ctx.rect(gx0, gy0, gx1 - gx0, gy1 - gy0); ctx.fill(); ctx.stroke();
+    if (dark()) { ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(gx0 + rr, gy0 + 6); ctx.lineTo(gx1 - rr, gy0 + 6); ctx.stroke(); }
+    // Leuchtschirm mit Raster
+    const lx0 = sx(0), lx1 = sx(PL), ly0 = sy(D / 2), ly1 = sy(-D / 2);
+    ctx.fillStyle = dark() ? "rgba(70,140,150,.28)" : "#f3fbf8"; ctx.fillRect(lx0, ly0, lx1 - lx0, ly1 - ly0);
+    if ($("cbGrid").checked) {
+      for (let i = 0; i <= 20; i++) { const x = sx(i * 0.005); ctx.strokeStyle = i % 2 ? (dark() ? "rgba(160,230,235,.18)" : "rgba(40,110,120,.15)") : (dark() ? "rgba(160,230,235,.42)" : "rgba(40,110,120,.4)"); ctx.lineWidth = 1; ctx.beginPath(); ctx.moveTo(x, ly0); ctx.lineTo(x, ly1); ctx.stroke(); }
+      for (let j = -5; j <= 5; j++) { const y = sy(j * 0.005); ctx.strokeStyle = j % 2 ? (dark() ? "rgba(160,230,235,.18)" : "rgba(40,110,120,.15)") : (dark() ? "rgba(160,230,235,.42)" : "rgba(40,110,120,.4)"); ctx.beginPath(); ctx.moveTo(lx0, y); ctx.lineTo(lx1, y); ctx.stroke(); }
+      const c = dark() ? "rgba(200,240,245,.85)" : "#2c5f66";
+      for (let i = 0; i <= 10; i += 2) txt(String(i), sx(i * 0.01), ly1 + 18, 11, c, "center", 600);
+      txt("x in cm", lx0 - 12, ly1 + 18, 11, c, "right", 600);
+      for (const j of [-2, -1, 1, 2]) txt((j > 0 ? "+" : "−") + Math.abs(j), lx0 - 5, sy(j * 0.01), 11, c, "right", 600);
+    }
+    if (wf) bSymbols(PL / 2, 0, RW - 0.004, f.B);
+    // Elektronenkanone
+    const kx0 = sx(-0.068), kx1 = sx(-0.014), ky = sy(0), kh = 0.012 * V.pxm;
+    if (dark()) { const g = ctx.createLinearGradient(0, ky - kh / 2, 0, ky + kh / 2); g.addColorStop(0, "#d6dbe2"); g.addColorStop(0.5, "#7b8592"); g.addColorStop(1, "#3c444e"); ctx.fillStyle = g; }
+    else ctx.fillStyle = "#c9ced6";
+    ctx.fillRect(kx0, ky - kh / 2, kx1 - kx0, kh);
+    ctx.fillStyle = dark() ? "#aab3bf" : "#888"; ctx.fillRect(sx(-0.013), ky - kh, 0.0025 * V.pxm, kh * 2);
+    if (dark()) { ctx.fillStyle = "rgba(255,140,40,.9)"; ctx.beginPath(); ctx.arc(kx0 + 6, ky, 3.5, 0, 2 * Math.PI); ctx.fill(); }
+    txt("Elektronenkanone", (kx0 + kx1) / 2, ky + kh + 12, 11, dark() ? "#cfd8e3" : "#4a5563", "center", 600);
+    // Platten mit Potenzialfarben (feste Skala, untere/obere Platte geerdet = grün)
+    const t = Math.max(5, 0.0025 * V.pxm);
+    [1, -1].forEach(s => {
+      const v = s === pe ? UA : 0, y = sy(s * D / 2), yy = s > 0 ? y - t : y;
+      if (dark()) { const g = ctx.createLinearGradient(0, yy, 0, yy + t); g.addColorStop(0, "#f5f7fa"); g.addColorStop(0.5, "#a9b3bf"); g.addColorStop(1, "#6b7683"); ctx.fillStyle = g; ctx.fillRect(lx0, yy, lx1 - lx0, t); ctx.fillStyle = potColor(v, 50); ctx.fillRect(lx0, s > 0 ? yy : yy + t - 3, lx1 - lx0, 3); }
+      else { ctx.fillStyle = potColor(v, 42); ctx.fillRect(lx0, yy, lx1 - lx0, t); }
+      label((v ? "+" + de(v / 1000, 1) + " kV" : "0 V") + (s === pe ? "" : " (Erde)"), lx1 + 6, s > 0 ? yy - 2 : yy + t + 2, 12, potColor(v, dark() ? 70 : 32), "left", dark() ? "rgba(20,26,36,.75)" : null);
+    });
+    if (wf) {                                    // Blende am Ende der Platten
+      const bx = sx(PL + 0.003), w = 4, gap = 0.003;
+      ctx.fillStyle = dark() ? "#9aa4b1" : "#555";
+      ctx.fillRect(bx, sy(D / 2), w, sy(gap) - sy(D / 2)); ctx.fillRect(bx, sy(-gap), w, sy(-D / 2) - sy(-gap));
+      txt("Blende", bx + 2, sy(-D / 2) + 32, 11, dark() ? "#cfd8e3" : "#4a5563", "center", 600);
+    }
+  }
+  const SPREAD_COL = ["#b06cff", "#4f8dff", "#3fe0ff", "#ffd23f", "#ff6b4a"];
+  function drawEF() {
+    drawTube();
+    const b = beams(), spread = b.length > 1;
+    b.forEach((tr, i) => beamPath(tr, spread ? SPREAD_COL[i] : (dark() ? "#7cf3ff" : "#1f63c6"), spread ? 2.2 : 2.6, true));
+    if ($("cbAnim").checked) b.forEach((tr, i) => dots(tr, spread ? SPREAD_COL[i] : (dark() ? "#e9fdff" : "#0b3d91")));
+    if (spread) {
+      const c = dark() ? "#e8eef5" : "#1d2733";
+      b.forEach((tr, i) => { const p = tr.pts[tr.pts.length - 1]; label(["0,5", "0,7", "1", "1,4", "2"][i] + "-fach", sx(p.x) + 8, sy(p.y), 10.5, SPREAD_COL[i], "left", dark() ? "rgba(20,26,36,.8)" : null); });
+      txt("Strahlen mit 0,5- bis 2-facher Beschleunigungsspannung (Mitte = eingestellter Wert)", sx(-0.07), sy(-0.062), 11, c, "left", 600);
+    }
+    probeArrows(b[Math.floor(b.length / 2)]);
+    scaleBar(0.02, "2 cm");
+    arrowLegend();
+  }
+  function arrowLegend() {
+    if (!$("cbVel").checked && !$("cbForce").checked) return;
+    const sc = ARW[S.scene], parts = [];
+    if ($("cbVel").checked) parts.push("v: 1 cm ≙ " + (sc.v === 1e7 ? "10⁷ m/s" : "2·10⁶ m/s"));
+    if ($("cbForce").checked) parts.push("F: 1 cm ≙ " + (sc.F === 5e-15 ? "5·10⁻¹⁵ N" : "10⁻¹⁵ N"));
+    label("Pfeile " + parts.join(", "), V.w - 14, V.h - 46, 11.5, dark() ? "#e8eef5" : "#1d2733", "right", dark() ? "rgba(20,26,36,.8)" : null);
+  }
+
+  // ---------- Fadenstrahlrohr ----------
+  function drawFS() {
+    const f = fields("fs"), tr = beams()[0], cx = sx(0), cy = sy(0), R = RK * V.pxm;
+    coil(0, 0, RF, 0.02, S.val.If);
+    // Glaskolben mit Wasserstoff-Füllung
+    if (dark()) {
+      const g = ctx.createRadialGradient(cx - R * 0.3, cy - R * 0.35, R * 0.1, cx, cy, R);
+      g.addColorStop(0, "rgba(70,90,130,.55)"); g.addColorStop(0.8, "rgba(25,35,60,.75)"); g.addColorStop(1, "rgba(190,215,255,.45)");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = "rgba(220,235,255,.6)"; ctx.lineWidth = 2; ctx.stroke();
+      ctx.strokeStyle = "rgba(255,255,255,.35)"; ctx.lineWidth = 4; ctx.beginPath(); ctx.arc(cx, cy, R * 0.88, -2.5, -1.7); ctx.stroke();
+    } else { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#7d8794"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(cx, cy, R, 0, 2 * Math.PI); ctx.fill(); ctx.stroke(); }
+    // Sockel
+    const sw = 0.03 * V.pxm; ctx.fillStyle = dark() ? "#39414c" : "#ddd"; ctx.fillRect(cx - sw / 2, cy + R - 2, sw, 0.03 * V.pxm);
+    bSymbols(0, 0, RK - 0.006, f.B);
+    // Messleiter: Sprossen bei 4, 6, 8, 10 cm Durchmesser
+    const lc = dark() ? "rgba(230,240,255,.8)" : "#4a5563", gx = sx(GUN_F.x), gy = sy(GUN_F.y);
+    ctx.strokeStyle = lc; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(gx, gy - 0.035 * V.pxm); ctx.lineTo(gx, sy(GUN_F.y + 0.105)); ctx.stroke();
+    [4, 6, 8, 10].forEach(dcm => { const y = sy(GUN_F.y + dcm / 100); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(gx - 7, y); ctx.lineTo(gx + 7, y); ctx.stroke(); txt(dcm + " cm", gx - 11, y, 11, lc, "right", 600); });
+    // Elektronenkanone (zeigt nach rechts)
+    const kw = 0.026 * V.pxm, kh = 0.009 * V.pxm;
+    if (dark()) { const g = ctx.createLinearGradient(0, gy - kh / 2, 0, gy + kh / 2); g.addColorStop(0, "#d6dbe2"); g.addColorStop(0.5, "#7b8592"); g.addColorStop(1, "#3c444e"); ctx.fillStyle = g; } else ctx.fillStyle = "#c9ced6";
+    ctx.fillRect(gx - kw - 3, gy - kh / 2, kw, kh);
+    // Strahl
+    beamPath(tr, dark() ? "#7fb2ff" : "#1f63c6", dark() ? 5 : 2.6, true);
+    if (dark()) beamPath(tr, "rgba(220,235,255,.9)", 1.4, false);
+    if ($("cbAnim").checked) dots(tr, dark() ? "#ffffff" : "#0b3d91");
+    // Radius
+    const r = rFs();
+    if ($("cbRad").checked && isFinite(r) && tr.end === "kreis") {
+      const s = Math.sign(f.B), ccx = sx(GUN_F.x), ccy = sy(GUN_F.y + s * r), ex = sx(GUN_F.x + r * Math.cos(0.6)), ey = sy(GUN_F.y + s * r - s * r * Math.sin(0.6));
+      ctx.strokeStyle = dark() ? "#ffd23f" : "#b37400"; ctx.lineWidth = 2; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(ccx, ccy); ctx.lineTo(ex, ey); ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = ctx.strokeStyle; ctx.beginPath(); ctx.arc(ccx, ccy, 3, 0, 2 * Math.PI); ctx.fill();
+      label("r = " + de(r * 100, 1) + " cm", (ccx + ex) / 2 + 8, (ccy + ey) / 2 - 10, 12.5, dark() ? "#ffd23f" : "#7a4a00", "left", dark() ? "rgba(20,26,36,.8)" : null);
+    }
+    probeArrows(tr);
+    scaleBar(0.05, "5 cm");
+    arrowLegend();
+  }
+
+  function draw() {
+    if (!V.w) return;
+    ctx.clearRect(0, 0, V.w, V.h);
+    ctx.fillStyle = dark() ? "#151b24" : "#f7f9fb"; ctx.fillRect(0, 0, V.w, V.h);
+    if (S.scene === "fs") drawFS(); else drawEF();
+  }
+  function loop(ts) {
+    raf = 0; if (!$("cbAnim").checked) return;
+    if (lastT) phase += Math.min(0.1, (ts - lastT) / 1000); lastT = ts; draw();
+    raf = requestAnimationFrame(loop);
+  }
+  function startLoop() { if (!raf && $("cbAnim").checked) { lastT = 0; raf = requestAnimationFrame(loop); } }
+
+  // ---------- Werte, Messwerte ----------
+  function values() {
+    const sc = S.scene, f = fields(sc), b = beams(), tr = b[Math.floor(b.length / 2)], v = tr.v0, o = { v };
+    if (sc === "ef" || sc === "wf") {
+      o.E = Math.abs(f.E); o.Fel = QE * o.E; o.y = yAtPlateEnd(tr); o.hit = tr.end === "platte" ? tr.pts[tr.pts.length - 1] : null;
+    }
+    if (sc === "wf") { o.B = Math.abs(f.B); o.FL = QE * v * o.B; o.vEB = o.B ? o.E / o.B : Infinity; }
+    if (sc === "fs") { o.B = Math.abs(f.B); o.r = rFs(); o.FL = QE * v * o.B; o.end = tr.end; }
+    return o;
+  }
+  function showOut() {
+    const sc = S.scene, o = values(), rows = [];
+    rows.push(["Geschwindigkeit v" + (sc === "fs" ? "" : "<sub>0</sub>"), sci(o.v, 2, "m/s")]);
+    if (sc !== "fs") {
+      rows.push(["Feldstärke E = U<sub>A</sub>/d", de(o.E / 1000, 1) + " kV/m"]);
+      rows.push(["elektrische Kraft F<sub>el</sub>", sci(o.Fel, 2, "N")]);
+    }
+    if (sc === "wf" || sc === "fs") { rows.push(["Magnetfeld B", de(o.B * 1000, 3) + " mT"]); rows.push(["Lorentzkraft F<sub>L</sub>", sci(o.FL, 2, "N")]); }
+    if (sc === "wf") rows.push(["Geradeaus nur für v = E/B", isFinite(o.vEB) ? sci(o.vEB, 2, "m/s") : "– (B = 0)"]);
+    if (sc !== "fs") rows.push(o.hit ? ["Strahl trifft die Platte bei", "x = " + de(o.hit.x * 100, 1) + " cm"] : ["Ablenkung am Plattenende (x = 10 cm)", "y = " + de(o.y * 100, 2) + " cm"]);
+    if (sc === "fs") {
+      rows.push(["Bahnradius r", !isFinite(o.r) ? "– (B = 0)" : de(o.r * 100, 2) + " cm" + (o.end === "glas" ? " (Strahl trifft das Glas)" : "")]);
+    }
+    $("out").innerHTML = "<table>" + rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</table>";
+  }
+  const HEAD = {
+    ef:["Nr", "U<sub>B</sub> in kV", "U<sub>A</sub> in kV", "y(10 cm) in cm"],
+    fs:["Nr", "U<sub>B</sub> in V", "I in A", "B in mT", "r in cm"],
+    wf:["Nr", "U<sub>B</sub> in kV", "U<sub>A</sub> in kV", "I in A", "y(10 cm) in cm"]
+  };
+  const CSVHEAD = {
+    ef:["Nr", "UB in V", "UA in V", "E in V/m", "v0 in m/s", "y bei x = 10 cm in cm (oder Platte getroffen bei x)"],
+    fs:["Nr", "UB in V", "I in A", "B in mT", "v in m/s", "r in cm"],
+    wf:["Nr", "UB in V", "UA in V", "I in A", "E in V/m", "B in mT", "v in m/s", "E/B in m/s", "y bei x = 10 cm in cm (oder Platte getroffen bei x)"]
+  };
+  function note() {
+    const sc = S.scene, o = values(), v = S.val, yTxt = o.hit ? "Platte bei x = " + de(o.hit.x * 100, 1) : o.y != null ? de(o.y * 100, 2) : "";
+    if (sc === "fs" && !isFinite(o.r)) return;
+    let row, csv;
+    if (sc === "ef") { row = [de(v.UBe / 1000, 1), de(S.polE.ef * v.UPe / 1000, 1), yTxt]; csv = [v.UBe, S.polE.ef * v.UPe, Math.round(o.E), csvNum(o.v, 3), yTxt]; }
+    if (sc === "fs") { row = [v.UBf, de(v.If, 2), de(o.B * 1000, 3), de(o.r * 100, 2)]; csv = [v.UBf, de(v.If, 2), de(o.B * 1000, 4), csvNum(o.v, 3), de(o.r * 100, 2)]; }
+    if (sc === "wf") { row = [de(v.UBw / 1000, 1), de(v.UPw / 1000, 1), de(v.Iw, 2), yTxt]; csv = [v.UBw, S.polE.wf * v.UPw, de(v.Iw, 2), Math.round(o.E), de(o.B * 1000, 4), csvNum(o.v, 3), isFinite(o.vEB) ? csvNum(o.vEB, 3) : "", yTxt]; }
+    csv = csv.map(c => typeof c === "string" ? c.replace(/−/g, "-") : c);
+    S.notes[sc].push({ row, csv }); showNotes();
+  }
+  function showNotes() {
+    const n = S.notes[S.scene]; $("noteMore").classList.toggle("hidden", !n.length);
+    if (!n.length) { $("notes").innerHTML = "<div class='empty'>Einstellung wählen und „Messwert notieren“ drücken: Die Werte landen in dieser Liste.</div>"; return; }
+    $("notes").innerHTML = "<table><tr>" + HEAD[S.scene].map(h => "<th>" + h + "</th>").join("") + "</tr>" +
+      n.map((q, i) => "<tr><td>" + (i + 1) + "</td>" + q.row.map(c => "<td>" + c + "</td>").join("") + "</tr>").join("") + "</table>";
+  }
+  function csv() {
+    const n = S.notes[S.scene]; if (!n.length) return;
+    const rows = [CSVHEAD[S.scene]].concat(n.map((q, i) => [i + 1].concat(q.csv)));
+    const qt = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const t = "﻿" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?(E[+-]\d+)?$/.test(v) ? v : qt(v)).join(";")).join("\r\n");
+    const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    el.download = "Messwerte_Teilchen_" + { ef:"E-Feld", fs:"Fadenstrahlrohr", wf:"Wien-Filter" }[S.scene] + ".csv";
+    document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 1000);
+  }
+  $("noteBtn").onclick = note;
+  $("noteUndo").onclick = () => { S.notes[S.scene].pop(); showNotes(); };
+  $("noteClear").onclick = () => { S.notes[S.scene] = []; showNotes(); };
+  $("noteCsv").onclick = csv;
+
+  // ---------- Regler ----------
+  function syncInputs() {
+    document.querySelectorAll(".par").forEach(p => {
+      const k = p.dataset.k, P = PARS[k], inp = p.querySelector("input");
+      inp.min = P.min; inp.max = P.max; inp.step = P.step; inp.value = S.val[k];
+      p.querySelector("output").textContent = fmtPar(k, S.val[k]);
+    });
+  }
+  function changed() { syncInputs(); draw(); showOut(); }
+  document.querySelectorAll(".par").forEach(p => {
+    const k = p.dataset.k, inp = p.querySelector("input");
+    const set = v => { const P = PARS[k]; S.val[k] = Math.max(P.min, Math.min(P.max, Math.round(Math.round(v / P.step) * P.step * 1000) / 1000)); changed(); };
+    inp.addEventListener("input", () => set(+inp.value));
+    p.querySelector(".minus").onclick = () => set(S.val[k] - PARS[k].step);
+    p.querySelector(".plus").onclick = () => set(S.val[k] + PARS[k].step);
+  });
+  $("polE").onclick = () => { if (S.scene in S.polE) { S.polE[S.scene] *= -1; changed(); } };
+  $("polB").onclick = () => { if (S.scene in S.polB) { S.polB[S.scene] *= -1; changed(); } };
+  ["cbVel", "cbForce", "cbGrid", "cbRad", "cbSpread"].forEach(id => $(id).addEventListener("change", () => { draw(); showOut(); }));
+  $("cbAnim").addEventListener("change", () => { draw(); startLoop(); });
+  $("reset").onclick = () => {
+    const keys = { ef:["UBe", "UPe"], fs:["UBf", "If"], wf:["UBw", "UPw", "Iw"] }[S.scene];
+    keys.forEach(k => S.val[k] = DEF[k]);
+    if (S.scene in S.polE) S.polE[S.scene] = 1; if (S.scene in S.polB) S.polB[S.scene] = S.scene === "wf" ? -1 : 1;
+    $("cbSpread").checked = false; changed();
+  };
+
+  // ---------- Texte ----------
+  const EXPL = {
+    ef:"<p>Die Elektronen fliegen mit v<sub>0</sub> zwischen die Platten. Die elektrische Kraft zeigt immer zur Plusplatte und ist überall gleich groß: Die Bahn wird eine <b>Parabel</b> wie beim waagerechten Wurf.</p>" +
+       "<p>Achte auf die Punkte: Waagerecht legen die Elektronen in gleichen Zeiten gleiche Strecken zurück, senkrecht werden sie immer schneller.</p>",
+    fs:"<p>Im Glaskolben ist etwas Wasserstoff, er leuchtet dort, wo Elektronen fliegen. Die Spulen erzeugen ein Magnetfeld (⊙ aus dem Bild heraus, ⊗ hinein).</p>" +
+       "<p>Die <b>Lorentzkraft</b> steht immer senkrecht zur Bewegung. Sie ändert nur die Richtung, nicht den Betrag der Geschwindigkeit: Die Bahn wird ein <b>Kreis</b>. Den Durchmesser liest du an der Leiter ab (Sprossen bei 4, 6, 8 und 10 cm).</p>",
+    wf:"<p>Elektrisches Feld und Magnetfeld wirken gleichzeitig. Die elektrische Kraft ist für alle Elektronen gleich, die Lorentzkraft wächst mit der Geschwindigkeit.</p>" +
+       "<p>Nur bei <b>v = E/B</b> heben sich beide Kräfte auf, diese Elektronen fliegen geradeaus durch die Blende. Schalte „verschiedene v“ ein: Langsamere werden zur Plusplatte, schnellere zur anderen Seite abgelenkt.</p>"
+  };
+  const fr = (a, b) => "<span class='frac'><span>" + a + "</span><span>" + b + "</span></span>";
+  const FORM = {
+    ef:"Beschleunigung: e·U<sub>B</sub> = ½·m·v<sub>0</sub>² &nbsp;⇒&nbsp; v<sub>0</sub> = √(2·e·U<sub>B</sub>/m)<br>" +
+       "Zwischen den Platten: E = " + fr("U<sub>A</sub>", "d") + ", &nbsp; a = " + fr("e·E", "m") + "<br>" +
+       "Bahn: y = " + fr("a", "2·v<sub>0</sub>²") + "·x² = " + fr("U<sub>A</sub>", "4·d·U<sub>B</sub>") + "·x² &nbsp;(unabhängig von e und m)<br>d = 5 cm, Plattenlänge 10 cm",
+    fs:"Lorentzkraft als Zentripetalkraft: e·v·B = " + fr("m·v²", "r") + "<br>" +
+       "mit v = √(2·e·U<sub>B</sub>/m): &nbsp; " + fr("e", "m") + " = " + fr("2·U<sub>B</sub>", "B²·r²") + "<br>" +
+       "Helmholtz-Spulen: B = (4/5)<sup>3/2</sup>·μ<sub>0</sub>·" + fr("n·I", "R") + ", n = 130, R = 15 cm<br>" +
+       "Lit.-Wert: e/m = 1,76·10<sup>11</sup> C/kg",
+    wf:"Kräftegleichgewicht: e·E = e·v·B &nbsp;⇒&nbsp; v = " + fr("E", "B") + "<br>" +
+       "E = " + fr("U<sub>A</sub>", "d") + ", &nbsp; B = (4/5)<sup>3/2</sup>·μ<sub>0</sub>·" + fr("n·I", "R") + ", n = 320, R = 6,8 cm<br>" +
+       "Geradeausflug, wenn U<sub>A</sub>/d = B·√(2·e·U<sub>B</sub>/m)"
+  };
+  const SIMPL = "<p>Felder homogen und scharf begrenzt (kein Randfeld), nur innerhalb der Platten bzw. Spulen. Nicht relativistisch gerechnet (bis 5 kV ist v unter 15 % der Lichtgeschwindigkeit, Fehler unter 1 %).</p>" +
+    "<p>Erdmagnetfeld, Stöße mit dem Gas im Fadenstrahlrohr und die Abstoßung der Elektronen untereinander werden nicht berücksichtigt. Die Elektronen-Punkte bewegen sich in starker Zeitlupe.</p>";
+
+  // ---------- Reiter, Direktlinks, Schrift, Ansicht ----------
+  const LINKS = { ef:"e-feld", fs:"fadenstrahlrohr", wf:"wien-filter" };
+  function linkParse() {
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {}
+    let t = false; if (h === "lehrer") return { k:null, t:true };
+    if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); }
+    return { k:Object.keys(LINKS).find(k => LINKS[k] === h), t };
+  }
+  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene)) { S.teach = L.t; setScene(L.k || S.scene); } });
+  function setScene(s) {
+    S.scene = s; linkSet(s);
+    document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === s));
+    document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
+    $("expl").innerHTML = EXPL[s]; $("formel").innerHTML = FORM[s]; $("simpl").innerHTML = SIMPL;
+    $("formelBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
+    syncInputs(); resize(); showOut(); showNotes(); startLoop();
+  }
+  function setFs(v) {
+    S.fs = Math.max(0.8, Math.min(1.6, Math.round(v * 10) / 10));
+    document.documentElement.style.fontSize = (14 * S.fs) + "px";
+    store.set("teilchen_fs", S.fs); resize();
+  }
+  function setView(v) {
+    S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D";
+    $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln";
+    store.set("teilchen_view", v); draw();
+  }
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1);
+  $("fsPlus").onclick = () => setFs(S.fs + 0.1);
+  $("view").onclick = () => setView(S.view === "3d" ? "sym" : "3d");
+  $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  const docEl = document.documentElement, reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
+  if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => {
+    const cur = document.fullscreenElement || document.webkitFullscreenElement;
+    if (cur) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(docEl);
+  };
+  $("rotGo").onclick = () => document.body.classList.add("quer");
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setScene(b.dataset.tab));
+  document.addEventListener("visibilitychange", () => { if (!document.hidden) startLoop(); });
+
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+  S.view = store.get("teilchen_view") === "sym" ? "sym" : "3d"; $("view").textContent = S.view === "3d" ? "Symbol" : "3D";
+  { const L = linkParse(); S.teach = L.t; setScene(L.k || "ef"); }
+  setFs(+store.get("teilchen_fs") || 1);
+  window.teilchenTest = { S, beams, values, rFs, KF, KW };
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Die Felder sind homogen und enden scharf am Rand der Platten bzw. der Spulen (kein Randfeld). In echten Röhren ist das Feld am Rand schwächer.</li>
+  <li>Nicht relativistisch gerechnet. Bis 5 kV sind die Elektronen langsamer als 15 % der Lichtgeschwindigkeit, der Fehler bleibt unter 1 %.</li>
+  <li>Erdmagnetfeld, Stöße mit dem Gas im Fadenstrahlrohr und die gegenseitige Abstoßung der Elektronen werden nicht berücksichtigt.</li>
+  <li>Röhrenmaße angelehnt an übliche Schulgeräte (Plattenabstand 5 cm, Plattenlänge 10 cm, Kolbendurchmesser 16 cm), nicht an ein bestimmtes Modell.</li>
+  <li>Die Elektronen-Punkte bewegen sich in sehr starker Zeitlupe, die Pfeile haben einen festen Maßstab.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
+  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
+  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:20px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
