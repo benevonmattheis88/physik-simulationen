@@ -57,6 +57,11 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-tran
 .presets button[aria-pressed="true"] { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .run { display: flex; gap: 8px; flex-wrap: wrap; }
+.bil { position: relative; }
+.bil h2 { padding-right: 9.5rem; }
+.bil .mess { position: absolute; top: 8px; right: 10px; display: inline-flex; gap: 6px; }
+.bil .mess button { font: 600 0.85rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; min-height: 1.9rem; cursor: pointer; }
+.bil .mess button:disabled { opacity: .45; cursor: default; }
 .run .go { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; }
 @media (max-width: 640px) { .grid { grid-template-columns: minmax(0, 1fr); } }
@@ -102,7 +107,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 .bar .val { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .pfill { background: var(--accent); }
 .efill { background: var(--warn); }
-.summary { display: flex; flex-wrap: wrap; gap: 8px 18px; margin-top: 12px; font-size: 0.95rem; }
+.summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; font-size: 0.95rem; }
 .summary b { font-family: var(--mono); }
 .vt canvas { width: 100%; height: 13rem; display: block; }
 @media (max-width: 640px) { .dias { grid-template-columns: minmax(0, 1fr); } }
@@ -242,6 +247,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     <div class="right">
       <section class="panel bil" aria-label="Bilanz">
         <h2>Bilanz unmittelbar vor und nach dem Stoß</h2>
+        <span class="mess"><button id="csv" title="Alle bisherigen Stöße als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers" disabled>⤓ Tabelle (<span id="csvn">0</span>)</button><button id="csvdel" title="Liste der gespeicherten Stöße leeren" aria-label="Liste der gespeicherten Stöße leeren" disabled>🗑</button></span>
         <div class="tablebox">
           <table>
             <thead><tr><th></th><th>v vorher</th><th>v nachher</th><th>p vorher</th><th>p nachher</th></tr></thead>
@@ -348,7 +354,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
       s.u1 = n1; s.u2 = n2; s.hit = true; s.stuck = k === 0;
       s.x1 = s.x2 - CART;
       s.after = { v1: n1, v2: n2 };
-      bilanz();
+      bilanz(); merke();
     }
     if (s.stuck) { const u = (s.p.m1 * s.u1 + s.p.m2 * s.u2) / (s.p.m1 + s.p.m2); s.u1 = s.u2 = u; s.x1 = s.x2 - CART; }
     // Endanschläge: Wagen bleibt stehen
@@ -386,6 +392,30 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     $("be1").style.left = "0"; $("be1").style.width = (e1 / emax * 100) + "%";
     $("sp").textContent = Math.abs(p0) < 1e-9 ? fmt(p1 - p0, 3) + " Ns" : fmt((p1 - p0) / Math.abs(p0) * 100, 1) + " %";
     $("se").textContent = e0 > 0 ? fmt((e0 - e1) / e0 * 100, 1) + " %" : "–";
+  }
+  // Messliste: jeder Stoß wird automatisch notiert, "⤓ Tabelle" speichert alle als CSV
+  const liste = [];
+  function merke() {
+    const { m1, m2, k, fric } = state.p, b = state.before, a = state.after;
+    liste.push({ m1, m2, k, fric, b1: b.v1, b2: b.v2, a1: a.v1, a2: a.v2 });
+    zeigListe();
+  }
+  function zeigListe() { $("csvn").textContent = liste.length; $("csv").disabled = $("csvdel").disabled = !liste.length; }
+  function csv() {
+    if (!liste.length) return;
+    const d = (v, n) => v.toFixed(n).replace(".", ",");
+    const rows = [["Nr", "m1 in kg", "m2 in kg", "Stoßzahl k", "Rollreibung", "v1 vorher in m/s", "v2 vorher in m/s", "v1 nachher in m/s", "v2 nachher in m/s",
+      "p1 vorher in Ns", "p2 vorher in Ns", "p gesamt vorher in Ns", "p1 nachher in Ns", "p2 nachher in Ns", "p gesamt nachher in Ns", "Ekin vorher in J", "Ekin nachher in J"]];
+    liste.forEach((r, i) => {
+      const p0 = r.m1 * r.b1 + r.m2 * r.b2, p1 = r.m1 * r.a1 + r.m2 * r.a2;
+      rows.push([i + 1, d(r.m1, 2), d(r.m2, 2), d(r.k, 2), r.fric ? "ja" : "nein", d(r.b1, 3), d(r.b2, 3), d(r.a1, 3), d(r.a2, 3),
+        d(r.m1 * r.b1, 4), d(r.m2 * r.b2, 4), d(p0, 4), d(r.m1 * r.a1, 4), d(r.m2 * r.a2, 4), d(p1, 4),
+        d(0.5 * r.m1 * r.b1 ** 2 + 0.5 * r.m2 * r.b2 ** 2, 5), d(0.5 * r.m1 * r.a1 ** 2 + 0.5 * r.m2 * r.a2 ** 2, 5)]);
+    });
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const t = "\ufeff" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : q(v)).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    a.download = "Messreihe_Stosslabor.csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
   function setSigned(id, f) {
     const el = $(id), w = Math.abs(f) * 50;
@@ -530,6 +560,8 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   $("fric").addEventListener("change", reset);
   $("parr").addEventListener("change", draw);
   $("start").addEventListener("click", start);
+  $("csv").addEventListener("click", csv);
+  $("csvdel").addEventListener("click", () => { liste.length = 0; zeigListe(); });
   $("reset").addEventListener("click", reset);
   window.addEventListener("resize", () => { draw(); plot(); });
 
@@ -565,6 +597,14 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 })();
 </script>
 
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Der Stoß dauert unendlich kurz: Die Geschwindigkeiten springen. In Wirklichkeit dauert ein Stoß einige Millisekunden.</li>
+  <li>Die Stoßzahl k ist fest eingestellt und hängt nicht von der Geschwindigkeit ab.</li>
+  <li>Ohne „Rollreibung“ rollen die Wagen reibungsfrei, Luftwiderstand gibt es nicht.</li>
+  <li>Am Ende der Fahrbahn bleiben die Wagen schlagartig stehen.</li>
+  <li>Jede graue Scheibe wiegt genau 0,25 kg.</li>
+</ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
 #ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
@@ -573,8 +613,19 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
 .ki-platz::after{content:"";display:block;height:20px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
 </style>
-<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen</div>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
 <script>
 /* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
    damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
@@ -605,6 +656,23 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   addEventListener('resize',spaeter);addEventListener('load',spaeter);
   document.addEventListener('click',spaeter,true);
   platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
 })();
 </script>
 </body>

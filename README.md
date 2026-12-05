@@ -61,6 +61,9 @@ archiv/                       eingefrorene ältere Stände, gleiche Ordnerstrukt
 - Änderungen an `Kernlabor.html` müssen auch in die Dateien in `Kernlabor_einzeln/` übernommen werden.
 - Startseite in zwei Teilen: oben **Lernmodule** (zum Selbstlernen mit Rückmeldung und Ergebnis-Übersicht für Moodle: Ersatzwiderstand, Aufgaben im Energiefluss-Baukasten, Nachfahren in den Bewegungsdiagrammen), darunter die **Simulationen** zum Vorführen und Erkunden, nach Thema sortiert. Die Dateien liegen trotzdem alle im Themenordner.
 - Einzelne Reiter lassen sich direkt verlinken, siehe [Direktlinks zu einzelnen Reitern](#direktlinks-zu-einzelnen-reitern).
+- **Was ist vereinfacht?** In jeder Simulation steht in der grauen KI-Zeile unten rechts der Link „ⓘ Was ist vereinfacht?“ (auf dem Handy nur „ⓘ“). Er öffnet eine kurze Liste der wichtigsten Vereinfachungen des Modells. Der Inhalt steht in jeder Datei im Block `<template id="vereinfachungen">`.
+- **QR-Codes zum Ausdrucken:** Auf der Startseite hat jede Simulation den Knopf „▦ QR-Codes zum Ausdrucken“. Er öffnet `qr-codes.html`: Simulation und gewünschten Reiter wählen, Größe wählen (2,5 cm: 48 Stück, 3,5 cm: 20, 5 cm: 12, 8 cm: 4 pro A4-Blatt), dann „PDF herunterladen“ oder „Direkt drucken“. Ausschneiden entlang der gestrichelten Linien. Die PDF entsteht im Browser, nichts wird ins Netz geschickt. Direktlink, z. B. `qr-codes.html?sim=wurflabor&teil=%23zielwurf&groesse=mittel`. Neue Simulationen und Reiter in `qr-codes.html` (Liste `SIMS`) ergänzen.
+- **Messwerte als Tabelle:** Viele Simulationen speichern notierte Messwerte mit „⤓ Tabelle“ als CSV-Datei (öffnet sich in Excel oder Numbers).
 
 ## Direktlinks zu einzelnen Reitern
 

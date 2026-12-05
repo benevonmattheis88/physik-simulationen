@@ -27,6 +27,7 @@
   .row output { flex:0 0 6.6em; text-align:right; font-variant-numeric:tabular-nums; }
   .seg { display:flex; gap:5px; } .seg button { flex:1; padding:.4em .2em; font-size:.93em; }
   .btns { display:flex; gap:6px; } .btns button { flex:1; }
+  .btns.mess { margin-top:6px; } .btns.mess .mdel { flex:0 0 auto; padding-left:10px; padding-right:10px; }
   table { border-collapse:collapse; width:100%; font-size:.96em; font-variant-numeric:tabular-nums; }
   td { border-bottom:1px solid var(--line); padding:3px 4px; }
   td:last-child { text-align:right; }
@@ -98,7 +99,8 @@
       <div class="seg" id="k_mu">
         <button data-mu="0.8" class="on">trocken μ = 0,8</button><button data-mu="0.4">nass μ = 0,4</button><button data-mu="0.1">Eis μ = 0,1</button>
       </div>
-      <div class="btns"><button id="k_go" class="on">Losfahren</button><button id="k_reset">Zurück</button></div></div>
+      <div class="btns"><button id="k_go" class="on">Losfahren</button><button id="k_reset">Zurück</button></div>
+      <div class="btns mess" data-mess="kurve"><button class="mnote">Messwert notieren</button><button class="mcsv" disabled title="Notierte Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle (<span>0</span>)</button><button class="mdel" disabled title="Messliste leeren" aria-label="Messliste leeren">🗑</button></div></div>
       <div class="info"><table id="k_tab"></table>
       <div class="small">Zum Vergleich: Kreisverkehr r ≈ 15–25 m, enge Landstraßenkurve r ≈ 50–100 m. Pkw-Masse 800–3000 kg.</div>
       <div class="small">nötige Zentripetalkraft</div><div class="bar"><div id="k_bar1" style="background:#C0392B"></div></div>
@@ -111,7 +113,8 @@
       <div class="row"><label>Abstand d</label><input id="c_d" type="range" min="1" max="8" step="0.5" value="4"><output id="c_do"></output></div>
       <div class="row"><label>Kette l</label><input id="c_l" type="range" min="2" max="8" step="0.5" value="5"><output id="c_lo"></output></div>
       <div class="row"><label>Masse m</label><input id="c_m" type="range" min="10" max="150" step="5" value="70"><output id="c_mo"></output></div>
-      <label class="chk"><input id="c_par" type="checkbox" checked>Kräfteplan (Parallelogramm)</label></div>
+      <label class="chk"><input id="c_par" type="checkbox" checked>Kräfteplan (Parallelogramm)</label>
+      <div class="btns mess" data-mess="kette"><button class="mnote">Messwert notieren</button><button class="mcsv" disabled title="Notierte Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle (<span>0</span>)</button><button class="mdel" disabled title="Messliste leeren" aria-label="Messliste leeren">🗑</button></div></div>
       <div class="info"><table id="c_tab"></table>
       <div class="small">Seitenansicht in dem Moment, in dem der Sitz rechts von der Achse ist. Oben rechts: Draufsicht.</div>
     </div></div>
@@ -121,7 +124,8 @@
       <div class="row"><label>Radius r</label><input id="l_r" type="range" min="0.5" max="12" step="0.1" value="2"><output id="l_ro"></output></div>
       <div class="row"><label>Masse m</label><input id="l_m" type="range" min="20" max="1000" step="10" value="60"><output id="l_mo"></output></div>
       <div class="btns"><button id="l_go" class="on">Start</button><button id="l_reset">Zurück</button></div>
-      <label class="chk"><input id="l_slow" type="checkbox">Zeitlupe (¼)</label></div>
+      <label class="chk"><input id="l_slow" type="checkbox">Zeitlupe (¼)</label>
+      <div class="btns mess" data-mess="loop"><button class="mnote">Messwert notieren</button><button class="mcsv" disabled title="Notierte Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle (<span>0</span>)</button><button class="mdel" disabled title="Messliste leeren" aria-label="Messliste leeren">🗑</button></div></div>
       <div class="info"><table id="l_tab"></table>
       <div class="small">Reibungsfrei, Wagen als Massenpunkt. Die Schiene kann nur drücken, nicht ziehen.</div>
     </div></div>
@@ -546,6 +550,57 @@
       ["aktuelle Geschwindigkeit", cur]]);
   }
 
+  // ---------- Messliste: "Messwert notieren" merkt Einstellungen + Ergebnisse, "⤓ Tabelle" speichert sie als CSV ----------
+  // Spalten = Beschriftungen; "54 m/s" wird zu Spalte "… in m/s" mit Zahl 54 (Dezimalkomma, Semikolon: Excel/Numbers auf Deutsch)
+  const MESS = {};
+  const messText = el => el.innerHTML.replace(/<sub>(.*?)<\/sub>/g, "_$1").replace(/<[^>]+>/g, "").replace(/&nbsp;/g, " ").replace(/\s+/g, " ").trim();
+  function messZelle(label, wert) {
+    const m = wert.match(/^(−|-)?(\d+(?:[.,]\d+)?)\s*(°C|°|[A-Za-zµμΩ][A-Za-zµμΩ/²³·]*)?(?:\s|$)/);
+    if (!m) return [label, wert];
+    return [m[3] ? label + " in " + m[3] : label, (m[1] ? "-" : "") + m[2].replace(".", ",")];
+  }
+  function messNotieren(key, paare) {
+    const L = MESS[key] || (MESS[key] = { cols: [], rows: [] });
+    const row = {};
+    const einzeln = [];   // "α_1 / β_1" mit "45° / 28°" wird zu zwei Spalten
+    paare.forEach(([lab, w]) => { const a = lab.split(" / "), b = w.split(" / "); if (a.length > 1 && a.length === b.length) a.forEach((x, i) => einzeln.push([x, b[i]])); else einzeln.push([lab, w]); });
+    einzeln.forEach(([lab, w]) => { const [c, v] = messZelle(lab, w); if (!L.cols.includes(c)) L.cols.push(c); row[c] = v; });
+    L.rows.push(row); messZeigen(key);
+  }
+  function messZeigen(key) {
+    const n = MESS[key] ? MESS[key].rows.length : 0;
+    document.querySelectorAll('[data-mess="' + key + '"] .mcsv').forEach(b => { b.disabled = !n; b.querySelector("span").textContent = n; });
+    document.querySelectorAll('[data-mess="' + key + '"] .mdel').forEach(b => b.disabled = !n);
+  }
+  function messCSV(key, name) {
+    const L = MESS[key]; if (!L || !L.rows.length) return;
+    const q = v => '"' + String(v).replace(/"/g, '""') + '"';
+    const rows = [["Nr", ...L.cols]].concat(L.rows.map((r, i) => [i + 1, ...L.cols.map(c => r[c] ?? "")]));
+    const t = "﻿" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : q(v)).join(";")).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    a.download = name + ".csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
+  }
+  function messKnoepfe(box, key, name, paareFn) {   // box: Element mit data-mess, darin .mnote, .mcsv, .mdel
+    box.querySelector(".mnote").onclick = () => messNotieren(key, paareFn());
+    box.querySelector(".mcsv").onclick = () => messCSV(key, name);
+    box.querySelector(".mdel").onclick = () => { if (MESS[key]) MESS[key].rows = []; messZeigen(key); };
+    messZeigen(key);
+  }
+  // Paare aus Reglern (label + output) und Ergebnistabelle (td + td) eines Bereichs
+  function messPaare(ctl, tab) {
+    const p = [];
+    ctl.querySelectorAll(".row").forEach(r => { const l = r.querySelector("label"), o = r.querySelector("output"); if (l && o) p.push([messText(l), messText(o)]); });
+    if (tab) tab.querySelectorAll("tr").forEach(tr => { const td = tr.querySelectorAll("td,th"); if (td.length >= 2) p.push([messText(td[0]), messText(td[1])]); });
+    return p;
+  }
+  function messStart() {
+    const mu = () => { const b = document.querySelector("[data-mu].on"); return b ? ["Haftreibungszahl μ", b.dataset.mu.replace(".", ",")] : null; };
+    messKnoepfe(document.querySelector('[data-mess="kurve"]'), "kurve", "Messreihe_Kurvenlabor_Kurve", () => { const p = messPaare($("p-kurve").querySelector(".ctl"), $("k_tab")); const m = mu(); if (m) p.splice(4, 0, m); return p; });
+    messKnoepfe(document.querySelector('[data-mess="kette"]'), "kette", "Messreihe_Kurvenlabor_Kettenkarussell", () => messPaare($("p-kette").querySelector(".ctl"), $("c_tab")));
+    messKnoepfe(document.querySelector('[data-mess="loop"]'), "loop", "Messreihe_Kurvenlabor_Looping", () => messPaare($("p-loop").querySelector(".ctl"), $("l_tab")).filter(q => q[0] !== "aktuelle Geschwindigkeit"));
+  }
+  messStart();
+
   // ------------------------------------------------------------ Steuerung
   function setTab(t) {
     tab = t; linkSet(t); $("app").className = $("app").className.replace(/\btab-\w+/g, "").trim() + " tab-" + t; resize();
@@ -593,6 +648,14 @@
   requestAnimationFrame(loop);
 })();
 </script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Auto, Fahrgast und Wagen sind Massenpunkte. Das Auto ist vergrößert gezeichnet.</li>
+  <li>Haftreibungszahlen sind typische Werte (trocken 0,8, nass 0,4, Eis 0,1). Luftwiderstand, Kippen und Lenkung werden nicht betrachtet.</li>
+  <li>Kettenkarussell: Kette masselos und gerade, das Karussell dreht sich gleichmäßig.</li>
+  <li>Looping: reibungsfrei, die Schiene kann nur drücken, nicht ziehen. Die Geschwindigkeit folgt aus der Energieerhaltung.</li>
+  <li>g = 9,81 m/s².</li>
+</ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
 #ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
@@ -601,8 +664,19 @@
   border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
 .ki-platz::after{content:"";display:block;height:20px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
 </style>
-<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen</div>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
 <script>
 /* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
    damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
@@ -633,6 +707,23 @@
   addEventListener('resize',spaeter);addEventListener('load',spaeter);
   document.addEventListener('click',spaeter,true);
   platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
 })();
 </script>
 </body>
