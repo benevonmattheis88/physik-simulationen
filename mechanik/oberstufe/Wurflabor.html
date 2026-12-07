@@ -168,7 +168,7 @@
         <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
       <div class="par" data-k="aq" data-sc="schraeg"><div class="head"><span>Abwurfwinkel</span><output></output></div>
         <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
-      <div class="par" data-k="hq" data-sc="schraeg"><div class="head"><span>Abwurfhöhe</span><output></output></div>
+      <div class="par" data-k="hq" data-sc="schraeg"><div class="head"><span id="hqLab">Abwurfhöhe</span><output></output></div>
         <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
 
       <div class="par" data-k="v0f" data-sc="frueher"><div class="head"><span>Abwurfgeschwindigkeit</span><output></output></div>
@@ -193,6 +193,7 @@
         <button id="clearOld" data-sc="senk waag schraeg">Bahnen löschen</button>
       </div>
       <div class="btns" data-sc="schraeg"><button id="series">Welcher Winkel fliegt am weitesten?</button></div>
+      <div class="btns hidden" id="jumpRow"><button id="jumpPreset" title="typische Werte eines guten Weitsprungs">Weitsprung-Werte (9,5 m/s, 20°, 1,1 m)</button></div>
       <div class="checks">
         <label data-sc="senk waag schraeg"><input id="cbKeep" type="checkbox" checked>alte Bahnen behalten</label>
         <label data-sc="waag"><input id="cbDrop" type="checkbox" checked>zweiter Körper fällt gleichzeitig</label>
@@ -250,9 +251,17 @@
     kugel: { n:"Kugelstoßkugel", m:7.26,   d:0.12,  cw:0.47, info:"7,26 kg, 12 cm" },
     fuss:  { n:"Fußball",        m:0.43,   d:0.22,  cw:0.25, info:"430 g, 22 cm" },
     tt:    { n:"Tischtennisball",m:0.0027, d:0.040, cw:0.50, info:"2,7 g, 4 cm" },
-    feder: { n:"Federball",      m:0.005,  d:0.068, cw:0.50, info:"5 g, 6,8 cm" }
+    feder: { n:"Federball",      m:0.005,  d:0.068, cw:0.50, info:"5 g, 6,8 cm" },
+    // Weitspringer: nur im Reiter „Schräg“. c_W·A geschätzt (Körper in der Luft, angeströmte Fläche etwa 0,5 m²)
+    mensch:{ n:"Weitspringer",   m:75,     d:0.30,  cw:1.0, A:0.5, info:"75 kg, 1,80 m", only:"schraeg" }
   };
-  const kOf = b => 0.5 * RHO * BODIES[b].cw * Math.PI * BODIES[b].d * BODIES[b].d / 4;   // F_L = k·v²
+  const kOf = b => 0.5 * RHO * BODIES[b].cw * (BODIES[b].A || Math.PI * BODIES[b].d * BODIES[b].d / 4);   // F_L = k·v²
+  // Weitsprung: x = 0 ist die Absprunglinie (Vorderkante Brett). Typische Werte guter Springer:
+  const JUMP = { v0:9.5, a:20, h0:1.1, stage:10 };
+  const TAKE_X = 0.30;   // Absprung-Anteil: Schwerpunkt liegt beim Absprung so weit vor der Fußspitze
+  const LAND_X = 0.55;   // Lande-Anteil: Fersen setzen so weit vor dem Schwerpunkt auf
+  const Y_L = 0.60;      // Höhe des Schwerpunkts, wenn die Fersen den Sand berühren
+  const PIT0 = 1.0, PIT1 = 10.0;   // Sandgrube (ab Absprunglinie)
   const vEnd = b => Math.sqrt(BODIES[b].m * g / kOf(b));
 
   const SCENES = ["senk", "waag", "schraeg", "frueher", "ziel"];
@@ -262,7 +271,7 @@
   const PARS = {
     v0s:{ min:0, max:40, step:0.5, def:15, u:"m/s" }, hs:{ min:0, max:50, step:1, def:0, u:"m" },
     v0w:{ min:0, max:40, step:0.5, def:10, u:"m/s" }, hw:{ min:1, max:80, step:1, def:20, u:"m" },
-    v0q:{ min:0, max:40, step:0.5, def:15, u:"m/s" }, aq:{ min:0, max:90, step:1, def:45, u:"°" }, hq:{ min:0, max:20, step:0.5, def:0, u:"m" },
+    v0q:{ min:0, max:40, step:0.5, def:15, u:"m/s" }, aq:{ min:0, max:90, step:1, def:45, u:"°" }, hq:{ min:0, max:20, step:0.1, def:0, u:"m" },
     v0f:{ min:5, max:40, step:0.5, def:20, u:"m/s" }, af:{ min:10, max:80, step:1, def:45, u:"°" },
     v0z:{ min:0, max:25, step:0.1, def:9, u:"m/s" }, az:{ min:0, max:90, step:1, def:50, u:"°" }
   };
@@ -286,13 +295,13 @@
   // ---------- Physik: Wurf numerisch (RK4), Luftwiderstand quadratisch ----------
   const DT = 0.01, SUB = 10;
   function sim(v0, adeg, h0, body, air) {
-    const a = adeg * Math.PI / 180;
-    let x = 0, y = h0, vx = v0 * Math.cos(a), vy = v0 * Math.sin(a);
+    const a = adeg * Math.PI / 180, J = body === "mensch", yE = J ? Y_L : 0, x0 = J ? TAKE_X : 0;
+    let x = x0, y = h0, vx = v0 * Math.cos(a), vy = v0 * Math.sin(a);
     if (Math.abs(vx) < 1e-9) vx = 0; if (Math.abs(vy) < 1e-9) vy = 0;
     const c = air ? kOf(body) / BODIES[body].m : 0;
     const acc = (ux, uy) => { const v = Math.hypot(ux, uy); return [-c * v * ux, -g - c * v * uy]; };
     const pts = [{ t:0, x, y, vx, vy }];
-    let t = 0, H = y, tH = 0, hit = y <= 0 && vy <= 0;
+    let t = 0, H = y, tH = 0, hit = y <= yE && vy <= 0;
     const h = DT / SUB;
     while (!hit && t < 60) {
       const py = y, px = x, pvx = vx, pvy = vy;
@@ -308,9 +317,9 @@
       }
       t += DT;
       if (y > H) { H = y; tH = t; }
-      if (y <= 0) {
-        const f = py / (py - y);
-        pts.push({ t:t - DT + f * DT, x:px + f * (x - px), y:0, vx:pvx + f * (vx - pvx), vy:pvy + f * (vy - pvy) });
+      if (y <= yE && (vy < 0 || py > yE)) {
+        const f = Math.max(0, Math.min(1, (py - yE) / ((py - y) || 1)));
+        pts.push({ t:t - DT + f * DT, x:px + f * (x - px), y:yE, vx:pvx + f * (vx - pvx), vy:pvy + f * (vy - pvy) });
         hit = true; break;
       }
       pts.push({ t, x, y, vx, vy });
@@ -321,7 +330,7 @@
       if (vy0 > 0) { tH = vy0 / g; H = h0 + vy0 * vy0 / (2 * g); } else { tH = 0; H = h0; }
     }
     const L = pts[pts.length - 1];
-    return { pts, air, body, v0, a:adeg, h0, T:L.t, R:L.x, H, tH, vI:Math.hypot(L.vx, L.vy), angI:Math.atan2(-L.vy, Math.abs(L.vx)) * 180 / Math.PI };
+    return { pts, air, body, v0, a:adeg, h0, T:L.t, R:L.x, H, tH, J, x0, flight:L.x - x0, jump:J ? L.x + LAND_X : null, vI:Math.hypot(L.vx, L.vy), angI:Math.atan2(-L.vy, Math.abs(L.vx)) * 180 / Math.PI };
   }
   function at(tr, t) {
     const p = tr.pts, n = p.length;
@@ -616,6 +625,109 @@
     ctx.restore();
   }
   function bodyR(G) { return Math.max(6, BODIES[S.body].d / 2 * G.k); }
+  const isJump = () => S.scene === "schraeg" && S.body === "mensch";
+
+  // ---------- Weitspringer: Figur, Brett und Sandgrube ----------
+  // Haltungen als Winkel in Grad (0° = nach vorn, 90° = nach oben). n = nahe Seite, f = ferne Seite.
+  // Die Figur hängt immer am Schwerpunkt: Arme und Beine ändern nur die Haltung, nicht die Bahn.
+  const POSES = [
+    { tr:80, nTh:-100, nSh:-104, nFt:-115, fTh:5,   fSh:-85,  fFt:-20, nUa:25,  nFa:60,  fUa:-125, fFa:-85 },   // Absprung
+    { tr:92, nTh:-95,  nSh:-140, nFt:-110, fTh:-85, fSh:-132, fFt:-100, nUa:105, nFa:115, fUa:95,  fFa:108 },   // Hang in der Luft
+    { tr:58, nTh:-15,  nSh:-71,  nFt:25,   fTh:-11, fSh:-68,  fFt:28,  nUa:-28, nFa:-5,  fUa:-20,  fFa:2 }      // Landung
+  ];
+  const SEG = { tr:0.52, neck:0.08, head:0.11, ua:0.31, fa:0.30, th:0.45, sh:0.45, ft:0.20 };
+  function poseAt(f) {
+    f = Math.max(0, Math.min(1, f));
+    const sm = u => u * u * (3 - 2 * u);
+    const [A, B, u] = f < 0.45 ? [POSES[0], POSES[1], sm(f / 0.45)] : [POSES[1], POSES[2], sm((f - 0.45) / 0.55)];
+    const P = {}; Object.keys(A).forEach(k => P[k] = A[k] + (B[k] - A[k]) * u); return P;
+  }
+  function jumpScale(G) { return Math.max(G.k, 46 / 1.8); }    // mindestens 46 px groß, sonst maßstäblich
+  function drawJumper(px, py, f, G, d3, alpha) {
+    const P = poseAt(f), s = jumpScale(G), rad = d => d * Math.PI / 180;
+    const pt = (o, ang, len) => ({ x:o.x + Math.cos(rad(ang)) * len, y:o.y + Math.sin(rad(ang)) * len });
+    const C = { x:0, y:0 }, hip = pt(C, P.tr + 180, 0.06), sho = pt(hip, P.tr, SEG.tr), head = pt(sho, P.tr, SEG.neck + SEG.head);
+    const leg = n => { const k = pt(hip, P[n + "Th"], SEG.th), a = pt(k, P[n + "Sh"], SEG.sh); return [hip, k, a, pt(a, P[n + "Ft"], SEG.ft)]; };
+    const arm = n => { const e = pt(sho, P[n + "Ua"], SEG.ua); return [sho, e, pt(e, P[n + "Fa"], SEG.fa)]; };
+    const X = q => px + q.x * s, Y = q => py - q.y * s, W = m => Math.max(2, m * s);
+    ctx.save(); ctx.globalAlpha = alpha == null ? 1 : alpha; ctx.lineCap = "round"; ctx.lineJoin = "round";
+    const line = (pts, w, col, far) => {
+      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(X(q), Y(q)) : ctx.moveTo(X(q), Y(q)));
+      if (!d3) { ctx.strokeStyle = far ? "#777" : "#1d2733"; ctx.lineWidth = Math.max(2, Math.min(3.5, w * 0.35)); ctx.stroke(); return; }
+      ctx.strokeStyle = "rgba(20,25,30,.55)"; ctx.lineWidth = w + 2; ctx.stroke();
+      ctx.strokeStyle = col; ctx.lineWidth = w; ctx.stroke();
+      ctx.save(); ctx.translate(-w * 0.16, -w * 0.2); ctx.strokeStyle = "rgba(255,255,255,.38)"; ctx.lineWidth = Math.max(1, w * 0.3);
+      ctx.beginPath(); pts.forEach((q, i) => i ? ctx.lineTo(X(q), Y(q)) : ctx.moveTo(X(q), Y(q))); ctx.stroke(); ctx.restore();
+    };
+    const limbLeg = (L, far) => {
+      line([L[0], L[1]], W(0.15), far ? "#1a2430" : "#2a3a4c", far);       // Oberschenkel (Hose)
+      line([L[1], L[2]], W(0.105), far ? "#b98462" : "#e0a77f", far);       // Unterschenkel
+      line([L[2], L[3]], W(0.075), far ? "#c9ccd2" : "#ffffff", far);       // Schuh
+    };
+    const limbArm = (L, far) => { line([L[0], L[1]], W(0.09), far ? "#b98462" : "#e3ab84", far); line([L[1], L[2]], W(0.075), far ? "#b98462" : "#e3ab84", far); };
+    if (d3) {   // Schatten auf dem Boden
+      const hgt = (G.y0 - py) / s;
+      ctx.save(); ctx.globalAlpha *= Math.max(0.08, 0.35 - hgt * 0.08); ctx.fillStyle = "#1b2a12";
+      ctx.beginPath(); ctx.ellipse(px, G.y0 + 2, Math.max(8, 0.35 * s), Math.max(2, 0.06 * s), 0, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+    }
+    limbArm(arm("f"), true); limbLeg(leg("f"), true);
+    line([hip, sho], W(0.27), "#c0392b");                                    // Rumpf (Trikot)
+    if (d3) { ctx.save(); const hb = { x:hip.x, y:hip.y }; line([hb, pt(hip, P.tr, 0.08)], W(0.25), "#2a3a4c"); ctx.restore(); }
+    // Kopf
+    const hr = W(SEG.head);
+    if (d3) {
+      const gr = ctx.createRadialGradient(X(head) - hr * 0.35, Y(head) - hr * 0.4, hr * 0.1, X(head), Y(head), hr);
+      gr.addColorStop(0, "#f6d2b5"); gr.addColorStop(0.6, "#e0a77f"); gr.addColorStop(1, "#a86f4c");
+      ctx.fillStyle = gr; ctx.beginPath(); ctx.arc(X(head), Y(head), hr, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = "rgba(20,25,30,.55)"; ctx.lineWidth = 1; ctx.stroke();
+      ctx.fillStyle = "#4a3222"; ctx.beginPath(); ctx.arc(X(head), Y(head), hr, rad(-P.tr - 200), rad(-P.tr + 20)); ctx.closePath(); ctx.fill();   // Haare
+    } else {
+      ctx.fillStyle = "#fff"; ctx.beginPath(); ctx.arc(X(head), Y(head), hr, 0, 2 * Math.PI); ctx.fill();
+      ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 2; ctx.stroke();
+    }
+    limbLeg(leg("n"), false); limbArm(arm("n"), false);
+    // Schwerpunkt-Symbol
+    const r = Math.max(4.5, Math.min(8, 0.07 * s));
+    ctx.globalAlpha = 1; ctx.fillStyle = "#fff"; ctx.strokeStyle = "#111"; ctx.lineWidth = 1.3;
+    ctx.beginPath(); ctx.arc(px, py, r, 0, 2 * Math.PI); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#111"; ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, r, -Math.PI / 2, 0); ctx.closePath(); ctx.fill();
+    ctx.beginPath(); ctx.moveTo(px, py); ctx.arc(px, py, r, Math.PI / 2, Math.PI); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
+  function jumpSite(G, d3, fz) {
+    const X = x => G.x0 + x * G.k, y0 = G.y0, W = cv.clientWidth, bw = Math.max(5, 0.2 * G.k);
+    ctx.save();
+    if (d3) {
+      // Anlaufbahn (Kunststoff), Brett, Sandgrube
+      const tg = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 9); tg.addColorStop(0, "#c9674a"); tg.addColorStop(1, "#8f3f2a");
+      ctx.fillStyle = tg; ctx.fillRect(0, y0 - 1, X(PIT0), 9);
+      const sg = ctx.createLinearGradient(0, y0 - 4, 0, y0 + 12); sg.addColorStop(0, "#f3e1ae"); sg.addColorStop(0.5, "#dcc283"); sg.addColorStop(1, "#b39555");
+      ctx.fillStyle = sg; ctx.beginPath(); ctx.moveTo(X(PIT0), y0 + 11); ctx.lineTo(X(PIT0), y0 - 1);
+      for (let x = X(PIT0); x <= Math.min(W, X(PIT1)); x += 6) ctx.lineTo(x, y0 - 1.5 - 1.2 * Math.sin(x / 11));
+      ctx.lineTo(Math.min(W, X(PIT1)), y0 + 11); ctx.closePath(); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.35)"; ctx.fillRect(X(PIT0), y0 - 2, Math.min(W, X(PIT1)) - X(PIT0), 1);
+      const bg = ctx.createLinearGradient(0, y0 - 2, 0, y0 + 6); bg.addColorStop(0, "#ffffff"); bg.addColorStop(1, "#c8ccd2");
+      ctx.fillStyle = bg; ctx.fillRect(X(0) - bw, y0 - 2, bw, 8); ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.strokeRect(X(0) - bw, y0 - 2, bw, 8);
+      ctx.fillStyle = "#6b6f75"; ctx.fillRect(X(0), y0 - 2, 2, 8);      // Plastilin an der Absprunglinie
+    } else {
+      ctx.fillStyle = "#1d2733"; ctx.fillRect(X(0) - bw, y0 - 4, bw, 4);
+      ctx.fillStyle = "#b08a3c";
+      for (let x = X(PIT0) + 3; x < Math.min(W, X(PIT1)); x += 7) { ctx.beginPath(); ctx.arc(x, y0 - 2, 1.2, 0, 2 * Math.PI); ctx.fill(); }
+    }
+    ctx.restore();
+    label(ctx, "Brett", X(0) - bw - 3, y0 - fz * 0.9, fz * 0.65, "#333", "right");
+  }
+  // Maßband von der Absprunglinie bis zum Fersenabdruck
+  function jumpMeasure(tr, G, fz, col, lift) {
+    const X = x => G.x0 + x * G.k, xe = X(tr.jump), y = G.y0 - fz * lift;
+    ctx.save(); ctx.fillStyle = "rgba(90,60,20,.55)"; ctx.beginPath(); ctx.ellipse(xe, G.y0 - 0.5, 6, 2.5, 0, 0, 2 * Math.PI); ctx.fill(); ctx.restore();
+    ctx.save(); ctx.strokeStyle = col; ctx.lineWidth = 1.2; ctx.setLineDash([3, 3]); ctx.beginPath(); ctx.moveTo(X(0), G.y0); ctx.lineTo(X(0), y); ctx.moveTo(xe, G.y0); ctx.lineTo(xe, y); ctx.stroke(); ctx.restore();
+    arrow(ctx, X(0) + (xe - X(0)) / 2, y, xe, y, col, 2); arrow(ctx, X(0) + (xe - X(0)) / 2, y, X(0), y, col, 2);
+    label(ctx, "Sprungweite " + de(tr.jump, 2) + " m", X(0) + (xe - X(0)) / 2, y - fz * 0.75, fz * 0.75, col, "center");
+  }
+  function applyJump() {
+    S.val.v0q = JUMP.v0; S.val.aq = JUMP.a; S.val.hq = JUMP.h0; S.stage.schraeg = JUMP.stage;
+  }
 
   // Bahn bis zur Zeit t zeichnen
   function trace(tr, t, map, col, dashed, width, alpha, dots, dotOff) {
@@ -752,16 +864,16 @@
   function drawFlat(W, H, G, d3, fz) {
     const sc = S.scene, P = params(sc), k = G.k, X = x => G.x0 + x * k, Y = y => G.y0 - y * k;
     const map = s => ({ x:X(s.x), y:Y(s.y) }), rpx = bodyR(G);
-    const sh = S.shot && S.shot.scene === sc ? S.shot : null;
-    // Turm / Podest
-    tower(G.x0 - G.tw, G.tw, Y(P.h0) + fz * 0.5, G.y0, d3);
+    const sh = S.shot && S.shot.scene === sc ? S.shot : null, J = isJump();
+    // Turm / Podest bzw. Brett und Sandgrube
+    if (J) jumpSite(G, d3, fz); else tower(G.x0 - G.tw, G.tw, Y(P.h0) + fz * 0.5, G.y0, d3);
     // Ziel
     if (sc === "ziel") drawTarget(G, d3, fz);
     // alte Bahnen
     if (S.old[sc]) S.old[sc].forEach(o => o.trs.forEach(tr => {
       trace(tr, tr.T, map, tr.air ? C_M : C_O, !tr.air, 2, 0.3, false);
       const e = tr.pts[tr.pts.length - 1];
-      label(ctx, de(tr.v0, 1) + " m/s" + (sc === "schraeg" ? " · " + Math.round(tr.a) + "°" : ""), X(e.x), Y(0) - fz * 0.9, fz * 0.62, tr.air ? C_M : C_O, "center");
+      label(ctx, de(tr.v0, 1) + " m/s" + (sc === "schraeg" ? " · " + Math.round(tr.a) + "°" : ""), X(tr.J ? tr.jump : e.x), Y(0) - fz * 0.9, fz * 0.62, tr.air ? C_M : C_O, "center");
     }));
     // Winkelreihe
     if (sc === "schraeg" && S.series) {
@@ -774,17 +886,17 @@
         });
         const b = se.best; trace(b, b.T, map, se.air ? C_M : C_O, false, 4, 1, false);
         const e = b.pts[b.pts.length - 1];
-        ctx.fillStyle = se.air ? C_M : C_O; ctx.beginPath(); ctx.arc(X(e.x), Y(0), 6, 0, 2 * Math.PI); ctx.fill();
-        label(ctx, "weiteste: " + b.a + "° (" + (se.air ? "mit" : "ohne") + " Luft)", X(e.x), Y(0) - fz * (se.air ? 2.2 : 3.6), fz * 0.75, se.air ? C_M : C_O, "center");
+        ctx.fillStyle = se.air ? C_M : C_O; ctx.beginPath(); ctx.arc(X(e.x), Y(e.y), 6, 0, 2 * Math.PI); ctx.fill();
+        label(ctx, "weiteste: " + b.a + "° (" + (se.air ? "mit" : "ohne") + " Luft)", X(e.x), Y(e.y) - fz * (se.air ? 2.2 : 3.6), fz * 0.75, se.air ? C_M : C_O, "center");
       });
-      launcher(G.x0, Y(P.h0), 45, fz, d3, G.y0);
+      if (J) drawJumper(X(TAKE_X), Y(P.h0), 0, G, d3); else launcher(G.x0, Y(P.h0), 45, fz, d3, G.y0);
       if (outOfView(G, S.series.map(s => s.best))) notice(W, fz, "Bahnen reichen aus dem Bild: größeren Ausschnitt wählen.");
       return;
     }
     // Früher gedacht
     if (sc === "frueher") { drawFrueher(W, H, G, d3, fz, map, sh); return; }
 
-    launcher(G.x0, Y(P.h0), P.a, fz, d3, G.y0);
+    if (!J) launcher(G.x0, Y(P.h0), P.a, fz, d3, G.y0);
     if (sh) {
       // zweiter Körper, der gleichzeitig fallen gelassen wird
       sh.drop.forEach(tr => {
@@ -807,10 +919,12 @@
       });
       sh.trs.forEach(tr => {
         const col = tr.air ? C_M : C_O, s = at(tr, sh.t), q = map(s);
-        drawBody(q.x, q.y, s.vx, s.vy, rpx, d3);
+        if (tr.J) drawJumper(q.x, q.y, tr.T > 0 ? Math.min(sh.t, tr.T) / tr.T : 1, G, d3, sh.trs.length > 1 && !tr.air ? 0.55 : 1);
+        else drawBody(q.x, q.y, s.vx, s.vy, rpx, d3);
         if ($("cbV").checked) velArrows(q.x, q.y, s, fz, col);
         if ($("cbF").checked) forceArrows(q.x, q.y, s, tr.air, fz);
-        if (!sh.run && sc !== "ziel") {
+        if (!sh.run && tr.J) jumpMeasure(tr, G, fz, col, tr.air ? 0.9 : 2.3);
+        else if (!sh.run && sc !== "ziel") {
           const e = tr.pts[tr.pts.length - 1];
           label(ctx, "Weite " + de(tr.R, 2) + " m", X(e.x), G.y0 - fz * (tr.air ? 0.9 : 2.2), fz * 0.75, col, "center");
         }
@@ -822,7 +936,8 @@
       if (sc === "ziel" && !sh.run && S.ziel.msg) notice(W, fz, S.ziel.msg, S.ziel.msg === "Treffer!" ? "#1b6b20" : "#8a2a1a");
       else if (outOfView(G, sh.trs)) notice(W, fz, "Die Bahn reicht aus dem Bild: größeren Ausschnitt wählen.");
       timeLabel(W, H, G, fz, sh.t);
-    } else drawBody(G.x0, Y(P.h0), 1, 0, rpx, d3);
+    } else if (J) drawJumper(X(TAKE_X), Y(P.h0), 0, G, d3);
+    else drawBody(G.x0, Y(P.h0), 1, 0, rpx, d3);
   }
 
   function drawTarget(G, d3, fz) {
@@ -939,28 +1054,38 @@
       h = tbl(null, rows);
     } else if (sc === "schraeg" && S.series) {
       const rows = [];
-      S.series.forEach(se => rows.push({ cls:"res", t:"Größte Weite " + (se.air ? "mit" : "ohne") + " Luft bei " + se.best.a + "°: " + de(se.best.R, 2) + " m" }));
+      const wOf = tr => tr.J ? tr.jump : tr.R, J = isJump();
+      S.series.forEach(se => rows.push({ cls:"res", t:"Größte " + (J ? "Sprungweite " : "Weite ") + (se.air ? "mit" : "ohne") + " Luft bei " + se.best.a + "°: " + de(wOf(se.best), 2) + " m" }));
       const P = params("schraeg");
-      S.series[0].list.forEach((tr, i) => rows.push([Math.round(tr.a) + "°"].concat(S.series.map(se => de(se.list[i].R, 2) + " m"))));
+      S.series[0].list.forEach((tr, i) => rows.push([Math.round(tr.a) + "°"].concat(S.series.map(se => de(wOf(se.list[i]), 2) + " m"))));
       h = tbl(S.series.map(se => se.air ? "mit Luft" : "ohne Luft"), rows);
-      if (P.h0 > 0) h += "<div class='small'>Bei einer Abwurfhöhe über dem Boden liegt der beste Winkel auch ohne Luft unter 45°.</div>";
+      if (J) h += "<div class='small'>Alle Winkel mit derselben Absprunggeschwindigkeit gerechnet. Echte Springer können steil nicht so schnell abspringen, deshalb springen sie mit etwa 18° bis 25° ab.</div>";
+      else if (P.h0 > 0) h += "<div class='small'>Bei einer Abwurfhöhe über dem Boden liegt der beste Winkel auch ohne Luft unter 45°.</div>";
     } else {
       const trs = sh ? sh.trs : airList(sc).map(a => ({ air:a }));
       const head = trs.length > 1 ? ["<span class='sw o'></span>ohne Luft", "<span class='sw m'></span>mit Luft"] : null;
-      const rows = [];
+      const rows = [], J = isJump();
       if (sh) {
         const st = trs.map(tr => at(tr, sh.t));
         rows.push(["Zeit"].concat(st.map(s => de(Math.min(sh.t, s.t === undefined ? sh.t : s.t), 2) + " s")));
-        rows.push(["Höhe"].concat(st.map(s => de(s.y, 2) + " m")));
-        if (sc !== "senk") rows.push(["Weite"].concat(st.map(s => de(s.x, 2) + " m")));
+        rows.push([J ? "Höhe Schwerpunkt" : "Höhe"].concat(st.map(s => de(s.y, 2) + " m")));
+        if (sc !== "senk") rows.push([J ? "Schwerpunkt ab Brett" : "Weite"].concat(st.map(s => de(s.x, 2) + " m")));
         rows.push(["Tempo"].concat(st.map(s => de(Math.hypot(s.vx, s.vy), 2) + " m/s")));
         if (!sh.run) {
           if (sc === "senk" && S.dir === "up") rows.push(["Steigzeit"].concat(trs.map(tr => de(tr.tH, 2) + " s")));
-          if (sc !== "waag") rows.push(["größte Höhe"].concat(trs.map(tr => de(tr.H, 2) + " m")));
+          if (sc !== "waag") rows.push([J ? "größte Höhe Schwerpunkt" : "größte Höhe"].concat(trs.map(tr => de(tr.H, 2) + " m")));
           rows.push(["Flugzeit"].concat(trs.map(tr => de(tr.T, 2) + " s")));
+          if (J) {
+            rows.push(["Absprung-Anteil"].concat(trs.map(() => de(TAKE_X, 2) + " m")));
+            rows.push(["+ Flugweite Schwerpunkt"].concat(trs.map(tr => de(tr.flight, 2) + " m")));
+            rows.push(["+ Lande-Anteil"].concat(trs.map(() => de(LAND_X, 2) + " m")));
+            rows.push(["<b>= Sprungweite</b>"].concat(trs.map(tr => "<b>" + de(tr.jump, 2) + " m</b>")));
+            rows.push(["Lande&shy;geschwindigkeit"].concat(trs.map(tr => de(tr.vI, 2) + " m/s")));
+          } else {
           if (sc !== "senk") rows.push(["Wurfweite"].concat(trs.map(tr => de(tr.R, 2) + " m")));
           rows.push(["Aufprall&shy;geschwindigkeit"].concat(trs.map(tr => de(tr.vI, 2) + " m/s")));
           if (sc !== "senk") rows.push(["Aufprallwinkel zum Boden"].concat(trs.map(tr => de(tr.angI, 0) + "°")));
+          }
           if (sc === "waag" && sh.drop.length) rows.push({ cls:"res", t:"Der fallen gelassene Körper kommt " + (Math.abs(sh.drop[0].T - sh.trs[0].T) < 0.005 ? "gleichzeitig" : "fast gleichzeitig") + " unten an (" + de(sh.drop[0].T, 2) + " s)." });
         }
       } else rows.push(["Abwurf", fmtPar(SC_KEYS[sc][0], S.val[SC_KEYS[sc][0]])].concat(trs.length > 1 ? [""] : []));
@@ -968,7 +1093,7 @@
       h = tbl(head, rows.map(r => Array.isArray(r) && head ? r : r));
     }
     const air = S.scene === "frueher" ? $("cbReal").checked : airList(sc).some(x => x);
-    h += "<div class='small'>" + B.n + " (" + B.info + ")" + (air ? ": größte Fallgeschwindigkeit mit Luft etwa " + de(vEnd(S.body), 1) + " m/s" : "") + "</div>";
+    h += "<div class='small'>" + B.n + " (" + B.info + ")" + (air && S.body !== "mensch" ? ": größte Fallgeschwindigkeit mit Luft etwa " + de(vEnd(S.body), 1) + " m/s" : "") + "</div>";
     $("out").innerHTML = h;
     if (!live) showNotes();
   }
@@ -976,7 +1101,7 @@
   // ---------- Messwertliste ----------
   function noteShot() {
     const sh = S.shot; if (!sh || sh.run || sh.scene === "frueher" || sh.scene !== S.scene) return;
-    sh.trs.forEach(tr => S.notes.push({ sc:sh.scene, body:S.body, air:tr.air, v0:tr.v0, a:tr.a, h0:tr.h0, T:tr.T, R:tr.R, H:tr.H, vI:tr.vI }));
+    sh.trs.forEach(tr => S.notes.push({ sc:sh.scene, body:S.body, air:tr.air, v0:tr.v0, a:tr.a, h0:tr.h0, T:tr.T, R:tr.J ? tr.jump : tr.R, H:tr.H, vI:tr.vI }));
     showNotes();
   }
   const SCN = { senk:"senkrecht", waag:"waagerecht", schraeg:"schräg", ziel:"Zielwurf" };
@@ -990,7 +1115,7 @@
   }
   function csv() {
     if (!S.notes.length) return;
-    const head = ["Nr", "Wurf", "Körper", "Luft", "v0 in m/s", "Winkel in Grad", "Abwurfhöhe in m", "Weite in m", "größte Höhe in m", "Flugzeit in s", "Aufprallgeschwindigkeit in m/s"];
+    const head = ["Nr", "Wurf", "Körper", "Luft", "v0 in m/s", "Winkel in Grad", "Abwurfhöhe in m", "Weite in m (Weitspringer: Sprungweite)", "größte Höhe in m", "Flugzeit in s", "Aufprallgeschwindigkeit in m/s"];
     const rows = [head].concat(S.notes.map((q, i) => [i + 1, SCN[q.sc], BODIES[q.body].n, q.air ? "mit" : "ohne", de(q.v0, 1), Math.round(q.a), de(q.h0, 1), de(q.R, 3), de(q.H, 3), de(q.T, 3), de(q.vI, 2)]));
     const qt = v => '"' + String(v).replace(/"/g, '""') + '"';
     const t = "﻿" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : qt(v)).join(";")).join("\r\n");
@@ -1014,6 +1139,9 @@
          "<p class='small'>Spannend: Beim Federball sieht die echte Bahn mit Luft dem alten Bild ähnlich (steil abfallendes Ende). Der Grund ist aber der Luftwiderstand, nicht ein verbrauchter Schwung.</p>",
     ziel:"<p>Stelle Geschwindigkeit und Winkel so ein, dass der Körper <b>von oben</b> durch den Korb fällt. Meist gibt es zwei passende Winkel: einen flachen und einen steilen Wurf.</p><p class='small'>Tipp: erst ohne Luft treffen, dann mit Luft. Was musst du ändern?</p>"
   };
+  const EXPL_JUMP = "<p><b>Weitsprung:</b> Die Parabel ist die Bahn des <b>Körperschwerpunkts</b> (schwarz-weißer Kreis). Arme und Beine können ihn in der Luft nicht mehr auf eine andere Bahn bringen, sie ändern nur die Haltung.</p>" +
+    "<p>Gemessen wird vom Brett bis zum Abdruck der Fersen: <b>Sprungweite = Absprung-Anteil + Flugweite des Schwerpunkts + Lande-Anteil</b>. Der Schwerpunkt startet in etwa 1,1 m Höhe und ist bei der Landung noch etwa 0,6 m hoch.</p>" +
+    "<p><b>Warum nicht 45°?</b> Beim Absprung (etwa 0,1 s Bodenkontakt) schafft das Sprungbein nur gut 3 m/s nach oben. Wer steiler abspringen will, verliert viel Anlaufgeschwindigkeit. Gute Springer springen deshalb mit etwa 9 bis 10 m/s unter 18° bis 25° ab.</p>";
   const F = (a, b) => "<span class='frac'><span>" + a + "</span><span>" + b + "</span></span>";
   const FORM = {
     senk:"Ohne Luft (nach oben positiv):<br><span class='k'>y(t) = h<sub>0</sub> + v<sub>0</sub>·t − " + F(1, 2) + "g·t²</span>, <span class='k'>v(t) = v<sub>0</sub> − g·t</span><br>" +
@@ -1029,6 +1157,8 @@
     frueher:"Galilei (Überlagerung): <span class='k'>x = v<sub>0</sub>·cos α·t</span>, <span class='k'>y = v<sub>0</sub>·sin α·t − " + F(1, 2) + "g·t²</span><br>" +
          "Bahn: <span class='k'>y = x·tan α − " + F("g", "2v<sub>0</sub>²·cos²α") + "·x²</span> (Parabel)<br>" +
          "Die Bahnen von Aristoteles und der Impetustheorie sind nur nachgezeichnet: Diese Modelle machten keine Zahlenvorhersagen.",
+    jump:"<br>Weitsprung (Schwerpunkt landet in der Höhe y<sub>L</sub>):<br><span class='k'>t<sub>F</sub> = " + F("v<sub>0</sub>·sin α + √(v<sub>0</sub>²·sin²α + 2g·(h<sub>0</sub> − y<sub>L</sub>))", "g") + "</span>, <span class='k'>x<sub>F</sub> = v<sub>0</sub>·cos α·t<sub>F</sub></span><br>" +
+         "Sprungweite <span class='k'>s = s<sub>A</sub> + x<sub>F</sub> + s<sub>L</sub></span> mit <span class='k'>s<sub>A</sub> = " + de(TAKE_X, 2) + " m</span>, <span class='k'>s<sub>L</sub> = " + de(LAND_X, 2) + " m</span>, <span class='k'>y<sub>L</sub> = " + de(Y_L, 2) + " m</span>",
     ziel:"Nötige Geschwindigkeit für ein Ziel im Abstand d und Höhenunterschied Δy (ohne Luft):<br>" +
          "<span class='k'>v<sub>0</sub>² = " + F("g·d²", "2cos²α·(d·tan α − Δy)") + "</span><br>Es gibt nur eine Lösung, wenn <span class='k'>d·tan α &gt; Δy</span>."
   };
@@ -1038,7 +1168,8 @@
     "<li>Der Federball fliegt immer mit dem Korken voran.</li>" +
     "<li>Die Körper sind vergrößert gezeichnet. Wurfweite und Höhe beziehen sich auf den Mittelpunkt des Körpers; der Flug endet, wenn er den Boden erreicht.</li>" +
     "<li>Zielwurf: Treffer, wenn der Mittelpunkt von oben innerhalb von " + de(Z_R * 100, 0) + " cm um die Korbmitte durch die Korbhöhe fällt. Ring und Brett werden nicht getroffen.</li>" +
-    "<li>„Früher gedacht“: Die historischen Bahnen sind nur Skizzen nach alten Zeichnungen; ihre Längen sind frei gewählt.</li></ul>";
+    "<li>„Früher gedacht“: Die historischen Bahnen sind nur Skizzen nach alten Zeichnungen; ihre Längen sind frei gewählt.</li>" +
+    "<li>Weitspringer (nur im Reiter „Schräg“): Gerechnet wird nur die Bahn des Körperschwerpunkts. Der Absprung ist ein Augenblick (in Wirklichkeit etwa 0,1 s Bodenkontakt). Absprung-Anteil " + de(TAKE_X, 2) + " m, Lande-Anteil " + de(LAND_X, 2) + " m und Schwerpunkthöhe bei der Landung " + de(Y_L, 2) + " m sind feste typische Werte; in Wirklichkeit hängen sie von Körperbau und Technik ab. Die Körperhaltung ist nur gezeichnet. Wer nach der Landung nach hinten fällt, verliert Weite: Das ist nicht berücksichtigt. Luftwiderstand mit c<sub>W</sub>·A = 0,5 m² geschätzt, kein Rückenwind.</li></ul>";
 
   // ---------- Bedienung ----------
   function syncInputs() {
@@ -1068,11 +1199,30 @@
     p.querySelector(".minus").onclick = () => set(S.val[k] - PARS[k].step);
     p.querySelector(".plus").onclick = () => set(S.val[k] + PARS[k].step);
   });
-  $("bodySel").innerHTML = Object.keys(BODIES).map(b => "<option value='" + b + "'>" + BODIES[b].n + " (" + BODIES[b].info + ")</option>").join("");
+  function fillBodies() {
+    $("bodySel").innerHTML = Object.keys(BODIES).filter(b => !BODIES[b].only || BODIES[b].only === S.scene)
+      .map(b => "<option value='" + b + "'>" + BODIES[b].n + " (" + BODIES[b].info + ")</option>").join("");
+    $("bodySel").value = S.body;
+  }
+  // Texte und Knöpfe, die sich beim Weitspringer ändern
+  function jumpUi() {
+    const J = isJump();
+    $("jumpRow").classList.toggle("hidden", !J);
+    $("hqLab").textContent = J ? "Absprunghöhe (Schwerpunkt)" : "Abwurfhöhe";
+    $("throwBtn").textContent = J ? "Springen" : "Werfen"; $("throwFab").textContent = J ? "Springen" : "Werfen";
+    $("expl").innerHTML = EXPL[S.scene] + (J ? EXPL_JUMP : "");
+    $("formel").innerHTML = FORM[S.scene] + (J ? FORM.jump : "");
+  }
   $("stageSel").innerHTML = STAGES.map(v => "<option value='" + v + "'>" + v + " m</option>").join("");
   $("dotSel").innerHTML = DOTS.map((d, i) => "<option value='" + i + "'>" + d.t + "</option>").join("");
   $("spdSel").innerHTML = SPEEDS.map((d, i) => "<option value='" + i + "'>" + d.t + "</option>").join("");
-  $("bodySel").onchange = () => { S.body = $("bodySel").value; S.old = { senk:[], waag:[], schraeg:[] }; S.shot = null; S.series = null; syncInputs(); draw(); showOut(); };
+  $("bodySel").onchange = () => {
+    const was = S.body; S.body = $("bodySel").value; S.old = { senk:[], waag:[], schraeg:[] }; S.shot = null; S.series = null;
+    if (S.body === "mensch" && was !== "mensch") applyJump();
+    if (S.body !== "mensch" && was === "mensch") S.stage.schraeg = STAGE_DEF.schraeg;
+    linkSet(S.scene); jumpUi(); syncInputs(); draw(); showOut();
+  };
+  $("jumpPreset").onclick = () => { applyJump(); changed(); };
   $("stageSel").onchange = () => { S.stage[S.scene] = +$("stageSel").value; draw(); };
   $("dotSel").onchange = () => { S.dot = +$("dotSel").value; draw(); };
   $("spdSel").onchange = () => { S.spd = +$("spdSel").value; };
@@ -1092,7 +1242,7 @@
   $("noteCsv").onclick = csv;
   $("reset").onclick = () => {
     const sc = S.scene; SC_KEYS[sc].forEach(k => S.val[k] = PARS[k].def);
-    S.stage[sc] = STAGE_DEF[sc]; S.shot = null; S.series = null; if (S.old[sc]) S.old[sc] = [];
+    S.stage[sc] = STAGE_DEF[sc]; if (isJump()) applyJump(); S.shot = null; S.series = null; if (S.old[sc]) S.old[sc] = [];
     if (sc === "senk") { S.dir = "up"; S.air.senk = "beide"; }
     if (sc === "schraeg") S.air.schraeg = "beide";
     if (sc === "waag" || sc === "ziel") S.air[sc] = "ohne";
@@ -1101,23 +1251,27 @@
     syncInputs(); draw(); showOut();
   };
 
-  /* Direktlink: Wurflabor.html#schraeg öffnet diesen Reiter; Lehreransicht über #lehrer oder #<reiter>-lehrer */
+  /* Direktlink: Wurflabor.html#schraeg öffnet diesen Reiter; Lehreransicht über #lehrer oder #<reiter>-lehrer.
+     #weitsprung öffnet „Schräg“ mit dem Weitspringer und den Weitsprung-Werten. */
   const LINKS = { senk:"senkrecht", waag:"waagerecht", schraeg:"schraeg", frueher:"frueher-gedacht", ziel:"zielwurf" };
   function linkParse() {
     let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {}
     let t = false; if (h === "lehrer") return { k:null, t:true };
     if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); }
+    if (h === "weitsprung") return { k:"schraeg", t, jump:true };
     return { k:Object.keys(LINKS).find(k => LINKS[k] === h), t };
   }
-  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
-  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene)) { S.teach = L.t; setScene(L.k || S.scene); } });
+  function linkSet(k) { const want = "#" + (k === "schraeg" && S.body === "mensch" ? "weitsprung" : LINKS[k]) + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  function linkJump(L) { if (L.jump && S.body !== "mensch") { S.body = "mensch"; applyJump(); S.shot = null; S.series = null; S.old.schraeg = []; } }
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene) || (L.jump && S.body !== "mensch")) { S.teach = L.t; if (L.jump) { S.scene = "schraeg"; linkJump(L); } setScene(L.k || S.scene); } });
   function setScene(s) {
-    S.scene = s; linkSet(s);
+    if (BODIES[S.body].only && BODIES[S.body].only !== s) { S.body = "fuss"; S.old = { senk:[], waag:[], schraeg:[] }; S.shot = null; S.series = null; S.stage.schraeg = STAGE_DEF.schraeg; }
+    S.scene = s; linkSet(s); fillBodies();
     document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === s));
     document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
     $("expl").innerHTML = EXPL[s]; $("formel").innerHTML = FORM[s]; $("simpl").innerHTML = SIMPL;
     $("formelBox").classList.toggle("hidden", !S.teach); $("dgBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
-    $("throwFab").textContent = "Werfen";
+    jumpUi();
     syncInputs(); resize(); showOut();
     if (S.shot && S.shot.run && S.shot.scene === s) startLoop();
   }
@@ -1147,7 +1301,7 @@
   window.addEventListener("resize", resize);
   if (window.ResizeObserver) { new ResizeObserver(resize).observe(cv); new ResizeObserver(resize).observe(dg); }
   S.view = store.get("wurf_view") === "sym" ? "sym" : "3d"; $("view").textContent = S.view === "3d" ? "Symbol" : "3D";
-  { const L = linkParse(); S.teach = L.t; setScene(L.k || "senk"); }
+  { const L = linkParse(); S.teach = L.t; if (L.jump) { S.scene = "schraeg"; linkJump(L); } setScene(L.k || "senk"); }
   setFs(+store.get("wurf_fs") || 1);
 })();
 </script>
@@ -1158,6 +1312,7 @@
   <li>Kein Wind, keine Drehung des Balls (kein Magnus-Effekt), kein Auftrieb in Luft. Der Federball fliegt immer mit dem Korken voran.</li>
   <li>Die Körper sind vergrößert gezeichnet. Wurfweite und Höhe beziehen sich auf den Mittelpunkt des Körpers.</li>
   <li>„Früher gedacht“: Die historischen Bahnen sind nur Skizzen nach alten Zeichnungen, ihre Längen sind frei gewählt.</li>
+  <li>Weitspringer: Gerechnet wird nur die Bahn des Körperschwerpunkts, der Absprung ist ein Augenblick. Absprung-Anteil (0,30 m), Lande-Anteil (0,55 m) und Schwerpunkthöhe bei der Landung (0,60 m) sind feste typische Werte. Die Körperhaltung ist nur gezeichnet, Zurückfallen nach der Landung ist nicht berücksichtigt.</li>
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>

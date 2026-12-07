@@ -26,7 +26,7 @@ mechanik/
     Kreisbewegung.html
     Kurvenlabor.html
     Stosslabor.html
-    Wurflabor.html             Würfe senkrecht, waagerecht, schräg, mit und ohne Luft, früher gedacht (Aristoteles, Impetus), Zielwurf
+    Wurflabor.html             Würfe senkrecht, waagerecht, schräg (auch Weitsprung), mit und ohne Luft, früher gedacht (Aristoteles, Impetus), Zielwurf
 elektrizitaet/
   mittelstufe/
     Stromkreis_Labor.html
@@ -219,6 +219,7 @@ Mit Wechselspannung starten: `?spannung=wechsel` vor das `#` setzen, z. B. https
 | Senkrecht | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#senkrecht |
 | Waagerecht | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#waagerecht |
 | Schräg | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#schraeg |
+| Schräg: Weitsprung (Weitspringer mit Weitsprung-Werten) | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#weitsprung |
 | Früher gedacht | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#frueher-gedacht |
 | Zielwurf | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#zielwurf |
 
