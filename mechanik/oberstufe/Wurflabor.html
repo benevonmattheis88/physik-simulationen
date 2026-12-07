@@ -149,6 +149,10 @@
         <button data-tab="ziel">Zielwurf</button>
       </div>
       <div class="row"><label for="bodySel">Körper</label><select id="bodySel"></select></div>
+      <div class="par hidden" data-k="me" id="eigenM"><div class="head"><span>Masse</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par hidden" data-k="dm" id="eigenD"><div class="head"><span>Durchmesser</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
       <div class="row" data-sc="senk waag schraeg ziel"><label>Luft</label>
         <div class="seg"><button id="airO">ohne</button><button id="airM">mit</button><button id="airB" data-sc="senk waag schraeg">beide</button></div></div>
 
@@ -253,6 +257,8 @@
     tt:    { n:"Tischtennisball",m:0.0027, d:0.040, cw:0.50, info:"2,7 g, 4 cm" },
     feder: { n:"Federball",      m:0.005,  d:0.068, cw:0.50, info:"5 g, 6,8 cm" },
     // Weitspringer: nur im Reiter „Schräg“. c_W·A geschätzt (Körper in der Luft, angeströmte Fläche etwa 0,5 m²)
+    // Eigener Körper: Kugel, Masse und Durchmesser über Regler (c_W wie bei einer glatten Kugel)
+    eigen: { n:"Eigener Körper", m:0.1, d:0.10, cw:0.47, info:"" },
     mensch:{ n:"Weitspringer",   m:75,     d:0.30,  cw:1.0, A:0.5, info:"75 kg, 1,80 m", only:"schraeg" }
   };
   const kOf = b => 0.5 * RHO * BODIES[b].cw * (BODIES[b].A || Math.PI * BODIES[b].d * BODIES[b].d / 4);   // F_L = k·v²
@@ -273,7 +279,8 @@
     v0w:{ min:0, max:40, step:0.5, def:10, u:"m/s" }, hw:{ min:1, max:80, step:1, def:20, u:"m" },
     v0q:{ min:0, max:40, step:0.5, def:15, u:"m/s" }, aq:{ min:0, max:90, step:1, def:45, u:"°" }, hq:{ min:0, max:20, step:0.1, def:0, u:"m" },
     v0f:{ min:5, max:40, step:0.5, def:20, u:"m/s" }, af:{ min:10, max:80, step:1, def:45, u:"°" },
-    v0z:{ min:0, max:25, step:0.1, def:9, u:"m/s" }, az:{ min:0, max:90, step:1, def:50, u:"°" }
+    v0z:{ min:0, max:25, step:0.1, def:9, u:"m/s" }, az:{ min:0, max:90, step:1, def:50, u:"°" },
+    me:{ min:0, max:24, step:1, def:12, u:"" }, dm:{ min:1, max:50, step:0.5, def:10, u:"cm" }   // Masse: Stufe i aus der Liste MASSES (1 g bis 10 kg)
   };
   const SC_KEYS = { senk:["v0s", "hs"], waag:["v0w", "hw"], schraeg:["v0q", "aq", "hq"], frueher:["v0f", "af"], ziel:["v0z", "az"] };
   const STAGE_DEF = { senk:25, waag:50, schraeg:25, frueher:50, ziel:25 };
@@ -290,7 +297,12 @@
 
   // ---------- Zahlen ----------
   const de = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace(".", ",").replace(/^-(0,?0*)$/, "$1");
-  const fmtPar = (k, v) => { const p = PARS[k]; const d = p.step < 1 ? (p.step < 0.5 ? 1 : 1) : 0; return de(v, d) + (p.u === "°" ? "°" : " " + p.u); };
+  const MASSES = []; [0.001, 0.01, 0.1, 1].forEach(p => [1, 1.5, 2, 3, 5, 7].forEach(f => MASSES.push(p * f))); MASSES.push(10);
+  const massOf = i => MASSES[Math.max(0, Math.min(MASSES.length - 1, Math.round(i)))];
+  const sig = (v, n) => { const d = Math.max(0, n - 1 - Math.floor(Math.log10(v) + 1e-9)); return de(v, d); };
+  const fmtMass = m => m < 1 ? sig(m * 1000, 2) + " g" : sig(m, 2) + " kg";
+  function updEigen() { const B = BODIES.eigen; B.m = massOf(S.val.me); B.d = S.val.dm / 100; B.info = fmtMass(B.m) + ", " + de(S.val.dm, S.val.dm % 1 ? 1 : 0) + " cm"; }
+  const fmtPar = (k, v) => { if (k === "me") return fmtMass(massOf(v)); const p = PARS[k]; const d = p.step < 1 ? (p.step < 0.5 ? 1 : 1) : 0; return de(v, d) + (p.u === "°" ? "°" : " " + p.u); };
 
   // ---------- Physik: Wurf numerisch (RK4), Luftwiderstand quadratisch ----------
   const DT = 0.01, SUB = 10;
@@ -607,7 +619,7 @@
       ctx.fillStyle = d3 ? "#d9b27a" : "#ddd"; ctx.fill(); ctx.strokeStyle = "#6b5232"; ctx.stroke();
       ctx.restore(); return;
     }
-    const col = { kugel:["#f3f5f7", "#8a939c", "#2b3138"], fuss:["#ffffff", "#e5e5e5", "#8b8b8b"], tt:["#fff7ec", "#ff9a3c", "#c45a00"] }[b];
+    const col = { eigen:["#eef5ff", "#5b8fd6", "#1f3f73"], kugel:["#f3f5f7", "#8a939c", "#2b3138"], fuss:["#ffffff", "#e5e5e5", "#8b8b8b"], tt:["#fff7ec", "#ff9a3c", "#c45a00"] }[b];
     if (d3) {
       const gr = ctx.createRadialGradient(px - rpx * 0.35, py - rpx * 0.4, rpx * 0.1, px, py, rpx);
       gr.addColorStop(0, col[0]); gr.addColorStop(0.55, col[1]); gr.addColorStop(1, col[2]);
@@ -619,7 +631,7 @@
       }
       ctx.strokeStyle = "rgba(0,0,0,.35)"; ctx.lineWidth = 1; ctx.stroke();
     } else {
-      ctx.fillStyle = b === "tt" ? "#ffd2a6" : b === "kugel" ? "#9aa3ac" : "#fff";
+      ctx.fillStyle = b === "tt" ? "#ffd2a6" : b === "kugel" ? "#9aa3ac" : b === "eigen" ? "#cfe0f7" : "#fff";
       ctx.beginPath(); ctx.arc(px, py, rpx, 0, 2 * Math.PI); ctx.fill(); ctx.strokeStyle = "#222"; ctx.lineWidth = 1.5; ctx.stroke();
     }
     ctx.restore();
@@ -1101,7 +1113,7 @@
   // ---------- Messwertliste ----------
   function noteShot() {
     const sh = S.shot; if (!sh || sh.run || sh.scene === "frueher" || sh.scene !== S.scene) return;
-    sh.trs.forEach(tr => S.notes.push({ sc:sh.scene, body:S.body, air:tr.air, v0:tr.v0, a:tr.a, h0:tr.h0, T:tr.T, R:tr.J ? tr.jump : tr.R, H:tr.H, vI:tr.vI }));
+    sh.trs.forEach(tr => S.notes.push({ sc:sh.scene, body:S.body, air:tr.air, v0:tr.v0, a:tr.a, h0:tr.h0, T:tr.T, R:tr.J ? tr.jump : tr.R, H:tr.H, vI:tr.vI, bn:S.body === "eigen" ? "Eigener Körper (" + BODIES.eigen.info + ")" : BODIES[S.body].n }));
     showNotes();
   }
   const SCN = { senk:"senkrecht", waag:"waagerecht", schraeg:"schräg", ziel:"Zielwurf" };
@@ -1110,13 +1122,13 @@
     $("noteMore").classList.toggle("hidden", !n.length);
     if (!n.length) { $("notes").innerHTML = "<div class='empty'>Nach einem Wurf „Wurf notieren“ drücken: Die Werte landen in dieser Liste.</div>"; return; }
     $("notes").innerHTML = "<table><tr><th>Nr</th><th>Wurf</th><th>Weite</th><th>größte Höhe</th><th>Flugzeit</th><th>Auf&shy;prall</th></tr>" +
-      n.map((q, i) => "<tr><td>" + (i + 1) + "</td><td>" + BODIES[q.body].n + ", " + (q.air ? "mit" : "ohne") + " Luft, " + SCN[q.sc] + ", " + de(q.v0, 1) + " m/s" +
+      n.map((q, i) => "<tr><td>" + (i + 1) + "</td><td>" + q.bn + ", " + (q.air ? "mit" : "ohne") + " Luft, " + SCN[q.sc] + ", " + de(q.v0, 1) + " m/s" +
         (q.sc === "schraeg" || q.sc === "ziel" ? ", " + Math.round(q.a) + "°" : q.sc === "senk" ? (q.a > 0 ? " hoch" : " runter") : "") + ", aus " + de(q.h0, 1) + " m</td><td>" + de(q.R, 2) + " m</td><td>" + de(q.H, 2) + " m</td><td>" + de(q.T, 2) + " s</td><td>" + de(q.vI, 1) + " m/s</td></tr>").join("") + "</table>";
   }
   function csv() {
     if (!S.notes.length) return;
     const head = ["Nr", "Wurf", "Körper", "Luft", "v0 in m/s", "Winkel in Grad", "Abwurfhöhe in m", "Weite in m (Weitspringer: Sprungweite)", "größte Höhe in m", "Flugzeit in s", "Aufprallgeschwindigkeit in m/s"];
-    const rows = [head].concat(S.notes.map((q, i) => [i + 1, SCN[q.sc], BODIES[q.body].n, q.air ? "mit" : "ohne", de(q.v0, 1), Math.round(q.a), de(q.h0, 1), de(q.R, 3), de(q.H, 3), de(q.T, 3), de(q.vI, 2)]));
+    const rows = [head].concat(S.notes.map((q, i) => [i + 1, SCN[q.sc], q.bn, q.air ? "mit" : "ohne", de(q.v0, 1), Math.round(q.a), de(q.h0, 1), de(q.R, 3), de(q.H, 3), de(q.T, 3), de(q.vI, 2)]));
     const qt = v => '"' + String(v).replace(/"/g, '""') + '"';
     const t = "﻿" + rows.map(r => r.map(v => typeof v === "number" || /^-?\d+(,\d+)?$/.test(v) ? v : qt(v)).join(";")).join("\r\n");
     const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
@@ -1169,6 +1181,7 @@
     "<li>Die Körper sind vergrößert gezeichnet. Wurfweite und Höhe beziehen sich auf den Mittelpunkt des Körpers; der Flug endet, wenn er den Boden erreicht.</li>" +
     "<li>Zielwurf: Treffer, wenn der Mittelpunkt von oben innerhalb von " + de(Z_R * 100, 0) + " cm um die Korbmitte durch die Korbhöhe fällt. Ring und Brett werden nicht getroffen.</li>" +
     "<li>„Früher gedacht“: Die historischen Bahnen sind nur Skizzen nach alten Zeichnungen; ihre Längen sind frei gewählt.</li>" +
+    "<li>Eigener Körper: immer eine glatte Kugel mit c<sub>W</sub> = 0,47. Masse von 1 g bis 10 kg, Durchmesser von 1 cm bis 50 cm frei wählbar, auch unrealistische Kombinationen (z. B. 10 kg bei 50 cm).</li>" +
     "<li>Weitspringer (nur im Reiter „Schräg“): Gerechnet wird nur die Bahn des Körperschwerpunkts. Der Absprung ist ein Augenblick (in Wirklichkeit etwa 0,1 s Bodenkontakt). Absprung-Anteil " + de(TAKE_X, 2) + " m, Lande-Anteil " + de(LAND_X, 2) + " m und Schwerpunkthöhe bei der Landung " + de(Y_L, 2) + " m sind feste typische Werte; in Wirklichkeit hängen sie von Körperbau und Technik ab. Die Körperhaltung ist nur gezeichnet. Wer nach der Landung nach hinten fällt, verliert Weite: Das ist nicht berücksichtigt. Luftwiderstand mit c<sub>W</sub>·A = 0,5 m² geschätzt, kein Rückenwind.</li></ul>";
 
   // ---------- Bedienung ----------
@@ -1185,7 +1198,8 @@
     $("stageSel").querySelectorAll("option").forEach(o => o.textContent = o.value + " m " + (S.scene === "senk" ? "hoch" : "breit"));
   }
   function changed() {
-    const sc = S.scene;
+    const sc = S.scene; updEigen();
+    if (S.body === "eigen") fillBodies();
     if (S.shot && S.shot.scene === sc) {
       if (S.old[sc] && $("cbKeep").checked && !S.shot.run) { S.old[sc].push(S.shot); if (S.old[sc].length > 5) S.old[sc].shift(); }
       S.shot = null;
@@ -1199,6 +1213,7 @@
     p.querySelector(".minus").onclick = () => set(S.val[k] - PARS[k].step);
     p.querySelector(".plus").onclick = () => set(S.val[k] + PARS[k].step);
   });
+  updEigen();
   function fillBodies() {
     $("bodySel").innerHTML = Object.keys(BODIES).filter(b => !BODIES[b].only || BODIES[b].only === S.scene)
       .map(b => "<option value='" + b + "'>" + BODIES[b].n + " (" + BODIES[b].info + ")</option>").join("");
@@ -1208,6 +1223,7 @@
   function jumpUi() {
     const J = isJump();
     $("jumpRow").classList.toggle("hidden", !J);
+    $("eigenM").classList.toggle("hidden", S.body !== "eigen"); $("eigenD").classList.toggle("hidden", S.body !== "eigen");
     $("hqLab").textContent = J ? "Absprunghöhe (Schwerpunkt)" : "Abwurfhöhe";
     $("throwBtn").textContent = J ? "Springen" : "Werfen"; $("throwFab").textContent = J ? "Springen" : "Werfen";
     $("expl").innerHTML = EXPL[S.scene] + (J ? EXPL_JUMP : "");
@@ -1312,6 +1328,7 @@
   <li>Kein Wind, keine Drehung des Balls (kein Magnus-Effekt), kein Auftrieb in Luft. Der Federball fliegt immer mit dem Korken voran.</li>
   <li>Die Körper sind vergrößert gezeichnet. Wurfweite und Höhe beziehen sich auf den Mittelpunkt des Körpers.</li>
   <li>„Früher gedacht“: Die historischen Bahnen sind nur Skizzen nach alten Zeichnungen, ihre Längen sind frei gewählt.</li>
+  <li>Eigener Körper: immer eine glatte Kugel mit c<sub>W</sub> = 0,47; Masse und Durchmesser frei wählbar.</li>
   <li>Weitspringer: Gerechnet wird nur die Bahn des Körperschwerpunkts, der Absprung ist ein Augenblick. Absprung-Anteil (0,30 m), Lande-Anteil (0,55 m) und Schwerpunkthöhe bei der Landung (0,60 m) sind feste typische Werte. Die Körperhaltung ist nur gezeichnet, Zurückfallen nach der Landung ist nicht berücksichtigt.</li>
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
