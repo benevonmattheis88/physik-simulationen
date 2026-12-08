@@ -151,11 +151,14 @@ Mit Wechselspannung starten: `?spannung=wechsel` vor das `#` setzen, z. B. https
 | Aufgabe Fahrraddynamo | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-fahrraddynamo |
 | Aufgabe Wasserkocher | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-wasserkocher |
 | Aufgabe Solarventilator | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-solarventilator |
-| Aufgabe Auto | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-auto |
+| Aufgabe Föhn (nur Standardmodus) | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-foehn |
+| Aufgabe Auto (schaltet in den Expertenmodus) | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-auto |
 | Aufgabe Wasserkraftwerk | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-wasserkraftwerk |
-| Aufgabe Zentralheizung | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-zentralheizung |
-| Aufgabe Kohlekraftwerk | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-kohlekraftwerk |
+| Aufgabe Zentralheizung (schaltet in den Expertenmodus) | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-zentralheizung |
+| Aufgabe Kohlekraftwerk (schaltet in den Expertenmodus) | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#aufgabe-kohlekraftwerk |
 | Übersicht (Ergebnisse) | https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html#uebersicht |
+
+Der Baukasten startet im **Standardmodus** (weniger Träger und Umlader, Ausschnitte erlaubt). Mit `?modus=experte` vor dem `#` öffnet er im Expertenmodus, z. B. https://simulationen.familiemueller.space/energie/mittelstufe/Energiefluss_Baukasten.html?modus=experte#aufgaben, mit `?modus=standard` wieder im Standardmodus. Ohne Angabe gilt der zuletzt gewählte Modus.
 
 ### Bewegungsdiagramme
 
