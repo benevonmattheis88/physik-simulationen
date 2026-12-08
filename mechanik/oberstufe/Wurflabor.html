@@ -196,7 +196,7 @@
         <button id="newTarget" data-sc="ziel">Neues Ziel</button>
         <button id="clearOld" data-sc="senk waag schraeg">Bahnen löschen</button>
       </div>
-      <div class="btns" data-sc="schraeg"><button id="series">Welcher Winkel fliegt am weitesten?</button></div>
+      <div class="btns" data-sc="schraeg" id="seriesRow"><button id="series" title="Nur in der Lehreransicht">Welcher Winkel fliegt am weitesten?</button></div>
       <div class="btns hidden" id="jumpRow"><button id="jumpPreset" title="typische Werte eines guten Weitsprungs">Weitsprung-Werte (9,5 m/s, 20°, 1,1 m)</button></div>
       <div class="checks">
         <label data-sc="senk waag schraeg"><input id="cbKeep" type="checkbox" checked>alte Bahnen behalten</label>
@@ -1287,6 +1287,7 @@
     document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
     $("expl").innerHTML = EXPL[s]; $("formel").innerHTML = FORM[s]; $("simpl").innerHTML = SIMPL;
     $("formelBox").classList.toggle("hidden", !S.teach); $("dgBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
+    $("seriesRow").classList.toggle("hidden", s !== "schraeg" || !S.teach); if (!S.teach) S.series = null;   // Winkelanalyse nur in der Lehreransicht
     jumpUi();
     syncInputs(); resize(); showOut();
     if (S.shot && S.shot.run && S.shot.scene === s) startLoop();
