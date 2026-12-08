@@ -128,17 +128,79 @@
     #bot { overflow-y:auto; }
   }
 
-  /* Handy hochkant: Aufträge, Fläche, Bausteine, Rest untereinander, Seite darf scrollen */
-  @media (max-width: 640px) {
-    html, body { height:auto; overflow:auto; }
-    #app { display:flex; flex-direction:column; height:auto; min-height:100vh; }
-    #top { order:1; } #stage { order:2; flex:none; height:min(120vw, 64vh); } #pal { order:3; border-right:0; border-top:1px solid var(--line); overflow:visible; }
-    #bot { order:4; display:flex; flex-direction:column; max-height:none; }
-    #bot .cell { max-height:none; overflow:visible; }
-    body.nopanel #stage { height:100vh; height:100dvh; }
-    h1 { display:block; flex-basis:100%; }
-    .tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
-    #legend { font-size:.8rem; top:54px; }
+  /* Verbinden per Antippen (alle Geräte) */
+  #connBtn { gap:6px; font-size:15px; }
+  #connBtn.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  #connBtn.on svg { stroke:#fff; }
+  #connBar { display:none; position:absolute; left:50%; bottom:80px; transform:translateX(-50%); z-index:6; width:max-content; max-width:calc(100% - 20px);
+             background:var(--blue); color:#fff; border-radius:10px; padding:7px 12px; font-size:.95rem; line-height:1.3; text-align:center;
+             box-shadow:0 2px 8px rgba(0,0,0,.25); pointer-events:none; }
+  body.conn #connBar { display:block; }
+  #connDlg { position:fixed; inset:0; z-index:45; background:rgba(15,20,30,.45); display:flex; align-items:center; justify-content:center; padding:12px; }
+  #connDlg .cd { background:#fff; border-radius:14px; padding:.8rem .9rem; max-width:34rem; width:100%; max-height:92%; overflow-y:auto;
+                 display:flex; flex-direction:column; gap:.55rem; box-shadow:0 10px 40px rgba(0,0,0,.35); }
+  #connDlg .titel { font-weight:700; font-size:1.05rem; }
+  #connCars { display:flex; flex-wrap:wrap; gap:7px; }
+  #connCars button { background:#fdf3cc; border:2px solid var(--traeger); border-radius:999px; font-weight:700; color:#4a3a00; min-height:2.8rem; padding:.4rem .8rem; }
+
+  /* Leisten für das Handy (sonst unsichtbar) */
+  #mbar, #sheet { display:none; }
+  body:not(.exp) .nurexp { display:none !important; }
+
+  /* Handy (hochkant, oder quer nach „Trotzdem quer weiter“): Fläche füllt den Bildschirm,
+     Bausteine, Bearbeiten, Prüfergebnis und Einstellungen kommen als Leiste von unten */
+  @media (max-width: 640px), (max-height: 500px) and (orientation: landscape) {
+    html, body { height:100%; overflow:hidden; }
+    #app { display:flex; flex-direction:column; height:100vh; height:100dvh; }
+    #top { order:1; flex:none; padding:.3rem .45rem; gap:4px 8px; }
+    h1 { display:none; }
+    #top .tabs button { min-height:2.4rem; padding:.25rem .65rem; }
+    #top > * { min-width:0; max-width:100%; }
+    #aufSec { flex-basis:100%; gap:4px; flex-wrap:nowrap; flex-direction:column; align-items:stretch; min-width:0; }
+    #aufListe { flex-wrap:nowrap; overflow-x:auto; -webkit-overflow-scrolling:touch; padding-bottom:2px; min-width:0; }
+    #aufListe button { flex:none; white-space:nowrap; }
+    #auftrag { max-height:4.4em; overflow-y:auto; font-size:.88rem; padding:.2rem .45rem; }
+    #stage { order:2; flex:1 1 auto; min-height:0; height:auto; }
+    #app > #pal, #app > #bot { display:none; }
+    #sheet { order:3; flex:none; flex-direction:column; max-height:48%; background:var(--panel); border-top:2px solid var(--line);
+             box-shadow:0 -4px 14px rgba(0,0,0,.12); }
+    #sheet.open { display:flex; }
+    #sheetHead { display:flex; align-items:center; justify-content:space-between; gap:8px; padding:.15rem .3rem .15rem .7rem; border-bottom:1px solid var(--line); flex:none; }
+    #sheetTitle { font-weight:700; }
+    #sheetHead button { min-width:44px; min-height:40px; font-size:1.2rem; padding:0 .6rem; background:#fff; }
+    #sheetBody { overflow-y:auto; -webkit-overflow-scrolling:touch; padding:.5rem .6rem .8rem; display:flex; flex-direction:column; gap:.55rem; min-height:0; }
+    #sheetBody .pi { font-size:1rem; min-height:2.9rem; padding:.45rem .8rem; }
+    #sheetBody details.grp > summary { min-height:2.9rem; font-size:1.05rem; }
+    #sheetBody details.sub > summary { min-height:2.6rem; font-size:.95rem; }
+    #mbar { order:4; display:flex; flex:none; gap:3px; padding:4px 4px calc(38px + env(safe-area-inset-bottom)); background:var(--panel); border-top:1px solid var(--line); }
+    #mbar button { flex:1 1 0; min-width:0; min-height:3.3rem; padding:.2rem .1rem; display:flex; flex-direction:column; align-items:center; justify-content:center;
+                   gap:1px; font-size:.75rem; line-height:1.1; position:relative; }
+    #mbar button b { font-size:1.3rem; line-height:1.1; font-weight:600; }
+    #mbar button.dot::after { content:""; position:absolute; top:5px; right:calc(50% - 1.2rem); width:9px; height:9px; border-radius:50%; background:#e67e22; }
+    #mPruef { background:var(--energie); color:#fff; border-color:var(--energie); }
+    body.nopanel #mbar, body.nopanel #sheet { display:none; }
+    body.nopanel #stage { height:auto; }
+    .tools button { min-width:44px; height:44px; min-height:44px; padding:0 8px; }
+    #legend { font-size:.8rem; top:58px; }
+    #connBtn span { display:none; }
+    #connBar { bottom:66px; font-size:.88rem; }
+    #leerHinweis .gross { display:none; } #leerHinweis .klein { display:inline !important; }
+  }
+  /* Handy quer: Leiste senkrecht rechts, Bausteine usw. als Spalte daneben, Aufträge in einer Zeile */
+  @media (max-height: 500px) and (orientation: landscape) {
+    #app { display:grid; grid-template-columns:minmax(0,1fr) auto auto; grid-template-rows:auto minmax(0,1fr);
+           grid-template-areas:"top top top" "stage sheet mbar"; }
+    #top { grid-area:top; } #stage { grid-area:stage; } #sheet { grid-area:sheet; } #mbar { grid-area:mbar; }
+    #sumPage { grid-area:stage / stage / mbar / mbar; }
+    #aufSec { flex:1 1 0; flex-basis:0; flex-direction:row; align-items:center; overflow-x:auto; }
+    #aufListe { overflow:visible; flex:none; }
+    #aufBtns { flex:none; }
+    #auftrag { max-height:2.7em; }
+    #sheet { max-height:none; width:min(48vw, 26rem); border-top:0; border-left:2px solid var(--line); box-shadow:-4px 0 14px rgba(0,0,0,.12); }
+    #mbar { flex-direction:column; width:4.6rem; border-top:0; border-left:1px solid var(--line); padding:4px 4px calc(38px + env(safe-area-inset-bottom)); }
+    #mbar button { min-height:0; font-size:.72rem; }
+    #mbar button b { font-size:1.05rem; }
+    #connBar { bottom:62px; }
   }
 
   /* Ergebnis-Übersicht der Aufgaben (zum Abgeben als Screenshot in Moodle) */
@@ -164,7 +226,7 @@
   .sumtip { background:#f1f6fc; border:1px solid #d3e2f3; border-radius:.6rem; padding:.5rem .7rem; font-size:.95rem; }
   #aufListe button .dot { display:inline-block; width:.6rem; height:.6rem; border-radius:50%; margin-left:.35rem; vertical-align:middle; }
   .dot.g { background:#16a34a; } .dot.y { background:#d97706; } .dot.r { background:#dc2626; }
-  @media (max-width: 640px) { #sumPage { order:2; } }
+  @media (max-width: 640px), (max-height: 500px) and (orientation: landscape) { #sumPage { order:2; flex:1 1 auto; } body.sum #mbar { display:none; } }
 
   /* Drehhinweis, wenn das Handy quer gehalten wird */
   #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
@@ -203,20 +265,31 @@
   <div id="stage">
     <svg id="sv" xmlns="http://www.w3.org/2000/svg"></svg>
     <div id="legend"><span>Energiestromstärke</span><span class="bar" id="legBar"></span><span id="legTxt"></span></div>
-    <div id="leerHinweis">Zieh Bausteine aus der Liste auf diese Fläche<br>oder tippe sie in der Liste an.</div>
+    <div id="leerHinweis"><span class="gross">Zieh Bausteine aus der Liste auf diese Fläche<br>oder tippe sie in der Liste an.</span><span class="klein" style="display:none">Tippe unten auf „Bausteine“<br>und wähle Kästchen aus.<br>Dann mit „Verbinden“ Pfeile ziehen.</span></div>
+    <div id="connBar"></div>
     <div id="trash" title="Zum Löschen hierher ziehen"><svg viewBox="0 0 24 24"><path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13M10 11v6M14 11v6"/></svg></div>
     <div class="tools" id="tools">
       <button id="fsMinus" title="Schrift kleiner">A−</button>
       <button id="fsPlus" title="Schrift größer">A+</button>
-      <button id="look" title="Darstellung umschalten">Schlicht</button>
+      <button id="look" title="Pfeile mit Bewegung (plastisch) oder ruhig (schlicht)">Schlicht</button>
       <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
       <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
     </div>
     <div class="tools" id="zoomTools">
+      <button id="connBtn" title="Pfeile per Antippen verbinden"><svg viewBox="0 0 24 24"><rect x="2" y="8" width="6" height="8" rx="1"/><rect x="16" y="8" width="6" height="8" rx="1"/><path d="M8 12h7M12 9l3 3-3 3"/></svg><span>Verbinden</span></button>
       <button id="zOut" title="Verkleinern">−</button>
       <button id="zFit" title="Alles einpassen"><svg viewBox="0 0 24 24"><rect x="4" y="6" width="16" height="12" rx="1"/><path d="M8 10h8M8 14h5"/></svg></button>
       <button id="zIn" title="Vergrößern">+</button>
     </div>
+  </div>
+  <div id="sheet"><div id="sheetHead"><span id="sheetTitle"></span><button id="sheetClose" title="Schließen">✕</button></div><div id="sheetBody"></div></div>
+  <div id="mbar">
+    <button id="mPal"><b>＋</b>Bausteine</button>
+    <button id="mSel"><b>✎</b>Bearbeiten</button>
+    <button id="mUndo"><b>↶</b>Zurück</button>
+    <button id="mRedo"><b>↷</b>Vor</button>
+    <button id="mPruef"><b>✓</b>Prüfen</button>
+    <button id="mMehr"><b>☰</b>Mehr</button>
   </div>
   <div id="sumPage"><div class="in" id="sum"></div></div>
   <div id="bot" class="bar">
@@ -229,19 +302,21 @@
       </div>
       <div id="pruef" class="box hidden"></div>
     </div>
-    <div class="cell">
+    <div class="cell" id="cellOpt">
+      <label class="chk" style="font-weight:700"><input id="cbExp" type="checkbox">Expertenmodus</label>
+      <div class="small" style="margin-top:-.3rem">alle Träger, Umlader, Quellen und Speicher; strenger prüfen</div>
       <div class="checks">
         <label><input id="cbAbw" type="checkbox">Abwärme verlangen</label>
-        <label><input id="cbGas" type="checkbox">Abgase</label>
+        <label class="nurexp"><input id="cbGas" type="checkbox">Abgase</label>
         <label><input id="cbEta" type="checkbox">Wirkungsgrad</label>
-        <label><input id="cbAnim" type="checkbox" checked>Animation</label>
+        <label class="hidden"><input id="cbAnim" type="checkbox" checked>Animation</label>
         <label><input id="cbGrid" type="checkbox" checked>Raster</label>
         <label><input id="cbStrom" type="checkbox">Trägerstromstärke</label>
         <label><input id="cbDock" type="checkbox">Energie dockt an Träger</label>
       </div>
       <div class="row"><span class="lbl">Maßstab: Pfeilbreite</span><select id="scaleSel" aria-label="Maßstab"></select></div>
     </div>
-    <div class="cell">
+    <div class="cell" id="cellFile">
       <div class="grid2">
         <button id="pngBtn">Als Bild speichern</button>
         <button id="saveBtn">Diagramm speichern</button>
@@ -251,15 +326,24 @@
       <input type="file" id="fileIn" accept=".json,application/json" class="hidden">
       <details class="small"><summary>Bedienung, Hinweise und Vereinfachungen</summary>
         <div>
-        <b>Bedienung:</b> Bausteine aus der Liste links auf die Fläche ziehen oder antippen. Es wird immer eine Kopie entnommen. Pfeilenden ziehen und an einem Kästchen loslassen: Dann docken sie an und wandern mit. Den Pfeil selbst ziehen biegt ihn. Mit dem Schalter „Energie dockt an Träger“ legt man Energiepfeile auf einen Trägerpfeil, sie laufen dann daneben mit. Zwischen zwei Kästchen rastet ein Pfeil gerade ein, wenn das geht. Ein Hin- und ein Rückpfeil desselben Trägers zwischen zwei Kästchen werden automatisch zu einer geschlossenen Schleife. Leere Fläche ziehen verschiebt die Ansicht. Zum Löschen auf den Papierkorb unten links ziehen.<br><br>
+        <b>Bedienung:</b> Bausteine aus der Liste links auf die Fläche ziehen oder antippen. Es wird immer eine Kopie entnommen. Pfeilenden ziehen und an einem Kästchen loslassen: Dann docken sie an und wandern mit. Den Pfeil selbst ziehen biegt ihn. Mit dem Schalter „Energie dockt an Träger“ legt man Energiepfeile auf einen Trägerpfeil, sie laufen dann daneben mit. Zwischen zwei Kästchen rastet ein Pfeil gerade ein, wenn das geht. Ein Hin- und ein Rückpfeil desselben Trägers zwischen zwei Kästchen werden automatisch zu einer geschlossenen Schleife. Schneller geht es mit „Verbinden“: erst das Kästchen antippen, aus dem der Pfeil kommt (oder eine freie Stelle davor), dann das Ziel, dann den Träger wählen. Trägerpfeil und Energiepfeil werden gleich angedockt. Leere Fläche ziehen verschiebt die Ansicht. Zum Löschen auf den Papierkorb unten links ziehen.<br><br>
         <b>Farben nach KPK:</b> Energiepfeile grün, Trägerpfeile gelb, Energieumlader rot. Die Breite der Energiepfeile ist proportional zur Energiestromstärke (fester Maßstab, oben links angezeigt). Der Maßstab gilt für das ganze Diagramm.<br><br>
-        <b>Prüfen:</b> Geprüft wird erst auf Knopfdruck: Energiebilanz an jedem Umlader, ob zu jedem Energiepfeil ein Trägerpfeil gehört (gleicher Anfang, gleiches Ende), ob Träger mit Erhaltungsgröße (Elektrizität, Drehimpuls, Impuls, Wasser, Luft, Öl) geschlossen oder wieder hinausgeführt sind, ob die Träger zum Umlader passen, ob die Energie in dieselbe Richtung fließt wie ihr Träger, ob ein Umlader wirklich umlädt (anderer Träger hinaus als hinein), ob Entropie nirgends verschwindet und ob Energie nicht ins Leere geht. Mit dem Schalter „Trägerstromstärke“ trägt man am Trägerpfeil Stromstärke und Antrieb ein (z. B. I und U), geprüft wird P = U·I, P = ω·M, P = v·F, P = T·I<sub>S</sub> bzw. P = Δp·I<sub>V</sub>. Bei Aufgaben wird zusätzlich mit einer Musterlösung verglichen. Die Musterlösung ist ein Vorschlag, andere sinnvolle Lösungen sind möglich.<br><br>
+        <b>Prüfen:</b> Geprüft wird erst auf Knopfdruck: Energiebilanz an jedem Umlader, ob zu jedem Energiepfeil ein Trägerpfeil gehört und zu jedem Trägerpfeil ein Energiepfeil (gleicher Anfang, gleiches Ende; ein Träger mit Erhaltungsgröße darf ohne eigenen Energiepfeil wieder aus einem Umlader hinausgeführt werden), ob Träger mit Erhaltungsgröße (Elektrizität, Drehimpuls, Impuls, Wasser, Luft, Öl) geschlossen oder wieder hinausgeführt sind, ob die Träger zum Umlader passen, ob die Energie in dieselbe Richtung fließt wie ihr Träger, ob ein Umlader wirklich umlädt (anderer Träger hinaus als hinein), ob Entropie nirgends verschwindet und ob Energie nicht ins Leere geht. Mit dem Schalter „Trägerstromstärke“ trägt man am Trägerpfeil Stromstärke und Antrieb ein (z. B. I und U), geprüft wird P = U·I, P = ω·M, P = v·F, P = T·I<sub>S</sub> bzw. P = Δp·I<sub>V</sub>. Bei Aufgaben wird zusätzlich mit einer Musterlösung verglichen. Die Musterlösung ist ein Vorschlag, andere sinnvolle Lösungen sind möglich.<br><br>
+        <b>Standard- und Expertenmodus:</b> Im Standardmodus gibt es nur die Träger Elektrizität, Bewegung (Drehimpuls und Impuls zusammen), Entropie, Licht, bewegtes Wasser, bewegte Luft und Nahrung (für die Pflanze) und eine kleinere Auswahl an Umladern. Sonne, Steckdose und Batterie stehen als gewöhnliche Kästchen in den Gruppen. Ein Diagramm darf ein Ausschnitt sein (Pfeile von außen und nach außen), die Energiebilanz an jedem Umlader muss aber stimmen. Der Expertenmodus zeigt alle Träger, Umlader, Quellen, Speicher und Empfänger und prüft strenger. Direktlink: …/Energiefluss_Baukasten.html?modus=experte bzw. ?modus=standard.<br><br>
         <b>Vereinfachungen:</b> Schall und Funkwellen sind hier eigene Träger (genau genommen sind Schall Impuls und Funkwellen Licht). „Warmes Wasser“ als Träger ist eine Vereinfachung, nach KPK trägt die Entropie die Energie und das Wasser transportiert sie nur. Stoffliche Träger (Brennstoff, Nahrung, Wasserstoff) werden umgewandelt und deshalb offen gezeichnet. Beim Antriebsrad wird nicht gezeigt, woher der Impuls kommt (aus der Erde). Die Zahlenwerte in den Aufgaben sind gerundete Beispielwerte.
         </div>
       </details>
     </div>
   </div>
 </div>
+<div id="connDlg" class="hidden"><div class="cd" role="dialog" aria-modal="true">
+  <div class="titel" id="connTitle"></div>
+  <div class="small">Welcher Träger fließt? Trägerpfeil und Energiepfeil werden gleich angedockt.</div>
+  <div id="connCars"></div>
+  <label class="chk"><input type="checkbox" id="connE" checked> mit Energiepfeil</label>
+  <label class="chk" id="connRL"><input type="checkbox" id="connR"> mit Rückweg (geschlossene Schleife)</label>
+  <button id="connX">Abbrechen</button>
+</div></div>
 <div id="rotate">
   <div class="rb">
     <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
@@ -279,9 +363,9 @@
   /* ---------- Daten: Träger, Umlader, Quellen ---------- */
   // e = Erhaltungsgröße (geschlossen zeichnen oder wieder hinausführen)
   const CAR = {
-    el:{n:"Elektrizität", e:1}, dreh:{n:"Drehimpuls", e:1}, imp:{n:"Impuls", e:1},
+    el:{n:"Elektrizität", e:1}, bew:{n:"Bewegung", e:1, p:"Bewegung (Drehimpuls, Impuls)"}, dreh:{n:"Drehimpuls", e:1}, imp:{n:"Impuls", e:1},
     ent:{n:"Entropie", e:0, p:"Entropie (Wärme)"}, licht:{n:"Licht", e:0}, funk:{n:"Funkwellen", e:0, p:"Funk-/Mikrowellen"},
-    schall:{n:"Schall", e:0}, wasser:{n:"Wasser", e:1}, wwasser:{n:"warmes Wasser", e:1}, luft:{n:"Luft", e:1},
+    schall:{n:"Schall", e:0}, wasser:{n:"Wasser", e:1, s:"bewegtes Wasser"}, wwasser:{n:"warmes Wasser", e:1}, luft:{n:"Luft", e:1, s:"bewegte Luft"},
     oel:{n:"Hydrauliköl", e:1}, brenn:{n:"Brennstoff + Sauerstoff", e:0}, nahrung:{n:"Nahrung + Sauerstoff", e:0},
     h2:{n:"Wasserstoff + Sauerstoff", e:0}, kern:{n:"Kernbrennstoff", e:0}, eigen:{n:"eigener Träger", e:0}
   };
@@ -321,7 +405,7 @@
       ["Druckluftmotor",["luft"],["imp","ent"],"Presslufthammer"], ["Hydraulikzylinder",["oel"],["imp","ent"],"Bagger, Hebebühne"], ["Heizkörper",["wwasser"],["ent"]]
     ]],
     ["Entropie hinein", [
-      ["Wärmepumpe",["el","ent"],["ent"],"holt Entropie aus der Umgebung"], ["Dampfturbine",["ent"],["dreh","ent"],"Dampfmaschine"], ["Stirlingmotor",["ent"],["dreh","ent"]], ["Thermogenerator",["ent"],["el","ent"]], ["Glut",["ent"],["licht","ent"],"glühende Herdplatte"]
+      ["Wärmepumpe",["el","ent"],["ent"],"holt Entropie aus der Umgebung"], ["Dampfturbine",["ent"],["dreh","ent"],"Dampfmaschine"], ["Stirlingmotor",["ent"],["dreh","ent"]], ["Thermogenerator",["ent"],["el","ent"]], ["Peltier-Element",["el","ent"],["el","ent"],"als Wärmepumpe oder Thermogenerator"], ["Glut",["ent"],["licht","ent"],"glühende Herdplatte"]
     ]],
     ["Licht, Funkwellen oder Schall hinein", [
       ["Solarzelle",["licht"],["el","ent"]], ["Sonnenkollektor",["licht"],["ent"],"schwarze Fläche"], ["Pflanze",["licht"],["nahrung"],"Fotosynthese"],
@@ -347,6 +431,38 @@
   UM.forEach(g => g[1].forEach(([n, r, o]) => SPEC[n.toLowerCase()] = { rein:r, raus:o }));
   QU.forEach(([n, k, c]) => SPEC[n.toLowerCase()] = { rein:c, raus:c, q:1 });
 
+  // Standardmodus: weniger Träger und Umlader. „Bewegung“ fasst Drehimpuls und Impuls zusammen.
+  // Sonne, Steckdose und Batterie stehen als gewöhnliche Kästchen in den Gruppen (Art „quelle“: brauchen keinen Zufluss).
+  const STD_CARS = ["el", "bew", "ent", "licht", "wasser", "luft", "nahrung", "eigen"];
+  // [Name, rein, raus, Beispiele, Art]
+  const UM_STD = [
+    ["Elektrizität", [
+      ["Steckdose",[],["el"],"Elektrizitätswerk","quelle"], ["Batterie",[],["el"],"auch Akku","quelle"],
+      ["Elektromotor",["el"],["bew","ent"],"Bohrmaschine, E-Auto"], ["Glühlampe",["el"],["licht","ent"]], ["LED-Lampe",["el"],["licht","ent"]],
+      ["Wasserkocher",["el"],["ent"],"auch Tauchsieder"], ["Föhn",["el"],["luft","ent"],"auch Heizlüfter"], ["Transformator",["el"],["el","ent"],"auch Netzteil"],
+      ["Wärmepumpe",["el","ent"],["ent"],"holt Entropie aus der Umgebung"], ["Kühlschrank",["el","ent"],["ent"]]
+    ]],
+    ["Bewegung", [
+      ["Generator",["bew"],["el","ent"],"auch Dynamo"], ["Ventilator",["bew"],["luft","ent"],"auch Gebläse"],
+      ["Propeller",["bew"],["luft","wasser","ent"],"auch Schiffsschraube"], ["Luftpumpe",["bew"],["luft","ent"]]
+    ]],
+    ["Wasser und Luft", [
+      ["Wasserturbine",["wasser"],["bew","ent"],"Wasserrad"], ["Windrad",["luft"],["bew","ent"]], ["Heizkörper",["wasser"],["ent"],"warmes Wasser hinein"]
+    ]],
+    ["Entropie", [
+      ["Thermogenerator",["ent"],["el","ent"]], ["Peltier-Element",["el","ent"],["el","ent"],"als Wärmepumpe oder Thermogenerator"]
+    ]],
+    ["Licht", [
+      ["Sonne",[],["licht"],"","quelle"], ["Solarzelle",["licht"],["el","ent"]], ["Pflanze",["licht"],["nahrung"],"Fotosynthese"]
+    ]]
+  ];
+  const SPEC_STD = {};
+  UM_STD.forEach(g => g[1].forEach(([n, r, o, , k]) => SPEC_STD[n.toLowerCase()] = k ? { rein:o, raus:o, q:1 } : { rein:r, raus:o }));
+  let EXP = false;   // Expertenmodus: alle Träger, Umlader, Quellen, Speicher, Empfänger; strenges Prüfen
+  const spec = name => { const k = name.trim().toLowerCase(); return EXP ? (SPEC[k] || SPEC_STD[k]) : (SPEC_STD[k] || SPEC[k]); };
+  // „Bewegung“ passt überall, wo Drehimpuls oder Impuls passt, und umgekehrt
+  const hasC = (set, c) => set.has(c) || (c === "bew" && (set.has("dreh") || set.has("imp"))) || ((c === "dreh" || c === "imp") && set.has("bew"));
+
   const SCALES = [1,2,5,10,20,50,100,200,500,1e3,2e3,5e3,1e4,2e4,5e4,1e5,2e5,5e5,1e6,1e7,1e8,5e8,1e9];
   const UNIT = 30;          // Pfeilbreite (Welteinheiten) für 1 Maßstabseinheit
   const GAP = 46;           // Breite der Ellipse aus Hin- und Rückweg
@@ -355,7 +471,7 @@
   /* ---------- Aufgaben ---------- */
   // Knoten: [id, Name, Art, x, y]; Pfeile: [Art, Träger, von, nach, P, Optionen]
   // von/nach: "id:Seite:t" oder [dx, dy] relativ zum anderen Ende; Optionen: r = Rückweg, abw = Abwärme, gas = Abgase
-  const TASKS = [
+  const TASKS_EXP = [
     { t:"Fahrraddynamo", scale:10, txt:"Beim Radfahren treibt ein Dynamo eine Glühlampe an. Baue das Energieflussdiagramm vom Menschen bis zum Licht der Lampe.",
       n:[["m","Mensch","u",230,320],["g","Generator","u",560,320],["l","Glühlampe","u",890,320]],
       a:[["e",0,[-250,0],"m:l:0.3",25],["t","nahrung",[-250,0],"m:l:0.75"],
@@ -410,14 +526,51 @@
          ["e",0,"k:b:0.7",[0,150],1e8,{abw:1}],["t","ent","k:b:0.3",[0,150],0,{abw:1}],
          ["g",0,"k:t:0.5",[0,-130],0,{gas:1}],
          ["e",0,"tu:r:0.3","g:l:0.3",4.2e8],["t","dreh","tu:r:0.8","g:l:0.8",0,{r:1}],
-         ["e",0,"tu:b:0.7",[0,150],4.8e8,{abw:1}],["t","ent","tu:b:0.3",[0,150],0,{abw:1}],
+         ["e",0,"tu:b:0.7",[0,150],4.8e8],["t","ent","tu:b:0.3",[0,150]],
          ["e",0,"g:r:0.3","h:l:0.3",4.1e8],["t","el","g:r:0.8","h:l:0.8",0,{r:1}],
          ["e",0,"g:b:0.7",[0,150],1e7,{abw:1}],["t","ent","g:b:0.3",[0,150],0,{abw:1}]] }
   ];
 
+  // Aufgaben im Standardmodus: nur Standard-Träger und -Umlader, Ausschnitte erlaubt (Pfeile von außen)
+  const TASKS_STD = [
+    { t:"Fahrraddynamo", scale:10, txt:"Beim Radfahren treibt das Rad einen Dynamo (Generator) an, der eine Glühlampe leuchten lässt. Baue das Energieflussdiagramm vom Dynamo bis zum Licht der Lampe. Die Energie kommt mit dem Träger Bewegung vom Rad.",
+      n:[["g","Generator","u",400,320],["l","Glühlampe","u",730,320]],
+      a:[["e",0,[-250,0],"g:l:0.3",5],["t","bew",[-250,0],"g:l:0.75"],
+         ["e",0,"g:r:0.3","l:l:0.3",3],["t","el","g:r:0.8","l:l:0.8",0,{r:1}],
+         ["e",0,"g:b:0.7",[0,150],2,{abw:1}],["t","ent","g:b:0.3",[0,150],0,{abw:1}],
+         ["e",0,"l:r:0.3",[190,0],0.2],["t","licht","l:r:0.72",[190,0]],
+         ["e",0,"l:b:0.7",[0,150],2.8,{abw:1}],["t","ent","l:b:0.3",[0,150],0,{abw:1}]] },
+    TASKS_EXP[1],
+    { t:"Solarventilator", scale:10, txt:"Eine Solarzelle in der Sonne treibt über einen Elektromotor einen kleinen Ventilator an. Baue das Energieflussdiagramm von der Sonne bis zur bewegten Luft.",
+      n:[["so","Sonne","quelle",110,320],["z","Solarzelle","u",390,320],["mo","Elektromotor","u",680,320],["v","Ventilator","u",970,320]],
+      a:[["e",0,"so:r:0.3","z:l:0.3",10],["t","licht","so:r:0.72","z:l:0.72"],
+         ["e",0,"z:r:0.3","mo:l:0.3",2],["t","el","z:r:0.8","mo:l:0.8",0,{r:1}],
+         ["e",0,"z:b:0.7",[0,150],8,{abw:1}],["t","ent","z:b:0.3",[0,150],0,{abw:1}],
+         ["e",0,"mo:r:0.3","v:l:0.3",1.5],["t","bew","mo:r:0.8","v:l:0.8",0,{r:1}],
+         ["e",0,"mo:b:0.7",[0,150],0.5,{abw:1}],["t","ent","mo:b:0.3",[0,150],0,{abw:1}],
+         ["e",0,"v:r:0.3",[180,0],1.2],["t","luft","v:r:0.72",[180,0]],
+         ["e",0,"v:b:0.7",[0,150],0.3,{abw:1}],["t","ent","v:b:0.3",[0,150],0,{abw:1}]] },
+    { t:"Föhn", scale:500, txt:"Ein Föhn an der Steckdose bläst warme Luft. Baue das Energieflussdiagramm von der Steckdose bis zur Luft und zur Wärme.",
+      n:[["s","Steckdose","quelle",300,320],["f","Föhn","u",650,320]],
+      a:[["e",0,"s:r:0.3","f:l:0.3",2000],["t","el","s:r:0.8","f:l:0.8",0,{r:1}],
+         ["e",0,"f:r:0.3",[200,0],100],["t","luft","f:r:0.72",[200,0]],
+         ["e",0,"f:b:0.7",[0,150],1900],["t","ent","f:b:0.3",[0,150]]] },
+    { t:"Wasserkraftwerk", scale:10, txt:"In einem Wasserkraftwerk strömt Wasser aus dem Stausee durch eine Turbine. Ein Generator versorgt eine LED-Lampe (Zahlen pro Lampe). Baue das Energieflussdiagramm vom strömenden Wasser bis zum Licht.",
+      n:[["tu","Wasserturbine","u",420,320],["g","Generator","u",720,320],["l","LED-Lampe","u",1010,320]],
+      a:[["e",0,[-250,0],"tu:l:0.3",14],["t","wasser",[-250,0],"tu:l:0.75"],
+         ["t","wasser","tu:t:0.5",[0,-130]],
+         ["e",0,"tu:b:0.7",[0,150],2,{abw:1}],["t","ent","tu:b:0.3",[0,150],0,{abw:1}],
+         ["e",0,"tu:r:0.3","g:l:0.3",12],["t","bew","tu:r:0.8","g:l:0.8",0,{r:1}],
+         ["e",0,"g:r:0.3","l:l:0.3",11],["t","el","g:r:0.8","l:l:0.8",0,{r:1}],
+         ["e",0,"g:b:0.7",[0,150],1,{abw:1}],["t","ent","g:b:0.3",[0,150],0,{abw:1}],
+         ["e",0,"l:r:0.3",[190,0],4],["t","licht","l:r:0.72",[190,0]],
+         ["e",0,"l:b:0.7",[0,150],7,{abw:1}],["t","ent","l:b:0.3",[0,150],0,{abw:1}]] }
+  ];
+  let TASKS = TASKS_STD;
+
   /* ---------- Zustand ---------- */
   let D = { nodes:[], arrows:[], scale:10, next:1 };
-  const U = { sel:null, Z:1, VX:0, VY:0, fs:1, look:"3d", mode:"frei", task:null, flags:new Set(), drag:null, dockPreview:null, hist:[], hi:-1 };
+  const U = { sel:null, Z:1, VX:0, VY:0, fs:1, mode:"frei", task:null, flags:new Set(), conn:null, drag:null, dockPreview:null, hist:[], hi:-1 };
   const sv = $("sv");
   const byId = id => D.nodes.find(n => n.id === id) || D.arrows.find(a => a.id === id);
   const opt = () => ({ abw:$("cbAbw").checked, gas:$("cbGas").checked, eta:$("cbEta").checked, anim:$("cbAnim").checked, grid:$("cbGrid").checked, strom:$("cbStrom").checked, dock:$("cbDock").checked });
@@ -432,13 +585,22 @@
     return fmtNum(P, a >= 10 ? 1 : 2) + " W";
   }
   const esc = s => String(s).replace(/[&<>"]/g, c => ({ "&":"&amp;", "<":"&lt;", ">":"&gt;", '"':"&quot;" }[c]));
-  const carName = a => a.c === "eigen" ? (a.cname || "eigener Träger") : CAR[a.c].n;
+  const carName = a => a.c === "eigen" ? (a.cname || "eigener Träger") : (!EXP && CAR[a.c].s) || CAR[a.c].n;
+  const carLabel = c => (!EXP && CAR[c].s) || CAR[c].p || CAR[c].n;
   const carKey = a => a.c === "eigen" ? "eigen:" + (a.cname || "").trim().toLowerCase() : a.c;
   const carErh = a => a.c === "eigen" ? !!a.cerh : !!CAR[a.c].e;
   const snap = v => opt().grid ? Math.round(v / GRID) * GRID : v;
   const mctx = document.createElement("canvas").getContext("2d");
   const FONT = "-apple-system, 'Segoe UI', Roboto, Helvetica, Arial, sans-serif";
   const fsz = () => 16 * U.fs;
+  const showKind = n => n.kind !== "u" && (EXP || n.kind !== "quelle");
+  // Handy (hochkant, oder quer nach „Trotzdem quer weiter“) und Fingerbedienung
+  const PHONE_Q = window.matchMedia("(max-width: 640px), (max-height: 500px) and (orientation: landscape)");
+  const isPhone = () => PHONE_Q.matches;
+  const COARSE_Q = window.matchMedia("(pointer: coarse)");
+  const coarse = () => COARSE_Q.matches;
+  // Fangradius in Welteinheiten: am Bildschirm etwa gleich groß, mit dem Finger größer
+  const dockTol = () => Math.max(30, (coarse() ? 46 : 26) / U.Z);
 
   function wrap(text, maxW, size, weight) {
     mctx.font = (weight || 600) + " " + size + "px " + FONT;
@@ -469,7 +631,7 @@
     const o = opt();
     for (const n of D.nodes) {
       const s = fsz(), tw = wrap(n.name, 180 * U.fs, s);
-      let w = Math.max(120, tw.w + 32), h = tw.lines.length * s * 1.25 + 28 + (n.kind !== "u" ? 14 * U.fs : 0) + (o.eta && n.kind === "u" ? 18 * U.fs : 0);
+      let w = Math.max(120, tw.w + 32), h = tw.lines.length * s * 1.25 + 28 + (showKind(n) ? 14 * U.fs : 0) + (o.eta && n.kind === "u" ? 18 * U.fs : 0);
       const need = { l:24, r:24, t:24, b:24 };
       for (const a of D.arrows) for (const end of [a.a, a.b]) if (end.n === n.id) need[end.s] += aw(a) + (a.k === "t" ? (a.r ? GAP + 10 : 10) : 6);
       h = Math.max(h, need.l, need.r); w = Math.max(w, need.t, need.b);
@@ -492,7 +654,7 @@
     let best = null;
     for (const n of D.nodes) {
       if (n.id === skipNode) continue;
-      const z = SZ.get(n.id), L = n.x - z.w / 2, R = n.x + z.w / 2, T = n.y - z.h / 2, B = n.y + z.h / 2, m = 28;
+      const z = SZ.get(n.id), L = n.x - z.w / 2, R = n.x + z.w / 2, T = n.y - z.h / 2, B = n.y + z.h / 2, m = dockTol();
       if (p.x < L - m || p.x > R + m || p.y < T - m || p.y > B + m) continue;
       const cand = [
         { s:"l", d:Math.abs(p.x - L), t:(p.y - T) / z.h }, { s:"r", d:Math.abs(p.x - R), t:(p.y - T) / z.h },
@@ -579,7 +741,7 @@
     const ins = D.arrows.filter(a => a.k === "e" && a.b.n === n.id), outs = D.arrows.filter(a => a.k === "e" && a.a.n === n.id);
     const pin = ins.reduce((s, a) => s + a.P, 0);
     if (pin <= 0 || !outs.length) return null;
-    const sp = SPEC[n.name.trim().toLowerCase()];
+    const sp = spec(n.name);
     const main = sp ? sp.raus.filter(c => c !== "ent") : null;
     let use = 0;
     for (const a of outs) {
@@ -595,7 +757,7 @@
   const anc = nx => nx > 0.5 ? "start" : nx < -0.5 ? "end" : "middle";
   function svgDoc(exp) {
     layout();
-    const o = opt(), s = fsz(), look3d = U.look === "3d";
+    const o = opt(), s = fsz();
     const out = [];
     out.push(`<defs><style>
       .lab{font:600 ${s * 0.95}px ${FONT};paint-order:stroke;stroke:#fff;stroke-width:4px;stroke-linejoin:round}
@@ -606,9 +768,6 @@
       .ae{animation:fl 1.2s linear infinite} .at{animation:ft 1s linear infinite}
       @media (prefers-reduced-motion: reduce){.ae,.at{animation:none}}
     </style>
-    <filter id="sh" filterUnits="userSpaceOnUse" x="-100000" y="-100000" width="200000" height="200000"><feDropShadow dx="0" dy="3" stdDeviation="3" flood-opacity=".28"/></filter>
-    <linearGradient id="gU" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#ffffff"/><stop offset=".55" stop-color="#fff5f3"/><stop offset="1" stop-color="#f6d9d4"/></linearGradient>
-    <linearGradient id="gE" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#4cbf63"/><stop offset="1" stop-color="#23803a"/></linearGradient>
     <pattern id="pg" width="${GRID}" height="${GRID}" patternUnits="userSpaceOnUse"><circle cx="1" cy="1" r="1.2" fill="#d3d9e1"/></pattern></defs>`);
     if (!exp && o.grid) out.push(`<rect x="${U.VX - 2000}" y="${U.VY - 2000}" width="${sv.clientWidth / U.Z + 4000}" height="${sv.clientHeight / U.Z + 4000}" fill="url(#pg)"/>`);
     const order = { e:0, g:1, t:2 };
@@ -619,12 +778,11 @@
       out.push(`<g data-id="${a.id}" data-part="body">`);
       for (const [p0, c, p1] of paths) {
         const sh = arrowShape(p0, c, p1, g.w, a.k);
-        if (!exp) out.push(`<path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" stroke="transparent" stroke-width="${g.w + 26}" fill="none"/>`);
+        if (!exp) out.push(`<path d="M${p0.x},${p0.y} Q${c.x},${c.y} ${p1.x},${p1.y}" stroke="transparent" stroke-width="${g.w + Math.max(26, (coarse() ? 40 : 22) / U.Z)}" fill="none"/>`);
         if (flag || sel) out.push(`<path d="${sh.d}" stroke="${flag ? "rgba(229,57,53,.45)" : "rgba(31,78,121,.35)"}" stroke-width="${g.w + 14}" fill="none" stroke-linecap="round"/><polygon points="${sh.head}" fill="none" stroke="${flag ? "rgba(229,57,53,.45)" : "rgba(31,78,121,.35)"}" stroke-width="7" stroke-linejoin="round"/>`);
         if (a.k === "e") {
           const fill = "#2E9A45";
-          out.push(`<path d="${sh.d}" stroke="${fill}" stroke-width="${g.w}" fill="none"${look3d ? ' filter="url(#sh)"' : ""}/><polygon points="${sh.head}" fill="${fill}"${look3d ? ' filter="url(#sh)"' : ""}/>`);
-          if (look3d && g.w > 8) out.push(`<path d="${sh.d}" stroke="rgba(255,255,255,.28)" stroke-width="${Math.max(2, g.w * 0.25)}" fill="none" transform="translate(0,${-g.w * 0.18})"/>`);
+          out.push(`<path d="${sh.d}" stroke="${fill}" stroke-width="${g.w}" fill="none"/><polygon points="${sh.head}" fill="${fill}"/>`);
           if (o.anim && !exp) out.push(`<path class="ae" d="${sh.d}" stroke="rgba(255,255,255,.45)" stroke-width="${Math.max(1.5, g.w * 0.4)}" stroke-dasharray="8 32" fill="none"/>`);
         } else if (a.k === "t") {
           out.push(`<path d="${sh.d}" stroke="#B8900C" stroke-width="${g.w + 3}" fill="none"/><path d="${sh.d}" stroke="#F2C230" stroke-width="${g.w}" fill="none"/><polygon points="${sh.head}" fill="#F2C230" stroke="#B8900C" stroke-width="1.5" stroke-linejoin="round"/>`);
@@ -653,22 +811,24 @@
       out.push(`</g>`);
     }
     for (const n of D.nodes) {
-      const z = SZ.get(n.id), L = n.x - z.w / 2, T = n.y - z.h / 2, rx = n.kind === "u" ? 3 : 14;
-      const flag = !exp && U.flags.has(n.id), sel = !exp && U.sel === n.id, prev = !exp && U.dockPreview === n.id;
+      const z = SZ.get(n.id), L = n.x - z.w / 2, T = n.y - z.h / 2, rx = showKind(n) ? 14 : 3;
+      const flag = !exp && U.flags.has(n.id), sel = !exp && U.sel === n.id, prev = !exp && (U.dockPreview === n.id || (U.conn && U.conn.from && U.conn.from.n === n.id));
       out.push(`<g data-id="${n.id}" data-part="node">`);
       if (flag || sel || prev) out.push(`<rect x="${L - 7}" y="${T - 7}" width="${z.w + 14}" height="${z.h + 14}" rx="${rx + 6}" fill="none" stroke="${flag ? "#e53935" : prev ? "#2E9A45" : "#1F4E79"}" stroke-width="3" stroke-dasharray="${prev ? "0" : "8 5"}"/>`);
-      out.push(`<rect x="${L}" y="${T}" width="${z.w}" height="${z.h}" rx="${rx}" fill="${look3d ? "url(#gU)" : "#fff"}" stroke="#C8382B" stroke-width="3"${look3d ? ' filter="url(#sh)"' : ""}/>`);
-      const lh = s * 1.25, extra = (n.kind !== "u" ? 14 * U.fs : 0), eta = opt().eta && n.kind === "u" ? effi(n) : null, etaH = opt().eta && n.kind === "u" ? 18 * U.fs : 0;
+      out.push(`<rect x="${L}" y="${T}" width="${z.w}" height="${z.h}" rx="${rx}" fill="#fff" stroke="#C8382B" stroke-width="3"/>`);
+      const lh = s * 1.25, extra = (showKind(n) ? 14 * U.fs : 0), eta = opt().eta && n.kind === "u" ? effi(n) : null, etaH = opt().eta && n.kind === "u" ? 18 * U.fs : 0;
       let y = n.y - (z.lines.length * lh + extra + etaH) / 2 + lh * 0.8;
-      if (n.kind !== "u") { out.push(`<text class="kd" x="${n.x}" y="${y - lh * 0.8 + 12 * U.fs}" text-anchor="middle">${KIND[n.kind]}</text>`); y += extra; }
+      if (showKind(n)) { out.push(`<text class="kd" x="${n.x}" y="${y - lh * 0.8 + 12 * U.fs}" text-anchor="middle">${KIND[n.kind]}</text>`); y += extra; }
       for (const l of z.lines) { out.push(`<text class="nm" x="${n.x}" y="${y}" text-anchor="middle">${esc(l)}</text>`); y += lh; }
       if (etaH) out.push(`<text class="eta" x="${n.x}" y="${y - lh * 0.15}" text-anchor="middle">η = ${eta == null ? "?" : fmtNum(Math.round(eta * 100), 0) + " %"}</text>`);
       out.push(`</g>`);
     }
+    // Verbinden: gewählte freie Startstelle
+    if (!exp && U.conn && U.conn.from && !U.conn.from.n) out.push(`<circle cx="${U.conn.from.x}" cy="${U.conn.from.y}" r="${12 / U.Z}" fill="#2E9A45" stroke="#fff" stroke-width="${3 / U.Z}"/>`);
     // Griffe des gewählten Pfeils
-    const sa = !exp && U.sel && D.arrows.find(a => a.id === U.sel && !a.on);
+    const sa = !exp && !U.conn && U.sel && D.arrows.find(a => a.id === U.sel && !a.on);
     if (sa) {
-      const g = geom(sa), m = qpt(g.p0, g.cc, g.p1, 0.5), r = 12 / Math.max(.6, Math.min(U.Z, 1.4));
+      const g = geom(sa), m = qpt(g.p0, g.cc, g.p1, 0.5), r = (coarse() ? 15 : 11) / U.Z;
       for (const [part, p, col] of [["a", g.p0, "#fff"], ["b", g.p1, "#fff"], ["m", m, "#e8eef6"]]) {
         out.push(`<g data-id="${sa.id}" data-part="${part}"><circle cx="${p.x}" cy="${p.y}" r="${r * 2.1}" fill="transparent"/><circle cx="${p.x}" cy="${p.y}" r="${r}" fill="${col}" stroke="#1F4E79" stroke-width="3"/></g>`);
       }
@@ -694,12 +854,13 @@
     for (const a of D.arrows) { const g = geom(a); for (const p of [g.p0, g.p1, qpt(g.p0, g.c, g.p1, .5)]) { add(p.x - g.w, p.y - g.w - 30); add(p.x + g.w, p.y + g.w + 30 + (g.r ? GAP : 0)); } }
     return x0 === Infinity ? null : { x0, y0, x1, y1 };
   }
-  function fit() {
+  // Auf dem Handy wird beim Laden nicht kleiner als lesbar gezoomt (Rest per Wischen); der Knopf passt immer alles ein.
+  function fit(all) {
     const W = sv.clientWidth, H = sv.clientHeight, b = bbox();
     if (!W || !H) return;
-    if (!b) { U.Z = Math.max(0.45, Math.min(1.1, W / 1150)); U.VX = 0; U.VY = 0; render(); return; }
+    if (!b) { U.Z = isPhone() ? 0.85 : Math.max(0.45, Math.min(1.1, W / 1150)); U.VX = isPhone() ? 300 - W / U.Z / 2 : 0; U.VY = isPhone() ? 320 - H / U.Z / 2 : 0; render(); return; }
     const m = 60, bw = b.x1 - b.x0 + 2 * m, bh = b.y1 - b.y0 + 2 * m;
-    U.Z = Math.max(0.2, Math.min(1.3, W / bw, H / bh));
+    U.Z = Math.max(all === true || !isPhone() ? 0.2 : 0.7, Math.min(1.3, W / bw, H / bh));
     U.VX = (b.x0 + b.x1) / 2 - W / U.Z / 2; U.VY = (b.y0 + b.y1) / 2 - H / U.Z / 2;
     render();
   }
@@ -727,7 +888,7 @@
     D = JSON.parse(s); U.sel = null; U.flags.clear();
     syncScale(); render(); renderSel(); store.set("kpkbau_diagramm", s); updUndo();
   }
-  function updUndo() { $("undo").disabled = U.hi <= 0; $("redo").disabled = U.hi >= U.hist.length - 1; }
+  function updUndo() { $("undo").disabled = $("mUndo").disabled = U.hi <= 0; $("redo").disabled = $("mRedo").disabled = U.hi >= U.hist.length - 1; }
   function changed() { U.flags.clear(); $("pruef").classList.add("hidden"); }
 
   // Zwei Trägerpfeile desselben Trägers hin und zurück zwischen zwei Kästchen werden eine geschlossene Schleife
@@ -779,12 +940,27 @@
   let addCount = 0;
   function addItem(it, wx, wy) {
     changed();
+    const auto = wx == null;
     if (wx == null) {
       const c = { x:U.VX + sv.clientWidth / U.Z / 2, y:U.VY + sv.clientHeight / U.Z / 2 }, k = addCount++ % 6;
       wx = c.x + (k - 2.5) * 24; wy = c.y + (k - 2.5) * 24;
     }
     let obj;
     if (it.type === "node") {
+      if (auto) {
+        // freien Platz nahe der Mitte suchen, damit neue Kästchen nicht aufeinanderliegen
+        layout();
+        const c = { x:U.VX + sv.clientWidth / U.Z / 2, y:U.VY + sv.clientHeight / U.Z / 2 }, free = (x, y) => D.nodes.every(n => {
+          const z = SZ.get(n.id); return Math.abs(n.x - x) > z.w / 2 + 170 || Math.abs(n.y - y) > z.h / 2 + 110; });
+        const cand = [];
+        for (let r = 0; r < 5; r++) for (let j = -r; j <= r; j++) for (let i = -r; i <= r; i++) if (Math.max(Math.abs(i), Math.abs(j)) === r) cand.push([i * 280, j * 200]);
+        cand.sort((p, q) => (Math.abs(p[1]) * 5 + Math.abs(p[0]) * 2 + (p[0] < 0)) - (Math.abs(q[1]) * 5 + Math.abs(q[0]) * 2 + (q[0] < 0)));   // erst rechts/links daneben, dann darunter
+        const f = cand.find(([dx, dy]) => free(c.x + dx, c.y + dy)) || [0, 0];
+        wx = c.x + f[0]; wy = c.y + f[1];
+        const W = sv.clientWidth / U.Z, H = sv.clientHeight / U.Z;   // Ansicht nachführen, falls der Platz außerhalb liegt
+        if (wx < U.VX + 90) U.VX = wx - 90; else if (wx > U.VX + W - 90) U.VX = wx + 90 - W;
+        if (wy < U.VY + 60) U.VY = wy - 60; else if (wy > U.VY + H - 60) U.VY = wy + 60 - H;
+      }
       obj = { id:nid(), name:it.name, kind:it.kind, x:snap(wx), y:snap(wy) };
       D.nodes.push(obj);
     } else if (it.k === "e" && opt().dock && (layout(), nearCarrier({ x:wx, y:wy }))) {
@@ -807,7 +983,7 @@
       if (it.k === "e") obj.P = D.scale;
       D.arrows.push(obj);
     }
-    U.sel = obj.id; render(); renderSel(); commit();
+    U.sel = obj.id; if (sheetOpen === "pal") closeSheet(); render(); renderSel(); commit();
   }
   function removeObj(id) {
     for (const e of D.arrows) if (e.on === id) delete e.on;
@@ -830,20 +1006,21 @@
   }
 
   /* ---------- Bausteinliste ---------- */
+  const carList = () => EXP ? Object.keys(CAR).filter(c => c !== "bew") : STD_CARS;
   function buildPalette() {
     const P = $("palette"), o = opt();
     const grp = (title, open, inner) => `<details class="grp"${open ? " open" : ""}><summary>${title}</summary>${inner}</details>`;
     const items = arr => `<div class="items">${arr.join("")}</div>`;
-    const tItems = Object.keys(CAR).map(c => `<div class="pi t" data-it='${JSON.stringify({ type:"arrow", k:"t", c })}'>${esc(CAR[c].p || CAR[c].n)}</div>`);
-    let html = `<div class="pfree"><div class="pi e" data-it='{"type":"arrow","k":"e"}'>Energiepfeil</div>${o.gas ? `<div class="pi g" data-it='{"type":"arrow","k":"g"}'>Abgase</div>` : ""}</div>`;
+    const tItems = carList().map(c => `<div class="pi t" data-it='${JSON.stringify({ type:"arrow", k:"t", c })}'>${esc(carLabel(c))}</div>`);
+    let html = `<div class="pfree"><div class="pi e" data-it='{"type":"arrow","k":"e"}'>Energiepfeil</div>${o.gas && EXP ? `<div class="pi g" data-it='{"type":"arrow","k":"g"}'>Abgase</div>` : ""}</div>`;
     html += grp("Trägerpfeile", true, items(tItems));
-    const sub = UM.map(([t, list]) => `<details class="sub"><summary>${esc(t)}</summary><div class="items">${list.map(([n, , , h]) =>
-      `<div class="pi u" data-it='${JSON.stringify({ type:"node", name:n, kind:"u" })}'>${esc(n)}${h ? `<small>${esc(h)}</small>` : ""}</div>`).join("")}</div></details>`).join("");
-    html += grp("Energieumlader", false, `<div class="items">${sub}<div class="pi u" data-it='{"type":"node","name":"Eigener Umlader","kind":"u"}'>Eigener Umlader<small>Text selbst eingeben</small></div></div>`);
-    html += grp("Quellen, Speicher, Empfänger", false, items(QU.map(([n, k, , h]) =>
+    const sub = (EXP ? UM : UM_STD).map(([t, list]) => `<details class="sub"${EXP ? "" : " open"}><summary>${esc(t)}</summary><div class="items">${list.map(([n, , , h, k]) =>
+      `<div class="pi u" data-it='${JSON.stringify({ type:"node", name:n, kind:k || "u" })}'>${esc(n)}${h ? `<small>${esc(h)}</small>` : ""}</div>`).join("")}</div></details>`).join("");
+    html += grp("Energieumlader", !EXP, `<div class="items">${sub}<div class="pi u" data-it='{"type":"node","name":"Eigener Umlader","kind":"u"}'>Eigener Umlader<small>Text selbst eingeben</small></div></div>`);
+    if (EXP) html += grp("Quellen, Speicher, Empfänger", false, items(QU.map(([n, k, , h]) =>
       `<div class="pi q" data-it='${JSON.stringify({ type:"node", name:n, kind:k })}'>${esc(n)}<small>${KIND[k]}${h ? ": " + esc(h) : ""}</small></div>`)));
-    const openState = [...P.querySelectorAll("details")].map(d => d.open);
-    P.innerHTML = html;
+    const openState = P.dataset.exp === String(EXP) ? [...P.querySelectorAll("details")].map(d => d.open) : [];
+    P.innerHTML = html; P.dataset.exp = String(EXP);
     if (openState.length) [...P.querySelectorAll("details")].forEach((d, i) => { if (i < openState.length) d.open = openState[i]; });
   }
   // Ziehen aus der Liste
@@ -898,6 +1075,11 @@
     if (U.drag || pinch) return;
     const g = e.target.closest("[data-id]"), w = toWorld(e.clientX, e.clientY);
     try { sv.setPointerCapture(e.pointerId); } catch (er) {}
+    if (U.conn) {
+      // Verbinden: Antippen wählt Start und Ziel, Ziehen verschiebt weiter die Ansicht
+      U.drag = { mode:"pan", sx:e.clientX, sy:e.clientY, vx:U.VX, vy:U.VY, moved:false, id:e.pointerId, conn:true, node:g && g.dataset.part === "node" ? g.dataset.id : null };
+      return;
+    }
     if (!g) { U.drag = { mode:"pan", sx:e.clientX, sy:e.clientY, vx:U.VX, vy:U.VY, moved:false, id:e.pointerId }; return; }
     const id = g.dataset.id, part = g.dataset.part, o = byId(id);
     const was = U.sel; U.sel = id;
@@ -943,7 +1125,7 @@
       layout();
       const dk = nearDock(w, null);
       o[d.end] = { x:w.x, y:w.y };
-      U.dockPreview = dk && dk.d < 30 ? dk.n : null;
+      U.dockPreview = dk && dk.d < dockTol() ? dk.n : null;
       d.dk = U.dockPreview ? dk : null;
     } else if (d.mode === "bend") {
       layout();
@@ -960,6 +1142,7 @@
     if (pinch) { if (touches.size < 2) pinch = null; return; }
     const d = U.drag; if (!d) return;
     U.drag = null; $("trash").classList.remove("hot");
+    if (d.mode === "pan" && d.conn) { if (!d.moved && U.conn) { connPt = { x:e.clientX, y:e.clientY }; connTap(d.node, toWorld(e.clientX, e.clientY)); } return; }
     if (d.mode === "pan") { if (!d.moved && U.sel) { U.sel = null; render(); renderSel(); } return; }
     if (!d.moved) return;
     const o = byId(d.id);
@@ -989,6 +1172,7 @@
   sv.addEventListener("wheel", e => { e.preventDefault(); const r = sv.getBoundingClientRect(); zoomBy(Math.exp(-e.deltaY * 0.0015), e.clientX - r.left, e.clientY - r.top); }, { passive:false });
   document.addEventListener("keydown", e => {
     if (/INPUT|SELECT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    if (e.key === "Escape" && U.conn) { if (!$("connDlg").classList.contains("hidden")) connClose(); else setConn(false); return; }
     if ((e.key === "Delete" || e.key === "Backspace") && U.sel) { e.preventDefault(); removeObj(U.sel); }
     if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === "z") { e.preventDefault(); e.shiftKey ? redo() : undo(); }
   });
@@ -998,11 +1182,12 @@
   function pUnit() { const v = D.scale; return v >= 1e9 ? [1e9, "GW"] : v >= 1e6 ? [1e6, "MW"] : v >= 1e3 ? [1e3, "kW"] : [1, "W"]; }
   function renderSel() {
     const B = $("selbox"), o = U.sel && byId(U.sel);
+    $("mSel").classList.toggle("dot", !!o && sheetOpen !== "sel");
     if (!o) { B.innerHTML = `<div class="small">Tippe einen Baustein auf der Fläche an, um ihn zu bearbeiten.</div>`; return; }
     const btns = `<div class="btns">${o.kind || o.on ? "" : `<button id="sFlip">Umdrehen</button>`}<button id="sCopy">Kopie</button><button id="sDel">Löschen</button></div>`;
     let h = "";
     if (o.kind) {
-      h = `<div class="titel">${o.kind === "u" ? "Energieumlader" : KIND[o.kind]}</div>
+      h = `<div class="titel">${showKind(o) ? KIND[o.kind] : "Energieumlader"}</div>
         <input type="text" id="sName" value="${esc(o.name)}" aria-label="Beschriftung">`;
       if (opt().eta && o.kind === "u") { const e = effi(o); h += `<div class="small">Wirkungsgrad η = ${e == null ? "noch nicht berechenbar (Energiepfeile und Träger fehlen)" : fmtNum(Math.round(e * 100), 0) + " %"}</div>`; }
     } else if (o.k === "e") {
@@ -1014,7 +1199,7 @@
         ${t ? `<div class="small">Hängt am Trägerpfeil ${esc(carName(t))}.</div><button id="sLoes">Vom Trägerpfeil lösen</button>` : ""}`;
     } else if (o.k === "t") {
       h = `<div class="titel">Trägerpfeil</div>
-        <select id="sCar" aria-label="Träger">${Object.keys(CAR).map(c => `<option value="${c}"${c === o.c ? " selected" : ""}>${esc(CAR[c].p || CAR[c].n)}</option>`).join("")}</select>
+        <select id="sCar" aria-label="Träger">${[...new Set([...carList(), o.c])].map(c => `<option value="${c}"${c === o.c ? " selected" : ""}>${esc(carLabel(c))}</option>`).join("")}</select>
         ${o.c === "eigen" ? `<input type="text" id="sCname" placeholder="Name des Trägers" value="${esc(o.cname || "")}"><label class="chk small"><input type="checkbox" id="sCerh"${o.cerh ? " checked" : ""}> hat eine Erhaltungsgröße</label>` : ""}
         <label class="chk"><input type="checkbox" id="sRueck"${o.r ? " checked" : ""}> Rückweg (geschlossene Schleife)</label>`;
       const Q = opt().strom && CARQ[o.c];
@@ -1072,10 +1257,22 @@
     for (const e of E) if (!carrierFor(e) && D.arrows.some(t => t.k === "t" && !t.r && sameEnd(t.a, e.b) && sameEnd(t.b, e.a)))
       err("Ein Energiepfeil" + (e.a.n ? " aus " + nodeName(e.a.n) : "") + " zeigt in die andere Richtung als sein Trägerpfeil. Die Energie fließt immer in dieselbe Richtung wie ihr Träger.", [e.id]);
     else if (!carrierFor(e)) err("Zu einem Energiepfeil" + (e.a.n ? " aus " + nodeName(e.a.n) : "") + (e.b.n ? " nach " + nodeName(e.b.n) : "") + " fehlt der Trägerpfeil. Energie fließt nie allein, sie braucht immer einen Träger (Trägerpfeil mit gleichem Anfang und gleichem Ende).", [e.id]);
+    // Kein Träger ohne Energie: Zu jedem Trägerpfeil gehört ein Energiepfeil.
+    // Ausnahme: Ein Träger mit Erhaltungsgröße, der aus einem Umlader wieder hinausgeführt wird (z. B. Wasser hinter der Turbine),
+    // hat dort sein niedriges Potenzial abgegeben; seine Energie steht am hineinführenden Pfeil.
+    const mitEnergie = new Set(E.map(carrierFor).filter(Boolean).map(t => t.id));
+    for (const t of T) {
+      if (mitEnergie.has(t.id)) continue;
+      const hinaus = carErh(t) && t.a.n && T.some(u => u !== t && carKey(u) === carKey(t) && u.b.n === t.a.n && mitEnergie.has(u.id));
+      const hinein = carErh(t) && t.b.n && T.some(u => u !== t && carKey(u) === carKey(t) && u.a.n === t.b.n && mitEnergie.has(u.id));
+      if (hinaus || hinein) continue;
+      err("Der Trägerpfeil " + carName(t) + (t.a.n ? " aus " + nodeName(t.a.n) : "") + (t.b.n ? " nach " + nodeName(t.b.n) : "") + " trägt keine Energie. Ein Träger fließt nie ohne Energie: Zeichne den passenden Energiepfeil dazu (gleicher Anfang, gleiches Ende).", [t.id]);
+    }
     for (const t of T) if (t.c === "eigen" && !(t.cname || "").trim()) warn("Ein eigener Trägerpfeil hat noch keinen Namen.", [t.id]);
     // Energie geht nicht ins Leere: offen enden darf sie nur mit Trägern, die in die Umgebung gehen
     const OFFEN = ["ent", "licht", "funk", "schall", "luft", "wasser", "eigen"];
-    for (const e of E) {
+    // Im Standardmodus darf ein Diagramm ein Ausschnitt sein: Pfeile dürfen von außen kommen und nach außen gehen.
+    if (EXP) for (const e of E) {
       if (e.b.n) continue;
       const t = carrierFor(e);
       if (t && !OFFEN.includes(t.c)) err("Energie mit " + carName(t) + (e.a.n ? " aus " + nodeName(e.a.n) : "") + " geht ins Leere. Wer bekommt sie? Zeichne einen Energieumlader, Speicher oder Empfänger ans Ende.", [e.id]);
@@ -1096,17 +1293,17 @@
       // Erhaltungsgrößen
       const keys = new Set(n.kind === "speicher" ? [] : T.filter(t => (t.a.n === n.id || t.b.n === n.id) && carErh(t)).map(carKey));
       for (const k of keys) {
-        const tin = T.filter(t => carKey(t) === k && t.b.n === n.id && !t.r), tout = T.filter(t => carKey(t) === k && t.a.n === n.id && !t.r);
+        const tin = T.filter(t => carKey(t) === k && t.b.n === n.id && !t.r && (EXP || t.a.n)), tout = T.filter(t => carKey(t) === k && t.a.n === n.id && !t.r);
         if (tin.length && !tout.length) err(carName(tin[0]) + " fließt in " + nm + " hinein, aber nicht wieder heraus. " + carName(tin[0]) + " hat eine Erhaltungsgröße und geht nicht verloren: Zeichne eine geschlossene Schleife (Rückweg) oder führe den Träger wieder hinaus.", [n.id, ...tin.map(t => t.id)]);
       }
       // Passende Träger
-      const sp = SPEC[n.name.trim().toLowerCase()];
+      const sp = spec(n.name);
       if (sp) {
         const okIn = new Set([...sp.rein, ...sp.raus.filter(c => CAR[c].e)]), okOut = new Set([...sp.raus, ...sp.rein.filter(c => CAR[c].e), "ent"]);
         for (const t of T) {
           if (t.c === "eigen") continue;
-          if (t.b.n === n.id && !okIn.has(t.c) && !(t.r && okOut.has(t.c))) warn("Passt " + carName(t) + " als Träger, der in " + nm + " hineinfließt?", [t.id]);
-          if (t.a.n === n.id && !okOut.has(t.c) && !(t.r && okIn.has(t.c))) warn("Passt " + carName(t) + " als Träger, der aus " + nm + " herauskommt?", [t.id]);
+          if (t.b.n === n.id && !hasC(okIn, t.c) && !(t.r && hasC(okOut, t.c))) warn("Passt " + carName(t) + " als Träger, der in " + nm + " hineinfließt?", [t.id]);
+          if (t.a.n === n.id && !hasC(okOut, t.c) && !(t.r && hasC(okIn, t.c))) warn("Passt " + carName(t) + " als Träger, der aus " + nm + " herauskommt?", [t.id]);
         }
       }
       // Energiebilanz
@@ -1131,7 +1328,7 @@
           warn(nm + " gibt die Energie mit demselben Träger weiter, mit dem sie ankommt. Ein Energieumlader lädt die Energie auf einen anderen Träger um (Ausnahmen: Transformator, Getriebe).", [n.id]);
         if (o.abw && (pin > 0 || ins.length) && !(sp && !sp.raus.includes("ent")) && !T.some(t => t.c === "ent" && t.a.n === n.id))
           warn("Bei " + nm + " fehlt die Abwärme (Trägerpfeil Entropie, der herauskommt).", [n.id]);
-        if (o.gas && T.some(t => t.c === "brenn" && t.b.n === n.id) && !D.arrows.some(a => a.k === "g" && a.a.n === n.id))
+        if (o.gas && EXP && T.some(t => t.c === "brenn" && t.b.n === n.id) && !D.arrows.some(a => a.k === "g" && a.a.n === n.id))
           warn("Bei " + nm + " fehlen die Abgase.", [n.id]);
       }
     }
@@ -1146,7 +1343,8 @@
     const errs = list.filter(m => m[0] === "err").length;
     B.innerHTML = `<div class="kopf">Prüfergebnis${errs ? ": " + errs + " Fehler" : ""}</div><ul>${list.map(([c, t]) => `<li class="${c}">${t}</li>`).join("")}</ul>`;
     render();
-    if (innerWidth <= 640 || window.matchMedia("(max-width: 900px) and (orientation: portrait)").matches) B.scrollIntoView({ block:"nearest" });
+    if (isPhone()) openSheet("pruef", true);
+    else if (window.matchMedia("(max-width: 900px) and (orientation: portrait)").matches) B.scrollIntoView({ block:"nearest" });
   }
   // Vergleich mit der Musterlösung
   function edgesOf(nodes, arrows, endName) {
@@ -1177,7 +1375,7 @@
     const count = list => list.reduce((m, e) => (m[key(e)] = (m[key(e)] || 0) + 1, m), {});
     const res = [], cs = count(stud), cl = count(solE);
     const disp = s => s === "*" ? "außen" : "„" + (T0.n.find(n => n[1].toLowerCase() === s) || [0, s])[1] + "“";
-    const lab = e => e.k === "t" ? (CAR[e.c] ? CAR[e.c].n : e.c.replace("eigen:", "")) : e.k === "e" ? "Energie" : "Abgase";
+    const lab = e => e.k === "t" ? (CAR[e.c] ? carLabel(e.c) : e.c.replace("eigen:", "")) : e.k === "e" ? "Energie" : "Abgase";
     let right = 0, total = 0; const missing = [], extra = [];
     for (const k of Object.keys(cl)) { const r = Math.min(cl[k], cs[k] || 0); right += r; total += cl[k]; if (cl[k] > r) missing.push(k); }
     for (const k of Object.keys(cs)) { if (cs[k] > (cl[k] || 0)) extra.push(k); }
@@ -1195,7 +1393,9 @@
      Je Aufgabe: g = beim ersten Prüfen richtig (2 Punkte), y = nach mehrmaligem Prüfen (1 Punkt),
      r = Lösung angesehen, bevor die Aufgabe gelöst war (0), n = offen. 💡 = Lückendiagramm genutzt.
      Zeit = vom ersten Öffnen der Aufgabe bis zum ersten Prüfen. Nichts wird gespeichert oder verschickt. */
-  const SUM = TASKS.map(() => ({ t0:null, dt:null, tries:0, done:false, peek:false, tip:false }));
+  const newSum = L => L.map(() => ({ t0:null, dt:null, tries:0, done:false, peek:false, tip:false }));
+  const SUMS = { std:newSum(TASKS_STD), exp:newSum(TASKS_EXP) };
+  let SUM = SUMS.std;
   const T_START = Date.now(); let sumName = "";
   /* Unter dieser Zeit (Sekunden bis zum ersten Prüfen) gilt eine Aufgabe als „sehr schnell“: kaum Zeit zum Bauen */
   const FAST = 30;
@@ -1273,7 +1473,12 @@
     if (h === "frei") setMode("frei");
     else if (h === "aufgaben") setMode("auf");
     else if (h === "uebersicht") setMode("sum");
-    else { const i = TASKS.findIndex(t => "aufgabe-" + slug(t.t) === h); if (i >= 0) { setMode("auf"); openTask(i); } }
+    else {
+      let i = TASKS.findIndex(t => "aufgabe-" + slug(t.t) === h);
+      // Aufgabe gibt es nur im anderen Modus (z. B. alter Link auf „Auto“): Modus umschalten
+      if (i < 0) { const other = EXP ? TASKS_STD : TASKS_EXP, j = other.findIndex(t => "aufgabe-" + slug(t.t) === h); if (j >= 0) { setExp(!EXP); i = j; } }
+      if (i >= 0) { setMode("auf"); openTask(i); }
+    }
   }
   window.addEventListener("hashchange", linkOpen);
   function setMode(m) {
@@ -1353,6 +1558,9 @@
     if (id === "cbDock" && $(id).checked) { autoAttach(); commit(); }
     changed(); render(); renderSel();
   });
+  // Knopf Plastisch/Schlicht: ändert nur die Pfeile (plastisch = mit laufender Bewegung, schlicht = ruhig); Kästchen immer schlicht
+  const lookTxt = () => { $("look").textContent = $("cbAnim").checked ? "Schlicht" : "Plastisch"; };
+  $("look").onclick = () => { $("cbAnim").checked = !$("cbAnim").checked; $("cbAnim").dispatchEvent(new Event("change")); lookTxt(); };
   function setFs(v) {
     U.fs = Math.max(0.8, Math.min(1.6, Math.round(v * 10) / 10));
     document.documentElement.style.fontSize = (14 * U.fs) + "px";
@@ -1360,9 +1568,7 @@
   }
   $("fsMinus").onclick = () => setFs(U.fs - 0.1);
   $("fsPlus").onclick = () => setFs(U.fs + 0.1);
-  function setLook(v) { U.look = v; $("look").textContent = v === "3d" ? "Schlicht" : "Plastisch"; store.set("kpkbau_look", v); render(); }
-  $("look").onclick = () => setLook(U.look === "3d" ? "sym" : "3d");
-  $("zIn").onclick = () => zoomBy(1.25); $("zOut").onclick = () => zoomBy(0.8); $("zFit").onclick = fit;
+  $("zIn").onclick = () => zoomBy(1.25); $("zOut").onclick = () => zoomBy(0.8); $("zFit").onclick = () => fit(true);
   $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); requestAnimationFrame(render); };
   const docEl = document.documentElement, reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen;
   if (!reqFS) $("full").classList.add("hidden");
@@ -1380,10 +1586,140 @@
   window.addEventListener("resize", resize);
   if (window.ResizeObserver) new ResizeObserver(resize).observe(sv);
 
+  /* ---------- Standard- und Expertenmodus ---------- */
+  function setExp(on, init) {
+    EXP = !!on; $("cbExp").checked = EXP; store.set("kpkbau_experte", EXP ? "1" : "0");
+    document.body.classList.toggle("exp", EXP);
+    TASKS = EXP ? TASKS_EXP : TASKS_STD; SUM = EXP ? SUMS.exp : SUMS.std;
+    if (!init) {
+      U.task = null; $("aufBtns").classList.add("hidden"); $("auftrag").classList.add("hidden");
+      if (U.mode === "sum") renderSum();
+      linkSet(); changed(); requestAnimationFrame(resize);
+    }
+    buildPalette(); buildTasks(); render(); renderSel();
+  }
+  $("cbExp").addEventListener("change", e => setExp(e.target.checked));
+
+  /* ---------- Verbinden per Antippen ---------- */
+  function setConn(on) {
+    U.conn = on ? { from:null } : null;
+    if (on) U.sel = null;
+    document.body.classList.toggle("conn", !!on); $("connBtn").classList.toggle("on", !!on);
+    $("connBtn").querySelector("span").textContent = on ? "Fertig" : "Verbinden";
+    connMsg(); render(); renderSel();
+  }
+  function connMsg() {
+    $("connBar").textContent = !U.conn ? "" : !U.conn.from
+      ? "Verbinden: Tippe das Kästchen an, aus dem der Pfeil kommt (oder eine freie Stelle davor)."
+      : "Jetzt das Ziel antippen: ein Kästchen oder eine freie Stelle.";
+  }
+  $("connBtn").onclick = () => setConn(!U.conn);
+  function connTap(nodeId, w) {
+    const end = nodeId ? { n:nodeId } : { x:snap(w.x), y:snap(w.y) }, f = U.conn.from;
+    if (!f || (!f.n && !end.n)) { U.conn.from = end; connMsg(); render(); return; }   // (neue) Startstelle
+    if (f.n && f.n === end.n) { U.conn.from = null; connMsg(); render(); return; }    // nochmal angetippt: abwählen
+    U.conn.to = end;
+    const nm = e => e.n ? "„" + byId(e.n).name + "“" : "einer freien Stelle";
+    $("connTitle").textContent = "Pfeil von " + nm(f) + " nach " + nm(end);
+    $("connCars").innerHTML = carList().map(c => `<button data-c="${c}">${esc(carLabel(c))}</button>`).join("");
+    $("connR").checked = false; $("connRL").classList.toggle("hidden", !(f.n && end.n));
+    $("connDlg").classList.remove("hidden"); connOpened = Date.now();
+  }
+  // Der Klick, den das Antippen auf der Fläche nachschiebt, darf im Fenster nichts auslösen
+  let connOpened = 0, connPt = { x:-99, y:-99 };
+  $("connDlg").addEventListener("click", e => { if (Date.now() - connOpened < 600 && Math.hypot(e.clientX - connPt.x, e.clientY - connPt.y) < 20) { e.stopPropagation(); e.preventDefault(); } }, true);
+  function connClose() { $("connDlg").classList.add("hidden"); if (U.conn) { U.conn.from = null; U.conn.to = null; connMsg(); render(); } }
+  $("connX").onclick = connClose;
+  $("connDlg").addEventListener("click", e => { if (e.target === $("connDlg")) connClose(); });
+  $("connCars").addEventListener("click", e => { const b = e.target.closest("button[data-c]"); if (b) makeConn(b.dataset.c); });
+  // freie Stelle auf einer Seite eines Kästchens (damit Pfeile nicht übereinanderliegen)
+  function slotT(nid, side, prefs) {
+    const used = D.arrows.flatMap(x => [x.a, x.b]).filter(e => e.n === nid && e.s === side).map(e => e.t);
+    const t = prefs.find(v => used.every(u => Math.abs(u - v) > 0.1));
+    return t == null ? 0.5 : t;
+  }
+  function makeConn(c) {
+    const f = U.conn.from, to = U.conn.to;
+    $("connDlg").classList.add("hidden");
+    layout(); changed();
+    const pa = f.n ? byId(f.n) : f, pb = to.n ? byId(to.n) : to;
+    const dx = pb.x - pa.x, dy = pb.y - pa.y, H = Math.abs(dx) >= Math.abs(dy);
+    const sA = H ? (dx >= 0 ? "r" : "l") : (dy >= 0 ? "b" : "t"), sB = { r:"l", l:"r", t:"b", b:"t" }[sA];
+    const loop = $("connR").checked && f.n && to.n, withE = $("connE").checked;
+    // Enden: an Kästchen andocken; freie Enden gerade gegenüber, mindestens 150 Einheiten entfernt
+    const ends = prefs => {
+      let a = f.n ? { n:f.n, s:sA, t:slotT(f.n, sA, prefs) } : null, b = to.n ? { n:to.n, s:sB, t:slotT(to.n, sB, prefs) } : null;
+      const free = (p, q, sgn) => {
+        const r = H ? { x:snap(p.x), y:q.y } : { x:q.x, y:snap(p.y) }, k = H ? "x" : "y";
+        if (Math.abs(r[k] - q[k]) < 150) r[k] = q[k] + sgn * 150;
+        return r;
+      };
+      if (!a) a = free(f, endPos(b), (H ? dx : dy) >= 0 ? -1 : 1);
+      if (!b) b = free(to, endPos(a), (H ? dx : dy) >= 0 ? 1 : -1);
+      return [a, b];
+    };
+    // Energiepfeil auf der Seite, auf der seine Beschriftung steht, Trägerpfeil auf der anderen (wie in den Musterlösungen)
+    const klein = sA === "r" || sA === "t", fl = a => klein ? a : a.map(v => Math.round((1 - v) * 100) / 100);
+    const [ta, tb] = ends(fl(loop ? [0.8, 0.9, 0.65, 0.5] : [0.75, 0.88, 0.6, 0.5]));
+    const t = { id:nid(), k:"t", c, r:!!loop, a:ta, b:tb, bend:0 };
+    if (c === "eigen") { t.cname = ""; t.cerh = false; }
+    D.arrows.push(t); layout();
+    let sel = t.id;
+    if (withE) {
+      const [ea, eb] = ends(fl([0.3, 0.15, 0.45, 0.5]));
+      const e = { id:nid(), k:"e", a:ea, b:eb, bend:0, P:D.scale };
+      D.arrows.push(e); sel = e.id;
+    }
+    U.conn.from = null; U.conn.to = null; U.sel = sel;
+    mergeLoops(); connMsg(); render(); renderSel(); commit();
+  }
+
+  /* ---------- Handy: Leisten von unten ---------- */
+  const SHEETS = {
+    pal:{ t:"Bausteine: antippen zum Hinzufügen", els:["palette"] },
+    sel:{ t:"Bearbeiten", els:["selbox"] },
+    pruef:{ t:"Prüfergebnis", els:["pruef"] },
+    mehr:{ t:"Einstellungen und Speichern", els:["cellOpt", "cellFile"] }
+  };
+  const MBTN = { pal:"mPal", sel:"mSel", pruef:"mPruef", mehr:"mMehr" };
+  let sheetOpen = null; const homes = [];
+  function closeSheet() {
+    if (!sheetOpen) return;
+    for (const h of homes) h.parent.insertBefore(h.el, h.next);
+    homes.length = 0;
+    $(MBTN[sheetOpen]).classList.remove("on"); sheetOpen = null;
+    $("sheet").classList.remove("open");
+    $("mSel").classList.toggle("dot", !!(U.sel && byId(U.sel)));
+    requestAnimationFrame(resize);
+  }
+  function openSheet(k, keep) {
+    if (sheetOpen === k) { if (!keep) closeSheet(); return; }
+    closeSheet();
+    const body = $("sheetBody");
+    for (const id of SHEETS[k].els) { const el = $(id); homes.push({ el, parent:el.parentNode, next:el.nextSibling }); body.appendChild(el); }
+    body.scrollTop = 0;
+    $("sheetTitle").textContent = SHEETS[k].t;
+    sheetOpen = k; $(MBTN[k]).classList.add("on"); $("sheet").classList.add("open");
+    if (k === "sel") $("mSel").classList.remove("dot");
+    requestAnimationFrame(resize);
+  }
+  $("sheetClose").onclick = closeSheet;
+  $("mPal").onclick = () => openSheet("pal");
+  $("mSel").onclick = () => openSheet("sel");
+  $("mMehr").onclick = () => openSheet("mehr");
+  $("mPruef").onclick = () => { if (sheetOpen === "pruef") closeSheet(); else check(); };
+  $("mUndo").onclick = () => undo(); $("mRedo").onclick = () => redo();
+  const onPhoneChange = () => { if (!isPhone()) closeSheet(); };
+  if (PHONE_Q.addEventListener) PHONE_Q.addEventListener("change", onPhoneChange); else if (PHONE_Q.addListener) PHONE_Q.addListener(onPhoneChange);
+
   /* ---------- Start ---------- */
   for (const id of ["cbAbw", "cbGas", "cbEta", "cbAnim", "cbGrid", "cbStrom", "cbDock"]) { const v = store.get("kpkbau_" + id); if (v != null) $(id).checked = v === "1"; }
-  U.look = store.get("kpkbau_look") === "sym" ? "sym" : "3d"; $("look").textContent = U.look === "3d" ? "Schlicht" : "Plastisch";
-  buildPalette(); buildTasks();
+  lookTxt();
+
+  { // Modus: ?modus=experte bzw. ?modus=standard im Link geht vor, sonst wie zuletzt (Standard beim ersten Besuch)
+    let m = ""; try { m = new URLSearchParams(location.search).get("modus") || ""; } catch (e) {}
+    setExp(m ? /^exp/i.test(m) : store.get("kpkbau_experte") === "1", true);
+  }
   try { const s = store.get("kpkbau_diagramm"); if (s) { const j = JSON.parse(s); if (j && Array.isArray(j.nodes)) D = j; } } catch (e) {}
   syncScale();
   setFs(+store.get("kpkbau_fs") || 1);
@@ -1393,6 +1729,8 @@
 </script>
 <!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
 <template id="vereinfachungen"><ul>
+  <li>Im Standardmodus fasst der Träger „Bewegung“ Drehimpuls und Impuls zusammen. Physikalisch ist „Bewegung“ keine eigene Größe: Bei Drehungen (Welle, Rad) trägt der Drehimpuls die Energie, bei geradliniger Bewegung der Impuls. Der Expertenmodus unterscheidet beides.</li>
+  <li>Im Standardmodus darf ein Diagramm ein Ausschnitt sein: Pfeile dürfen von außen kommen und nach außen gehen. In Wirklichkeit ist die Energiekette länger.</li>
   <li>Schall und Funkwellen sind hier eigene Träger. Genau genommen trägt beim Schall der Impuls und bei Funkwellen das Licht (elektromagnetisches Feld) die Energie.</li>
   <li>„Warmes Wasser“ als Träger ist eine Vereinfachung: Nach KPK trägt die Entropie die Energie, das Wasser transportiert sie nur.</li>
   <li>Stoffliche Träger (Brennstoff, Nahrung, Wasserstoff) werden umgewandelt und deshalb offen gezeichnet.</li>
