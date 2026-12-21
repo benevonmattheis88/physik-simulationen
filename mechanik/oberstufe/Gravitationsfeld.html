@@ -13,7 +13,7 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
                -webkit-text-size-adjust:100%; }
-  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
   #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#05070d; }
   #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
   #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
@@ -78,7 +78,7 @@
 
   @media (max-height: 800px) {
     h1 { display:none; }
-    button { padding:.35rem .6rem; min-height:2.4rem; }
+    button { padding:.35rem .6rem; min-height:max(2.4rem,40px); position:relative; } #panel button::after { content:""; position:absolute; inset:-2px; } select { min-height:max(2.4rem,40px); }
     .par input[type=range] { height:1.7rem; }
     .checks label { min-height:1.6rem; }
   }
@@ -97,7 +97,7 @@
     html, body { height:auto; overflow:auto; }
     #app { flex-direction:column; height:auto; min-height:100vh; }
     #stage { flex:none; height:min(118vw, 64vh); }
-    body.nopanel #stage { height:100vh; height:100dvh; }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
     #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
@@ -430,6 +430,23 @@
   // ---------- Planet zeichnen (plastisch oder als Symbol) ----------
   const BLOBS = []; { let s = 5; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
     for (let i = 0; i < 40; i++) BLOBS.push([rnd(), rnd(), rnd(), rnd()]); }
+  // Grobe Umrisse der Kontinente: Länge, Breite in Grad (vereinfacht nach Natural Earth, gemeinfrei)
+  const LAND = [[-180,69,-170,66,-173,64,-179,66,180,65,177,65,179,62,164,60,162,55,157,51,156,57,164,63,155,59,142,59,135,55,141,52,138,46,128,40,129,35,126,34,125,40,121,39,122,41,118,39,122,37,119,35,122,28,116,23,106,20,109,13,105,9,100,13,99,9,104,1,98,8,97,17,94,16,91,23,80,16,78,8,73,21,66,25,57,26,48,30,52,24,56,26,60,22,55,17,43,13,35,30,34,28,32,30,43,12,51,11,39,-5,41,-15,35,-20,35,-24,28,-33,20,-35,12,-18,14,-11,9,-1,9,4,4,6,-9,5,-17,12,-17,22,-6,36,10,37,10,34,19,30,22,33,34,31,36,37,28,37,26,39,42,42,37,45,39,47,34,44,31,47,29,41,23,40,22,36,20,42,13,46,18,40,16,38,9,44,3,43,-2,37,-9,37,-9,43,-1,44,-5,49,8,54,9,57,11,58,11,54,20,54,22,57,24,57,23,59,29,60,21,61,25,65,22,66,18,63,19,60,16,56,13,55,10,59,6,59,6,63,25,71,40,68,33,67,37,64,44,66,43,69,46,67,61,70,69,68,67,71,73,73,72,66,75,68,73,71,75,73,81,72,81,74,104,78,114,76,109,74,127,74,131,71,140,73,179,69],[-91,69,-87,67,-83,70,-81,68,-93,62,-95,59,-92,57,-82,55,-80,51,-80,55,-77,57,-78,62,-74,62,-68,58,-65,60,-56,52,-66,50,-71,47,-65,49,-64,46,-60,46,-65,44,-64,45,-67,45,-76,37,-76,39,-76,36,-81,31,-80,25,-84,30,-97,28,-96,19,-87,22,-89,16,-83,15,-81,9,-77,9,-72,12,-72,9,-70,12,-62,11,-51,4,-50,0,-40,-3,-35,-7,-41,-22,-48,-25,-54,-34,-58,-34,-57,-37,-65,-41,-63,-43,-67,-46,-66,-48,-71,-54,-75,-52,-76,-47,-73,-42,-70,-20,-81,-6,-81,-1,-77,4,-78,8,-81,7,-87,13,-103,18,-114,32,-109,23,-112,25,-124,40,-125,48,-123,47,-123,49,-134,58,-147,61,-152,59,-151,61,-165,54,-157,59,-166,61,-161,65,-168,66,-162,66,-167,68,-157,71,-109,67,-96,67,-95,72],[-180,-85,-143,-85,-154,-84,-153,-82,-157,-81,-146,-80,-158,-77,-145,-75,-69,-73,-67,-67,-58,-63,-66,-68,-61,-74,-77,-77,-74,-78,-78,-79,-58,-83,-29,-80,-35,-78,-7,-71,39,-70,55,-66,69,-68,68,-72,70,-72,88,-66,120,-67,135,-65,171,-72,164,-76,167,-79,160,-81,178,-84],[144,-14,153,-26,150,-37,141,-38,137,-35,138,-33,136,-35,131,-31,115,-34,114,-22,121,-20,126,-14,130,-15,132,-11,136,-12,135,-15,140,-18,142,-11],[-27,84,-21,83,-31,82,-12,81,-20,80,-18,80,-20,79,-18,77,-22,77,-19,74,-25,72,-22,71,-26,70,-22,70,-40,65,-43,60,-52,64,-54,67,-51,70,-55,70,-51,71,-56,72,-59,76,-73,78,-63,82],[134,-1,135,-3,138,-2,145,-4,151,-11,145,-8,138,-8,138,-5,131,-1],[118,2,116,-4,110,-3,109,0,117,7,119,5],[-68,83,-62,82,-77,79,-81,76,-89,76,-85,78,-88,78,-85,79,-87,80,-82,80,-92,82],[50,-14,47,-25,44,-25,44,-16,49,-12],[141,37,136,33,131,34,130,31,129,33,139,38,140,41],[-87,73,-72,72,-62,67,-64,65,-68,66,-65,63,-69,64,-66,62,-78,64,-73,68,-89,70,-90,72]];
+  const WUESTE = [[-15,18,-13,27,-5,30,10,32,25,30,32,30,36,22,37,18,20,16,0,17], [36,30,47,30,56,22,52,17,44,15,39,21], [116,-22,122,-19,134,-20,141,-25,137,-30,126,-30,118,-28]];
+  // Blick auf den Äquator (Mitte 15° Ost) oder von oben auf den Nordpol; Punkte auf der Rückseite rücken an den Rand
+  function umriss(poly, pol) {
+    const pts = []; let vorn = false;
+    for (let i = 0; i < poly.length; i += 2) {
+      const l = (poly[i] - (pol ? 0 : 15)) * Math.PI / 180, b = poly[i + 1] * Math.PI / 180, cb = Math.cos(b);
+      let x = pol ? cb * Math.cos(l) : cb * Math.sin(l), y = pol ? cb * Math.sin(l) : Math.sin(b);
+      const z = pol ? Math.sin(b) : cb * Math.cos(l);
+      if (z > 0) vorn = true; else { const n = Math.hypot(x, y) || 1; x /= n; y /= n; }
+      pts.push([x, y]);
+    }
+    return vorn ? pts : null;
+  }
+  const UMRISS = [false, true].map(pol => ({ land: LAND.map(p => [umriss(p, pol), p.reduce((s, v, i) => s + (i % 2 ? v : 0), 0) / (p.length / 2)]).filter(p => p[0]),
+                                             sand: WUESTE.map(p => umriss(p, pol)).filter(Boolean) }));
   function planet(cx, cy, R, d3, rot) {
     const b = S.body; rot = rot || 0;
     if (R < 0.6) return;
@@ -458,16 +475,15 @@
     ctx.save(); ctx.translate(cx, cy); ctx.rotate(-rot); ctx.translate(-cx, -cy);   // ganze Oberfläche dreht starr
     rot = 0;
     if (b === "erde") {
-      for (let i = 0; i < 14; i++) {
-        const q = BLOBS[i], a = q[0] * 6.283 + rot, rr = Math.sqrt(q[1]) * 0.85 * R;
-        ctx.fillStyle = i % 4 === 0 ? "rgba(170,140,80,.75)" : "rgba(70,140,60,.8)";
-        ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * rr, cy - Math.sin(a) * rr, R * (0.08 + q[2] * 0.16), R * (0.06 + q[3] * 0.1), a, 0, 7); ctx.fill();
-      }
+      const flaeche = (pts, col) => { ctx.fillStyle = col; ctx.beginPath(); pts.forEach(q => ctx.lineTo(cx + q[0] * R, cy - q[1] * R)); ctx.closePath(); ctx.fill(); };
+      const U = UMRISS[pole ? 1 : 0];
+      U.land.forEach(([pts, breite]) => flaeche(pts, breite < -60 || breite > 70 ? "rgba(245,248,250,.9)" : "rgba(70,140,60,.85)"));   // Antarktis und Grönland weiß
+      U.sand.forEach(pts => flaeche(pts, "rgba(196,164,98,.85)"));
       ctx.fillStyle = "rgba(255,255,255,.85)";
       if (pole) { ctx.beginPath(); ctx.ellipse(cx, cy, R * 0.2, R * 0.16, 0.5, 0, 7); ctx.fill(); }
       else { ctx.beginPath(); ctx.ellipse(cx, cy - R * 0.985, R * 0.22, R * 0.05, 0, 0, 7); ctx.fill();
-             ctx.beginPath(); ctx.ellipse(cx, cy + R * 0.98, R * 0.3, R * 0.06, 0, 0, 7); ctx.fill(); }
-      ctx.globalAlpha = 0.35;
+      }
+      ctx.globalAlpha = 0.3;
       for (let i = 14; i < 22; i++) { const q = BLOBS[i], a = q[0] * 6.283 + rot, rr = (0.3 + q[1] * 0.6) * R;
         ctx.beginPath(); ctx.ellipse(cx + Math.cos(a) * rr, cy - Math.sin(a) * rr, R * 0.2, R * 0.035, a + 1.4, 0, 7); ctx.fill(); }
       ctx.globalAlpha = 1;
@@ -1646,6 +1662,45 @@
   setFs(+store.get("gfeld_fs") || 1);
 })();
 </script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#shoot,#clearTr,#boost,#satPlay,#tmPlay,#tmReset,#kPlay,#kNote,#noteBtn";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
 <!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
 <template id="vereinfachungen"><ul>
   <li>Die Himmelskörper sind Kugeln mit kugelsymmetrischer Masseverteilung. Außerhalb wirken sie deshalb wie ein Massenpunkt im Mittelpunkt. Das Innere wird nicht betrachtet.</li>
@@ -1657,14 +1712,16 @@
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
-#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
-  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
-  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
-.ki-platz::after{content:"";display:block;height:20px;flex:none}
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
-#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
-@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
 #vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
 #vf-dialog.offen{display:flex}
 #vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
@@ -1696,7 +1753,7 @@
       var oy=getComputedStyle(el).overflowY;
       if(oy!=='auto'&&oy!=='scroll')continue;
       var r=el.getBoundingClientRect();
-      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
       if(passt(el))el.classList.add('ki-platz');
     }
     var se=document.scrollingElement||document.documentElement;
