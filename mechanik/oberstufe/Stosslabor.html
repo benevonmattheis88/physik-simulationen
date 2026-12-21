@@ -58,7 +58,7 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-tran
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .run { display: flex; gap: 8px; flex-wrap: wrap; }
 .bil { position: relative; }
-.bil h2 { padding-right: 9.5rem; }
+.bil h2 { padding-right: 9.5rem; min-height: 30px; }
 .bil .mess { position: absolute; top: 8px; right: 10px; display: inline-flex; gap: 6px; }
 .bil .mess button { font: 600 0.85rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; min-height: 40px; min-width: 40px; cursor: pointer; }
 .bil .mess button:disabled { opacity: .45; cursor: default; }
@@ -117,7 +117,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 /* iPad und Beamer im Querformat: alles auf einen Bildschirm */
 @media (min-width: 900px) and (orientation: landscape) {
   body { padding-block: 8px 16px; }
-  .wrap { max-width: 1400px; grid-template-columns: 330px minmax(0, 1fr); grid-template-areas: "head head" "pre stage" "ctrl right"; gap: 12px; align-items: start; }
+  .wrap { max-width: 1400px; grid-template-columns: 330px minmax(0, 1fr); grid-template-areas: "head head" "pre stage" "pre right" "ctrl right"; grid-template-rows: auto auto auto 1fr; gap: 12px; align-items: start; }
   header { grid-area: head; }
   h1 { font-size: 1.5rem; }
   header p { font-size: 0.9rem; max-width: none; }
@@ -147,7 +147,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   header { flex-wrap: nowrap; align-items: center; }
   header p { flex: 1 1 auto; }
   .tools { flex: 0 0 auto; flex-wrap: nowrap; }
-  body.nopanel .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "right"; }
+  body.nopanel .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "right"; grid-template-rows: none; }
   body.nopanel .right { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   body.nopanel .stage canvas { height: 13rem; }
   body.nopanel .vt canvas { height: max(15rem, calc(100dvh - 28.5rem)); }
