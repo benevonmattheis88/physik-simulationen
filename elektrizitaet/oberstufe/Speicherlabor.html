@@ -1,0 +1,1139 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Speicherlabor: Kondensator laden und entladen</title>
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3;
+          --blue:#1F4E79; --green:#2E7D32; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#e6ebf1; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; -webkit-user-select:none; user-select:none; }
+  #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.45rem; overflow-y:auto; }
+  body.nopanel #panel { display:none; }
+  #ctrl, #info { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .tabs { display:flex; gap:5px; flex-wrap:wrap; }
+  .tabs button { flex:1 1 auto; }
+  button { font:inherit; font-size:1rem; padding:.5rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:2.6rem; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:var(--green); color:#fff; border-color:var(--green); font-weight:600; }
+  #vf-knopf { min-height:0; }
+  button:disabled { opacity:.45; cursor:default; }
+  .par { display:flex; flex-direction:column; gap:.15rem; }
+  .par .head { display:flex; justify-content:space-between; align-items:baseline; font-size:1rem; gap:.5rem; }
+  .par .head output { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .par .line { display:flex; align-items:center; gap:6px; }
+  .par .line button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .par input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row { display:flex; align-items:center; gap:8px; font-size:1rem; }
+  .row > label { flex:0 0 auto; }
+  .checks { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:1rem; }
+  .checks label { display:flex; align-items:center; gap:5px; min-height:1.9rem; }
+  .checks input { width:1.3rem; height:1.3rem; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 0; white-space:nowrap; padding-left:.3rem; padding-right:.3rem; }
+  .seg { display:flex; gap:0; flex:1; }
+  .seg button { flex:1; border-radius:0; padding-left:.2rem; padding-right:.2rem; }
+  .seg button:first-child { border-radius:8px 0 0 8px; }
+  .seg button:last-child { border-radius:0 8px 8px 0; }
+  #out table { border-collapse:collapse; width:100%; font-size:.98rem; font-variant-numeric:tabular-nums; }
+  #out td { padding:.12rem .25rem; border-bottom:1px solid #eef1f5; vertical-align:baseline; }
+  #out td:last-child { text-align:right; font-weight:600; white-space:nowrap; }
+  #out .hint { font-size:.95rem; color:var(--muted); }
+  #out .urteil { font-size:1rem; font-weight:600; border-radius:8px; padding:.35rem .55rem; margin-bottom:.3rem; background:#fff3d6; border:1px solid #f0d58a; }
+  #out .urteil.gut { background:#e5f4e6; border-color:#a9d6ac; }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.4rem .55rem; line-height:1.35; }
+  #expl p { margin:.25rem 0; }
+  #expl .nb { font-size:.86rem; color:var(--muted); }
+  #expl ol { margin:.2rem 0; padding-left:1.3rem; }
+  .formel { font-size:.98rem; background:#fbf8ee; border:1px solid #eadfb8; border-radius:8px; padding:.3rem .55rem; line-height:1.7; }
+  .formel summary { cursor:pointer; font-weight:600; min-height:1.8rem; display:flex; align-items:center; }
+  .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.92em; margin:0 .1em; line-height:1.25; }
+  .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .15em; }
+  .frac > span:last-child { padding:0 .15em; }
+  #notes { overflow-x:auto; }
+  #notes table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  #notes td, #notes th { border-bottom:1px solid var(--line); padding:.2rem .25rem; text-align:right; white-space:nowrap; }
+  #notes th { color:var(--muted); font-weight:600; font-size:.8rem; white-space:normal; vertical-align:bottom; }
+  .hidden { display:none !important; }
+  #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
+
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; }
+  #tools button, #mini button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.92); border:1px solid #c3ccd8; border-radius:10px; color:var(--ink);
+                  box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; white-space:nowrap; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active, #mini button:active { background:#dde5ef; }
+  #mini { position:absolute; top:8px; left:200px; display:none; gap:6px; z-index:5; }
+  #mini button.go { background:var(--green); border-color:var(--green); color:#fff; min-width:92px; }
+  #mini button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
+  body.nopanel #mini { display:flex; }
+
+  @media (max-height: 800px) {
+    h1 { display:none; }
+    button { padding:.35rem .6rem; min-height:2.4rem; }
+    .par input[type=range] { height:1.7rem; }
+    .checks label { min-height:1.6rem; }
+  }
+  @media (max-width: 900px) and (orientation: landscape) { #panel { flex-basis:21rem; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:42vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.4rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:min(135vw, 66vh); }
+    body.hoch #stage { height:235vw; }
+    body.mittel #stage { height:175vw; }
+    body.nopanel:not(.hoch):not(.mittel) #stage { height:100vh; height:100dvh; }
+    #cv { touch-action:pan-y; }
+    #cv.malen { touch-action:none; }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    #tools button, #mini button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+    #mini { top:54px; left:8px; }
+  }
+
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Schaltung mit Kondensator und Diagramm der Spannung über der Zeit"></canvas>
+    <div id="mini">
+      <button id="miniGo" class="go">▶ Start</button>
+      <button id="miniNeu" title="Versuch neu vorbereiten">↺ Neu</button>
+      <button id="miniWin" title="Zeitfenster ein- oder ausblenden">⇔ Fenster</button>
+    </div>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="ctrl">
+      <h1>Speicherlabor</h1>
+      <div id="lehrerHinweis" class="hidden">Lehreransicht: mit Formeln</div>
+      <div class="tabs">
+        <button data-tab="erf">Erforschen</button>
+        <button data-tab="treppe">Treppenhauslicht</button>
+        <button data-tab="energie" class="nurT">Ladung und Energie</button>
+        <button data-tab="platten" class="nurT">Platten</button>
+        <button data-tab="spule" class="nurT">Spule</button>
+      </div>
+
+      <div class="seg" data-sc="erf energie" id="segMode"><button data-v="ent">Entladen</button><button data-v="lad">Laden</button></div>
+      <div class="seg" data-sc="spule" id="segRL"><button data-v="lad">Einschalten</button><button data-v="ent">Ausschalten</button></div>
+
+      <div class="par" data-k="R" data-sc="erf treppe energie"><div class="head"><span>Widerstand R</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-sc="erf treppe energie"><div class="head"><span>Kapazität C</span><output id="cOut"></output></div>
+        <div class="seg" id="segC"><button data-v="1000">1000</button><button data-v="2200">2200</button><button data-v="3300">3300</button><button data-v="4700">4700</button></div></div>
+
+      <div class="par" data-k="RL" data-sc="spule"><div class="head"><span>Widerstand R (mit Spulendraht)</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="L" data-sc="spule"><div class="head"><span>Induktivität L</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="seg" data-sc="platten" id="segNetz"><button data-v="1">Netzgerät dran</button><button data-v="0">Netzgerät ab</button></div>
+      <div class="par" data-k="U" data-sc="platten"><div class="head"><span>Spannung am Netzgerät</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="d" data-sc="platten"><div class="head"><span>Plattenabstand d</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-k="a" data-sc="platten"><div class="head"><span>Kantenlänge der Platten</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+      <div class="par" data-sc="platten"><div class="head"><span>Material (Dielektrikum)</span><output id="matOut"></output></div>
+        <div class="seg" id="segMat"><button data-v="papier">Papier</button><button data-v="acryl">Acrylglas</button><button data-v="glas">Glas</button></div></div>
+      <div class="par" data-k="f" data-sc="platten"><div class="head"><span>Material eingeschoben</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
+
+      <div class="btns" data-sc="erf treppe energie spule">
+        <button id="go" class="go">▶ Start</button>
+        <button id="neu">↺ Neu</button>
+      </div>
+      <div class="row" data-sc="erf treppe energie"><label>Zeitraffer</label>
+        <div class="seg" id="segSpeed"><button data-v="1">1×</button><button data-v="5">5×</button><button data-v="10">10×</button></div></div>
+      <div class="row" data-sc="spule"><label>Zeitlupe</label>
+        <div class="seg" id="segSlow"><button data-v="0.05">1 : 20</button><button data-v="0.02">1 : 50</button><button data-v="0.01">1 : 100</button></div></div>
+      <div class="btns" data-sc="erf">
+        <button id="malen">✎ Vermutung zeichnen</button>
+        <button id="fenster">⇔ Zeitfenster</button>
+      </div>
+      <div class="seg" data-sc="energie" id="segEn"><button data-v="konto">Energiekonto</button><button data-v="fluss">Energiefluss (KPK)</button></div>
+      <div class="checks" id="zeigen">
+        <label data-sc="erf treppe energie spule"><input id="cbSchalt" type="checkbox" checked>Schaltung</label>
+        <label data-sc="erf treppe energie spule"><input id="cbDia" type="checkbox" checked>Diagramme</label>
+        <label data-sc="platten"><input id="cbFeld" type="checkbox" checked>Feldlinien</label>
+        <label data-sc="platten"><input id="cbLad" type="checkbox" checked>Ladungen</label>
+      </div>
+    </div>
+    <div id="info">
+      <div id="out"></div>
+      <div class="btns"><button id="noteBtn" class="go">Messwert notieren</button></div>
+      <div id="expl"></div>
+      <details class="formel hidden" id="formelBox" open><summary>Formeln</summary><div id="formel"></div></details>
+      <div id="notes"></div>
+      <div class="btns hidden" id="noteMore">
+        <button id="noteUndo">Letzten löschen</button>
+        <button id="noteClear">Alle löschen</button>
+        <button id="noteCsv" title="Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle</button>
+      </div>
+      <div class="btns"><button id="curvClear" data-sc="erf treppe energie spule">Kurven löschen</button><button id="reset">Zurücksetzen</button></div>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const FONT = "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif", INK = "#1d2733", MUT = "#5b6675";
+
+  // ---------- Festwerte ----------
+  const U0 = 12;                       // Netzgerät in V, zugleich Ende der festen Farbskala
+  const TMAX = 60;                     // Zeitachse Kondensator in s
+  const TMAX_L = 0.2;                  // Zeitachse Spule in s (200 ms)
+  const U_AUS = 4, T_ZIEL = 30, T_TOL = 1;   // Treppenhauslicht: Schwelle in V, Ziel und Toleranz in s
+  const Q_DOT = 2e-3;                  // eine gezeichnete Ladungskugel ≙ 2 mC (Kondensator)
+  const Q_DOT_L = 4e-3;                // Spule: eine Kugel ≙ 4 mC
+  const SP = 24;                       // Abstand der Ladungskugeln in Zeicheneinheiten
+  const EPS0 = 8.854e-12;
+  const MAT = { papier:{ n:"Papier", e:2.2, col:"235,215,170" }, acryl:{ n:"Acrylglas", e:3.2, col:"170,215,240" }, glas:{ n:"Glas", e:6, col:"150,215,190" } };
+  const UP_MAX = 100 * 4 * 6;          // Plattentab: größte mögliche Spannung (d vierfach, Glas entfernt)
+  const PARS = {
+    R:  { min:5,   max:30,  step:0.5, f:v => de(v, 1) + " kΩ" },
+    RL: { min:20,  max:100, step:5,   f:v => v + " Ω" },
+    L:  { min:0.2, max:2,   step:0.2, f:v => de(v, 1) + " H" },
+    U:  { min:0,   max:100, step:10,  f:v => v + " V" },
+    d:  { min:2,   max:8,   step:0.5, f:v => de(v, 1) + " mm" },
+    a:  { min:10,  max:30,  step:1,   f:v => v + " cm" },
+    f:  { min:0,   max:100, step:5,   f:v => v + " %" }
+  };
+  const DEF = { R:10, C:2200, RL:50, L:1, U:100, d:4, a:20, f:0, mat:"acryl" };
+  // Kurvenfarben: bewusst keine Farben der Potenzialskala allein, zusätzlich verschiedene Stricharten
+  const KURVE = [{ c:"#2a78d6", d:[] }, { c:"#b4531a", d:[10, 5] }, { c:"#5a3bb8", d:[3, 4] }, { c:"#d9559f", d:[12, 4, 3, 4] }];
+
+  const S = {
+    scene:"erf", teach:false, view:"3d", fs:1, val:Object.assign({}, DEF),
+    mode:"ent", modeL:"lad", speed:5, slow:0.02, en:"konto",
+    malen:false, pred:{ ent:null, lad:null },
+    win:{ on:false, t1:5, dt:10, run:null },
+    netz:true, Qiso:0, notes:{ erf:[], treppe:[], energie:[], platten:[], spule:[] }
+  };
+  const mkEng = kind => ({ kind, x:0, t:0, state:"ready", sw:0, run:null, runs:[], ph:0, phP:0, phE:0, press:0, on:false });
+  const ENG = { rc:mkEng("rc"), tr:mkEng("tr"), rl:mkEng("rl") };
+  const eng = () => S.scene === "treppe" ? ENG.tr : S.scene === "spule" ? ENG.rl : ENG.rc;
+  const V = { w:0, h:0 };
+  let HIT = [], PL = null;             // Trefferflächen und Hauptdiagramm (für Finger)
+
+  const de = (v, n) => { const s = Math.abs(v).toFixed(n); return (v < 0 && +s !== 0 ? "−" : "") + s.replace(".", ","); };
+  const sig = (v, n) => { if (!v) return "0"; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return de(v, Math.min(d, 6)); };
+  const fCap = c => c >= 1e-9 ? sig(c * 1e9, 3) + " nF" : sig(c * 1e12, 3) + " pF";
+  const fQn = q => sig(q * 1e9, 3) + " nC";
+  const fI = i => { const a = Math.abs(i); return a >= 0.1 ? de(i, 2) + " A" : a >= 0.00005 || !a ? de(i * 1000, 2) + " mA" : de(i * 1e6, 0) + " µA"; };
+  const fmJ = e => de(e * 1000, 0) + " mJ";
+  const isPhone = () => V.w < 560;
+
+  // ---------- Potenzialfarben: feste Skala, 0 V = Erde = grün, 12 V = rot (negativ: türkis bis violett) ----------
+  function potHue(v) { v = Math.max(-U0, Math.min(U0, v)); return v >= 0 ? 125 * (1 - Math.pow(v / U0, 0.75)) : 125 + (-v) / U0 * 150; }
+  const pot = (v, l) => "hsl(" + potHue(v).toFixed(1) + ",78%," + (l || 46) + "%)";
+  const potP = (v, l) => "hsl(" + (125 * (1 - Math.pow(Math.max(0, Math.min(1, v / UP_MAX)), 0.4))).toFixed(1) + ",78%," + (l || 46) + "%)";
+
+  // ---------- Physik: Kondensator- und Spulenkreis ----------
+  // Jeder Abschnitt zwischen zwei Schaltvorgängen ist exakt: x(t) = Ziel + (x0 − Ziel)·e^(−(t−t0)/τ).
+  // x ist die Kondensatorspannung (V) bzw. die Stromstärke in der Spule (A).
+  const Cf = run => run.X * 1e-6, Ro = run => run.R * 1000;
+  function mkSeg(e, run, t0, x0, sw) {
+    if (e.kind === "rl") return { t0, x0, sw, xi:sw === 1 ? U0 / run.R : 0, tau:run.X / run.R };
+    return { t0, x0, sw, xi:sw === 1 ? U0 : 0, tau:Ro(run) * Cf(run) };
+  }
+  const segAt = (run, t) => { let s = run.segs[0]; for (const q of run.segs) if (q.t0 <= t) s = q; return s; };
+  const segVal = (s, t) => s.xi + (s.x0 - s.xi) * Math.exp(-(t - s.t0) / s.tau);
+  const val = (run, t) => segVal(segAt(run, t), t);
+  // Stromstärke im Kondensatorkreis: positiv beim Laden, negativ beim Entladen
+  const iRC = (run, t) => { const s = segAt(run, t); return (s.xi - segVal(s, t)) / Ro(run); };
+  const uL = (run, t) => { const s = segAt(run, t); return (s.sw === 1 ? U0 : 0) - run.R * segVal(s, t); };
+  // Energiebilanz des Kondensatorkreises bis zur Zeit t (J)
+  function energien(run, t) {
+    const C = Cf(run); let src = 0;
+    run.segs.forEach((s, i) => { if (s.t0 > t) return; const te = Math.min(t, i + 1 < run.segs.length ? run.segs[i + 1].t0 : t); if (s.sw === 1) src += U0 * C * (segVal(s, te) - s.x0); });
+    const u = val(run, t), EC = 0.5 * C * u * u, E0 = 0.5 * C * run.x0 * run.x0;
+    return { src, EC, E0, ER:E0 + src - EC };
+  }
+  // Plattenkondensator ohne Randfeld: Bereich mit Material und Bereich mit Luft liegen parallel
+  function platten() {
+    const v = S.val, A = Math.pow(v.a / 100, 2), d = v.d / 1000, er = MAT[v.mat].e, x = v.f / 100;
+    const C = EPS0 * A / d * (1 - x + x * er), U = S.netz ? v.U : S.Qiso / C, Q = C * U;
+    return { C, U, Q, E:U / d, W:0.5 * Q * U, er, x };
+  }
+
+  // ---------- Ablauf ----------
+  const params = e => e.kind === "rl" ? { R:S.val.RL, X:S.val.L } : { R:S.val.R, X:S.val.C };
+  const modeOf = e => e.kind === "rl" ? S.modeL : e.kind === "tr" ? "ent" : S.mode;
+  const tMax = e => e.kind === "rl" ? TMAX_L : TMAX;
+  function prep(e) {
+    e.t = 0; e.state = "ready"; e.run = null; e.on = false; e.press = 0;
+    if (e.kind === "rc") { e.x = S.mode === "ent" ? U0 : 0; e.sw = 0; }
+    else if (e.kind === "tr") { e.x = 0; e.sw = 0; }
+    else { e.x = S.modeL === "ent" ? U0 / S.val.RL : 0; e.sw = S.modeL === "ent" ? 1 : 0; }
+  }
+  function start(e) {
+    if (e.state === "pause") { e.state = "run"; return; }
+    if (e.state === "done" || e.kind === "tr") prep(e);
+    const p = params(e), m = modeOf(e);
+    if (e.kind === "tr") { e.x = U0; e.press = 0.35; e.on = true; }
+    const same = e.runs.findIndex(r => r.mode === m && r.R === p.R && r.X === p.X);
+    let slot = same >= 0 ? e.runs[same].slot : -1;
+    if (same >= 0) e.runs.splice(same, 1);
+    const mine = e.runs.filter(r => r.mode === m);
+    if (slot < 0) {
+      if (mine.length >= KURVE.length) { slot = mine[0].slot; e.runs.splice(e.runs.indexOf(mine[0]), 1); }
+      else for (slot = 0; mine.some(r => r.slot === slot);) slot++;
+    }
+    const run = { mode:m, R:p.R, X:p.X, x0:e.x, segs:[], tEnd:0, slot };
+    e.sw = m === "lad" ? 1 : 2; run.segs.push(mkSeg(e, run, 0, e.x, e.sw));
+    e.runs.push(run); e.run = run; e.state = "run"; if (e.kind === "rc") S.win.run = run;
+  }
+  function flip(e) {                    // Schalter antippen: starten oder mitten im Versuch umschalten
+    if (e.state === "ready" || e.state === "done") return start(e);
+    e.sw = e.sw === 1 ? 2 : 1; e.run.segs.push(mkSeg(e, e.run, e.t, e.x, e.sw)); e.state = "run";
+  }
+  function step(dt) {
+    const e = eng(); if (S.scene === "platten") return false;
+    let busy = false;
+    if (e.press > 0) { e.press -= dt; busy = true; }
+    const ds = dt * (e.kind === "rl" ? S.slow : S.speed);
+    if (e.state === "run") {
+      const t0 = e.t, x0 = e.x, end = e.kind === "tr" ? Infinity : tMax(e);
+      e.t = Math.min(end, t0 + ds); e.x = val(e.run, e.t); e.run.tEnd = e.t; busy = true;
+      if (e.kind === "rl") adv(e, 0.5 * (x0 + e.x) * (e.t - t0) / Q_DOT_L);
+      else adv(e, Cf(e.run) * (e.x - x0) / Q_DOT);
+      if (e.kind === "tr") {
+        if (e.on && e.x <= U_AUS) {
+          const s = e.run.segs[0], ta = s.tau * Math.log(U0 / U_AUS); e.on = false; e.run.aus = ta;
+          S.notes.treppe.push({ R:e.run.R, C:e.run.X, t:ta }); if (S.scene === "treppe") showNotes();
+        }
+        if (!e.on && e.t >= TMAX) e.state = "done";
+      } else if (e.t >= end) { e.state = "done"; if (e.kind === "rc") e.sw = 0; }
+      if (e.state === "done") syncButtons();
+    } else if (e.kind === "rl" && e.x > 1e-6 && e.sw === 1 && e.state !== "pause") { adv(e, e.x * ds / Q_DOT_L); busy = true; }   // konstanter Strom fließt weiter
+    return busy;
+  }
+  // Kugeln weiterschieben. Dieselbe Verschiebung überall im Kreis: Ladungserhaltung.
+  function adv(e, n) { const s = n * SP; e.ph += s; if (e.sw === 1) e.phP += s; else e.phE -= s; }
+  // ---------- Zeichenhilfen ----------
+  let c = ctx, K = 1;                  // K: Maßstab der Schaltung (px je Zeicheneinheit)
+  function rr(x, y, w, h, r) {
+    r = Math.min(r, w / 2, h / 2); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  // Text mit echten Indizes: "U_C" → U mit tiefgestelltem C
+  function text(s, x, y, size, col, align, weight) {
+    const parts = []; String(s).split(/(_[0-9A-Za-z]+)/).forEach(q => { if (q) parts.push(q[0] === "_" ? [q.slice(1), true] : [q, false]); });
+    const font = q => (weight || 400) + " " + (q[1] ? size * 0.72 : size) + "px " + FONT;
+    let w = 0; for (const q of parts) { c.font = font(q); w += c.measureText(q[0]).width; }
+    let cx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle";
+    for (const q of parts) { c.font = font(q); c.fillText(q[0], cx, q[1] ? y + size * 0.28 : y); cx += c.measureText(q[0]).width; }
+    return w;
+  }
+  function pill(s, x, y, size, col, align, weight, bg, rand) {
+    c.font = (weight || 600) + " " + size + "px " + FONT; const w = c.measureText(String(s).replace(/_/g, "")).width + size * 0.8;
+    const xx = align === "center" ? x - w / 2 : align === "right" ? x - w : x;
+    rr(xx, y - size * 0.8, w, size * 1.6, size * 0.4); c.fillStyle = bg || "rgba(255,255,255,.92)"; c.fill();
+    if (rand) { c.strokeStyle = rand; c.lineWidth = Math.max(1, size * 0.09); c.stroke(); }
+    text(s, xx + size * 0.4, y, size, col, "left", weight || 600); return w;
+  }
+  const fit = (s, size, w) => { c.font = "700 " + size + "px " + FONT; return size * Math.min(1, w / c.measureText(s).width); };
+  // Schriftgröße in der Schaltung: gewünschte Größe in px, höchstens max Zeicheneinheiten
+  const T = (px, max) => Math.min(px * S.fs / K, max || 99);
+  const line = pts => { c.beginPath(); pts.forEach((p, i) => i ? c.lineTo(p[0], p[1]) : c.moveTo(p[0], p[1])); };
+  const plen = pts => { let L = 0; for (let i = 1; i < pts.length; i++) L += Math.hypot(pts[i][0] - pts[i - 1][0], pts[i][1] - pts[i - 1][1]); return L; };
+  function pAt(pts, s) {
+    for (let i = 1; i < pts.length; i++) { const a = pts[i - 1], b = pts[i], L = Math.hypot(b[0] - a[0], b[1] - a[1]); if (s <= L || i === pts.length - 1) return [a[0] + (b[0] - a[0]) * s / L, a[1] + (b[1] - a[1]) * s / L]; s -= L; }
+  }
+  const D3 = () => S.view === "3d";
+  function cable(pts, col, colD) {
+    c.lineCap = "round"; c.lineJoin = "round";
+    if (D3()) {
+      c.save(); c.translate(2, 4); line(pts); c.strokeStyle = "rgba(0,0,0,.18)"; c.lineWidth = 11; c.stroke(); c.restore();
+      line(pts); c.strokeStyle = colD || "rgba(0,0,0,.5)"; c.lineWidth = 11; c.stroke();
+      line(pts); c.strokeStyle = col; c.lineWidth = 8.5; c.stroke();
+      c.save(); c.translate(-1.2, -1.6); line(pts); c.strokeStyle = "rgba(255,255,255,.4)"; c.lineWidth = 2; c.stroke(); c.restore();
+    } else { line(pts); c.strokeStyle = col; c.lineWidth = 5; c.stroke(); }
+  }
+  const W = (pts, v) => cable(pts, pot(v), pot(v, 22));
+  function dots(pts, ph, weg) {          // weg(x, y): hier verdeckt ein Bauteil die Kugeln
+    const L = plen(pts), r = 4.6; let s = ((ph % SP) + SP) % SP;
+    for (; s < L; s += SP) {
+      const q = pAt(pts, s); if (weg && weg(q[0], q[1])) continue;
+      if (D3()) { const g = c.createRadialGradient(q[0] - 1.5, q[1] - 1.8, 0.5, q[0], q[1], r); g.addColorStop(0, "#fff"); g.addColorStop(0.45, "#f3b3ae"); g.addColorStop(1, "#a01818"); c.fillStyle = g; }
+      else c.fillStyle = "#fff";
+      c.beginPath(); c.arc(q[0], q[1], r, 0, 7); c.fill(); c.strokeStyle = "#7a1010"; c.lineWidth = 1; c.stroke();
+      c.beginPath(); c.moveTo(q[0] - 2.4, q[1]); c.lineTo(q[0] + 2.4, q[1]); c.moveTo(q[0], q[1] - 2.4); c.lineTo(q[0], q[1] + 2.4); c.stroke();
+    }
+  }
+  function node(x, y, v) {
+    if (D3()) { const g = c.createRadialGradient(x - 3, y - 3, 1, x, y, 9); g.addColorStop(0, "#fff"); g.addColorStop(0.4, pot(v, 55)); g.addColorStop(1, pot(v, 24)); c.fillStyle = g; c.beginPath(); c.arc(x, y, 9, 0, 7); c.fill(); }
+    else { c.fillStyle = pot(v, 30); c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); }
+  }
+  function socket(x, y, col, r) {
+    r = r || 10; const g = c.createRadialGradient(x - r * .3, y - r * .3, 1, x, y, r); g.addColorStop(0, "#fff"); g.addColorStop(0.25, col); g.addColorStop(1, "#000");
+    c.fillStyle = g; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.fillStyle = "#111"; c.beginPath(); c.arc(x, y, r * .4, 0, 7); c.fill();
+  }
+  function shadowed(fn) { c.save(); c.shadowColor = "rgba(20,30,45,.38)"; c.shadowBlur = 14 * K; c.shadowOffsetX = 3 * K; c.shadowOffsetY = 6 * K; fn(); c.restore(); }
+  function vgrad(y0, y1, stops) { const g = c.createLinearGradient(0, y0, 0, y1); stops.forEach((s, i) => g.addColorStop(Array.isArray(s) ? s[0] : i / (stops.length - 1), Array.isArray(s) ? s[1] : s)); return g; }
+  function hgrad(x0, x1, stops) { const g = c.createLinearGradient(x0, 0, x1, 0); stops.forEach((s, i) => g.addColorStop(Array.isArray(s) ? s[0] : i / (stops.length - 1), Array.isArray(s) ? s[1] : s)); return g; }
+  function display(x, y, w, h, s, col, size) {
+    rr(x, y, w, h, 5); c.fillStyle = "#0b120d"; c.fill(); c.strokeStyle = "#566573"; c.lineWidth = 1.6; c.stroke();
+    text(s, x + w - 7, y + h / 2 + 1, size, col || "#6dff8b", "right", 700);
+  }
+
+  // ---------- Geräte ----------
+  function drawPSU(x, y, w, h, U, umax, name) {     // Buchsen rechts: + oben, − unten
+    const yp = y + 32, ym = y + h - 32;
+    if (D3()) {
+      shadowed(() => { rr(x + 5, y + 7, w, h, 12); c.fillStyle = "#77818e"; c.fill(); });
+      rr(x, y, w, h, 12); c.fillStyle = vgrad(y, y + h, ["#f3f5f8", "#cfd6de", "#aab3bf"]); c.fill(); c.strokeStyle = "#76818f"; c.lineWidth = 1.5; c.stroke();
+      text(name || "Netzgerät", x + 12, y + 16, T(11, 14), "#3c4754", "left", 600);
+      display(x + 11, y + 28, w - 48, 36, de(U, umax > 20 ? 0 : 1) + " V", "#6dff8b", 22);
+      const kx = x + 42, ky = y + h - 42, a = (-135 + 270 * U / umax) * Math.PI / 180;
+      for (let i = 0; i <= 6; i++) { const b = (-135 + 45 * i) * Math.PI / 180; c.strokeStyle = "#5d6875"; c.lineWidth = 1.5; line([[kx + Math.sin(b) * 28, ky - Math.cos(b) * 28], [kx + Math.sin(b) * 33, ky - Math.cos(b) * 33]]); c.stroke(); }
+      shadowed(() => { const g = c.createRadialGradient(kx - 8, ky - 9, 2, kx, ky, 25); g.addColorStop(0, "#8a8f96"); g.addColorStop(0.6, "#2d3239"); g.addColorStop(1, "#0d0f12"); c.fillStyle = g; c.beginPath(); c.arc(kx, ky, 24, 0, 7); c.fill(); });
+      c.strokeStyle = "#fff"; c.lineWidth = 3.5; c.lineCap = "round"; line([[kx + Math.sin(a) * 8, ky - Math.cos(a) * 8], [kx + Math.sin(a) * 20, ky - Math.cos(a) * 20]]); c.stroke();
+      socket(x + w, yp, "#d32f2f", 11); socket(x + w, ym, "#333", 11);
+      text("+", x + w - 21, yp + 1, 19, "#b71c1c", "center", 700); text("−", x + w - 21, ym, 20, "#222", "center", 700);
+    } else {
+      const xs = x + w, ya = (yp + ym) / 2;
+      c.lineCap = "butt"; c.strokeStyle = umax > 20 ? potP(U) : pot(U); c.lineWidth = 5; line([[xs, yp], [xs, ya - 8]]); c.stroke();
+      c.strokeStyle = pot(0); line([[xs, ym], [xs, ya + 8]]); c.stroke();
+      c.strokeStyle = INK; c.lineWidth = 3; line([[xs - 28, ya - 8], [xs + 28, ya - 8]]); c.stroke(); c.lineWidth = 8; line([[xs - 14, ya + 8], [xs + 14, ya + 8]]); c.stroke();
+      text("+", xs - 40, ya - 14, 20, "#b91c1c", "center", 700); text("−", xs - 40, ya + 14, 22, INK, "center", 700);
+      text(de(U, 0) + " V", xs - 58, ya, T(15, 26), INK, "right", 700);
+    }
+  }
+  function drawGround(x, y, v0) {
+    c.strokeStyle = pot(0, 34); c.lineWidth = 3.5; c.lineCap = "round"; line([[x, y], [x, y + 18]]); c.stroke();
+    [[15, 18], [10, 25], [5, 32]].forEach(([w, dy]) => { line([[x - w, y + dy], [x + w, y + dy]]); c.stroke(); });
+    text(K < 0.7 ? "0 V" : "0 V (Erde)", x + 22, y + 25, T(11.5, 22), pot(0, 28), "left", 600);
+  }
+  // Umschalter: Kontakt oben, Kontakt unten, gemeinsamer Anschluss rechts
+  const SWX = { a:[240, 72], b:[240, 142], m:[312, 107], off:[246, 107] };
+  function drawSwitch(sw, l1, l2, vm) {
+    const P = SWX, tip = sw === 1 ? P.a : sw === 2 ? P.b : P.off;
+    if (D3()) {
+      shadowed(() => { rr(222, 50, 108, 114, 12); c.fillStyle = vgrad(50, 164, ["#fbfcfd", "#d5dbe3"]); c.fill(); }); c.strokeStyle = "#8d98a6"; c.lineWidth = 1.5; rr(222, 50, 108, 114, 12); c.stroke();
+      socket(P.a[0], P.a[1], "#b98c4a", 9); socket(P.b[0], P.b[1], "#b98c4a", 9); socket(P.m[0], P.m[1], "#b98c4a", 10);
+      c.lineCap = "round"; c.strokeStyle = "rgba(0,0,0,.28)"; c.lineWidth = 11; line([[P.m[0] + 2, P.m[1] + 5], [tip[0] + 2, tip[1] + 5]]); c.stroke();
+      c.strokeStyle = "#5c3d10"; c.lineWidth = 11; line([P.m, tip]); c.stroke(); c.strokeStyle = pot(vm, 50); c.lineWidth = 8; line([P.m, tip]); c.stroke();
+      c.strokeStyle = "rgba(255,255,255,.5)"; c.lineWidth = 2; line([[P.m[0], P.m[1] - 2], [tip[0], tip[1] - 2]]); c.stroke();
+    } else {
+      c.lineCap = "round"; c.strokeStyle = pot(vm); c.lineWidth = 5; line([P.m, tip]); c.stroke();
+      [P.a, P.b, P.m].forEach(p => { c.fillStyle = "#fff"; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(p[0], p[1], 6, 0, 7); c.fill(); c.stroke(); });
+    }
+    const s = T(12, 16.5);
+    text(l1, 258, 62, s, sw === 1 ? INK : MUT, "left", sw === 1 ? 700 : 500); text(l2, 258, 151, s, sw === 2 ? INK : MUT, "left", sw === 2 ? 700 : 500);
+  }
+  const RING = ["#1a1a1a", "#7b4a1e", "#d0211c", "#f07b17", "#f2d21b", "#2f8f3a", "#2458c7", "#7d3fb0", "#8c8c8c", "#f5f5f5"];
+  function ringe(ohm) {                 // fünf Farbringe: drei Ziffern, Multiplikator, Toleranz 1 % (braun)
+    const e = Math.floor(Math.log10(ohm) + 1e-9) - 2, z = String(Math.round(ohm / Math.pow(10, e)));
+    return [RING[+z[0]], RING[+z[1]], RING[+z[2]], e < 0 ? "#c9a227" : RING[e], RING[1]];
+  }
+  function drawR(cx, cy, ohm, va, vb, vert, name) {        // va: linkes bzw. oberes Ende
+    c.save(); c.translate(cx, cy); if (vert) c.rotate(Math.PI / 2);
+    if (D3()) {
+      c.strokeStyle = "#c8cdd2"; c.lineWidth = 5; line([[-62, 0], [62, 0]]); c.stroke();
+      shadowed(() => {
+        c.beginPath(); c.moveTo(-44, -14); c.quadraticCurveTo(-46, -19, -38, -19); c.quadraticCurveTo(-26, -19, -22, -14); c.lineTo(22, -14); c.quadraticCurveTo(26, -19, 38, -19); c.quadraticCurveTo(46, -19, 44, -14);
+        c.lineTo(44, 14); c.quadraticCurveTo(46, 19, 38, 19); c.quadraticCurveTo(26, 19, 22, 14); c.lineTo(-22, 14); c.quadraticCurveTo(-26, 19, -38, 19); c.quadraticCurveTo(-46, 19, -44, 14); c.closePath();
+        c.fillStyle = vgrad(-19, 19, ["#cfe6f2", "#8fc3dd", "#4f86a3"]); c.fill();
+      });
+      const rg = ringe(ohm); [[-39, 18.5], [-16, 14], [-3, 14], [10, 14], [34, 18.5]].forEach(([x, h], i) => { c.fillStyle = rg[i]; c.fillRect(x, -h, 7, 2 * h); });
+      c.fillStyle = "rgba(255,255,255,.38)"; c.fillRect(-42, -11, 84, 5);
+    } else {
+      c.fillStyle = "#fff"; c.fillRect(-44, -15, 88, 30); c.strokeStyle = hgrad(-44, 44, [0, 1, 2, 3, 4, 5, 6].map(i => pot(va + (vb - va) * i / 6))); c.lineWidth = 5; c.strokeRect(-44, -15, 88, 30);
+    }
+    c.restore();
+    const s = T(13.5, vert ? 19 : 26), t = name || "R = " + (ohm >= 1000 ? de(ohm / 1000, 1) + " kΩ" : de(ohm, 0) + " Ω");
+    if (vert) { text("R", cx + 25, cy - s * 0.6, s, INK, "left", 700); text(ohm >= 1000 ? de(ohm / 1000, 1) + " kΩ" : ohm + " Ω", cx + 25, cy + s * 0.6, s, INK, "left", 600); }
+    else text(t, cx, cy - 34, s, INK, "center", 700);
+  }
+  // Elektrolytkondensator mit Fenster: gezeigt wird das Prinzip (zwei Platten), nicht der gewickelte Aufbau
+  function drawC(cx, cy, uF, u, side) {
+    const n = Math.round(uF * 1e-6 * u / Q_DOT), k = { 1000:0, 2200:1, 3300:2, 4700:3 }[uF], w = 86 + 12 * k, y0 = cy - 65, h = 130;
+    const signs = (yy, plus) => {
+      const per = Math.max(1, Math.floor((w - 20) / 7.4)), col = plus ? "#a01818" : "#17478f"; c.strokeStyle = col; c.lineWidth = 1.7; c.lineCap = "round";
+      for (let i = 0; i < n; i++) {
+        const row = Math.floor(i / per), inRow = Math.min(per, n - row * per), x = cx + (i % per - (inRow - 1) / 2) * 7.4, y = yy + (plus ? 1 : -1) * (6 + row * 8);
+        c.beginPath(); c.moveTo(x - 2.6, y); c.lineTo(x + 2.6, y); if (plus) { c.moveTo(x, y - 2.6); c.lineTo(x, y + 2.6); } c.stroke();
+      }
+    };
+    if (D3()) {
+      c.strokeStyle = "#c8cdd2"; c.lineWidth = 5; line([[cx, y0 - 14], [cx, y0 + 4]]); c.stroke(); line([[cx, y0 + h - 4], [cx, y0 + h + 14]]); c.stroke();
+      shadowed(() => { rr(cx - w / 2, y0, w, h, 12); c.fillStyle = hgrad(cx - w / 2, cx + w / 2, ["#12264a", [0.22, "#4d74b8"], [0.45, "#24447f"], "#0c1a35"]); c.fill(); });
+      rr(cx - w / 2, y0, w, 11, 6); c.fillStyle = hgrad(cx - w / 2, cx + w / 2, ["#8b929b", "#f2f4f6", "#7b828b"]); c.fill();
+      text(uF + " µF", cx, y0 + h - 13, T(12, 17), "#fff", "center", 700);
+      rr(cx - w / 2 + 6, y0 + 16, w - 12, 86, 6); c.fillStyle = "#f5f7fa"; c.fill(); c.strokeStyle = "rgba(0,0,0,.45)"; c.lineWidth = 1.5; c.stroke();
+      const yt = y0 + 24, yb = y0 + 94;
+      [[yt, u], [yb, 0]].forEach(([y, v]) => { c.fillStyle = pot(v, 24); c.fillRect(cx - w / 2 + 10, y - 4, w - 20, 8); c.fillStyle = pot(v, 48); c.fillRect(cx - w / 2 + 10, y - 4, w - 20, 5); });
+      c.save(); c.translate(0, 0); signs(yt + 5, true); signs(yb - 5, false); c.restore();
+    } else {
+      const yt = cy - 30, yb = cy + 30; c.lineCap = "butt";
+      c.strokeStyle = pot(u); c.lineWidth = 5; line([[cx, y0 - 14], [cx, yt]]); c.stroke(); c.lineWidth = 8; line([[cx - w / 2, yt], [cx + w / 2, yt]]); c.stroke();
+      c.strokeStyle = pot(0); c.lineWidth = 5; line([[cx, yb], [cx, y0 + h + 14]]); c.stroke(); c.lineWidth = 8; line([[cx - w / 2, yb], [cx + w / 2, yb]]); c.stroke();
+      signs(yt + 5, true); signs(yb - 5, false);
+      const s = T(13.5, 24); if (side !== "aus") text("C = " + uF + " µF", side === "r" ? cx + 12 : cx - 12, y0 + h + 4, s, INK, side === "r" ? "left" : "right", 700);
+    }
+  }
+  function drawCoil(cx, cy, L, i) {
+    const y0 = cy - 65, h = 130, f = Math.min(1, i / 0.6);
+    if (D3()) {
+      c.strokeStyle = "rgba(60,90,190," + (0.15 + 0.7 * f) + ")"; c.lineWidth = 1 + 2 * f;       // Magnetfeld nur angedeutet, Stärke ∝ I
+      if (f > 0.01) [1, 1.45].forEach(q => [-1, 1].forEach(sg => { c.beginPath(); c.ellipse(cx + sg * 38 * q, cy, 22 * q, 62 * q * 0.85, 0, 0, 7); c.stroke(); }));
+      shadowed(() => { rr(cx - 13, y0 - 6, 26, h + 12, 4); c.fillStyle = hgrad(cx - 13, cx + 13, ["#4b525b", "#aab3bd", "#3a4048"]); c.fill(); });
+      [y0 + 6, y0 + h - 14].forEach(y => { rr(cx - 34, y, 68, 8, 3); c.fillStyle = "#2b2f36"; c.fill(); });
+      const n = 12; for (let k = 0; k < n; k++) { const y = y0 + 15 + k * (h - 38) / n; rr(cx - 28, y, 56, (h - 38) / n + 0.6, 4); c.fillStyle = hgrad(cx - 28, cx + 28, ["#6e2f0b", [0.3, "#f0a566"], [0.6, "#c56a28"], "#5a2407"]); c.fill(); }
+    } else {
+      c.fillStyle = "#fff"; c.fillRect(cx - 15, cy - 44, 30, 88); c.fillStyle = INK; c.fillRect(cx - 15, cy - 44, 30, 88);
+      c.strokeStyle = INK; c.lineWidth = 4; c.lineCap = "butt"; line([[cx, y0 - 14], [cx, cy - 44]]); c.stroke(); line([[cx, cy + 44], [cx, y0 + h + 14]]); c.stroke();
+    }
+    text("L = " + de(L, 1) + " H", cx - 48, cy + 74, T(13.5, 24), INK, "right", 700);
+  }
+  function drawMeter(cx, cy, kind, s) {
+    if (D3()) {
+      const w = 104, h = 128, x = cx - w / 2, y = cy - h / 2;
+      shadowed(() => { rr(x, y, w, h, 14); c.fillStyle = hgrad(x, x + w, ["#f7d867", "#f2c230", "#c99a14"]); c.fill(); });
+      rr(x + 7, y + 7, w - 14, h - 14, 9); c.fillStyle = "#353b44"; c.fill();
+      rr(x + 13, y + 14, w - 26, 36, 4); c.fillStyle = vgrad(y + 14, y + 50, ["#d9e5c4", "#b1be98"]); c.fill();
+      text(s, x + w - 18, y + 33, fit(s, Math.min(T(15, 22), 22), w - 34), "#1b2412", "right", 700);
+      const ky = y + 91, a = kind === "A" ? 0.7 : -0.7, g = c.createRadialGradient(cx - 5, ky - 6, 2, cx, ky, 20); g.addColorStop(0, "#9aa3ad"); g.addColorStop(1, "#4a525c");
+      c.fillStyle = g; c.beginPath(); c.arc(cx, ky, 19, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 3; line([[cx, ky], [cx + Math.sin(a) * 15, ky - Math.cos(a) * 15]]); c.stroke();
+      text(kind, cx + Math.sin(a) * 30, ky - Math.cos(a) * 25, 14, "#ffe082", "center", 700);
+    } else {
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(cx, cy, 26, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; c.stroke(); text(kind, cx, cy + 1, 24, INK, "center", 700);
+      if (kind === "V") pill(s, cx, cy - 46, T(14, 24), INK, "center", 700, "#fff"); else text(s, cx, cy - 42, T(14, 24), INK, "center", 700);
+    }
+  }
+  function drawAmp(cx, cy, s) {         // schmales Amperemeter in der Rückleitung (beide Seiten 0 V)
+    if (!D3()) return drawMeter(cx, cy, "A", "I = " + s);
+    const w = 108, h = 58, x = cx - w / 2, y = cy - h / 2;
+    shadowed(() => { rr(x, y, w, h, 12); c.fillStyle = vgrad(y, y + h, ["#f7d867", "#f2c230", "#c99a14"]); c.fill(); });
+    rr(x + 6, y + 6, w - 12, h - 12, 8); c.fillStyle = "#353b44"; c.fill(); rr(x + 11, y + 10, w - 34, h - 20, 4); c.fillStyle = "#c4d1ae"; c.fill();
+    text(s, x + w - 28, cy + 1, fit(s, 17, w - 44), "#1b2412", "right", 700); text("A", x + w - 15, cy + 1, 16, "#ffe082", "center", 700);
+  }
+  function potLegend(x, y, w, neg) {
+    const s = T(10.5, 17), lo = neg ? -U0 : 0; for (let i = 0; i < w; i++) { c.fillStyle = pot(lo + (U0 - lo) * i / w); c.fillRect(x + i, y, 1.6, 11); }
+    c.strokeStyle = "rgba(0,0,0,.35)"; c.lineWidth = 1; c.strokeRect(x, y, w, 11);
+    text(neg ? "−12 V" : "0 V", x, y + 13 + s * 0.6, s, INK, "left", 600); if (neg) text("0 V", x + w / 2, y + 13 + s * 0.6, s, INK, "center", 600);
+    text("12 V", x + w, y + 13 + s * 0.6, s, INK, "right", 600); if (!neg && w > 8.6 * s) text("Potenzial", x + w / 2, y + 13 + s * 0.6, s, MUT, "center", 500);
+  }
+
+  // ---------- Schaltungen ----------
+  function board(r) {                   // Hintergrund der Schaltung
+    if (D3()) { c.fillStyle = vgrad(r.y, r.y + r.h, ["#eef2f6", "#d8dfe8"]); c.fillRect(r.x, r.y, r.w, r.h); c.fillStyle = "rgba(90,110,135,.16)"; for (let y = r.y + 12; y < r.y + r.h; y += 24) for (let x = r.x + 12; x < r.x + r.w; x += 24) { c.beginPath(); c.arc(x, y, 1.4, 0, 7); c.fill(); } }
+    else { c.fillStyle = "#fbfcfd"; c.fillRect(r.x, r.y, r.w, r.h); }
+  }
+  function scaled(r, w, h, fn) {
+    const k = Math.min(r.w / w, r.h / h), ox = r.x + (r.w - w * k) / 2, oy = r.y + (r.h - h * k) / 2;
+    c.save(); c.translate(ox, oy); c.scale(k, k); K = k; fn({ hit:(x, y, ww, hh, f) => HIT.push({ x:ox + x * k, y:oy + y * k, w:ww * k, h:hh * k, f }) }); c.restore(); K = 1;
+  }
+  function circuitMain(r) {             // Netzgerät, Umschalter, R und C (oder Spule)
+    const e = eng(), rl = e.kind === "rl", p = e.run && e.state !== "ready" ? e.run : params(e), klein = S.scene === "energie";
+    const src = e.sw === 1 ? U0 : e.sw === 2 ? 0 : null;
+    const x = e.x, u = rl ? (src === null ? 0 : src - p.R * x) : x, vm = src === null ? u : src;
+    const i = rl ? x : src === null ? 0 : (src - x) / (p.R * 1000);
+    scaled(r, 750, 410, q => {
+      const wP = [[165, 152], [196, 152], [196, 72], SWX.a], wM = [SWX.m, [470, 107], [560, 107], [560, 150]], wV = [[560, 107], [684, 107], [684, 188]];
+      const wB = [[560, 280], [560, 350], [240, 350]], wQ = [[240, 350], [196, 350], [196, 258], [165, 258]], wE = [SWX.b, [240, 350]];
+      W([[560, 350], [684, 350], [684, 242]], 0); W(wQ, 0); W(wE, 0); W(wB, 0); W(wP, U0);
+      W([SWX.m, [362, 107]], vm); W([[488, 107], [560, 107], [560, 150]], u); W(wV, u);
+      drawGround(300, 350);
+      drawPSU(28, 120, 137, 170, U0, U0);
+      drawSwitch(e.sw, rl ? "Ein" : "Laden", rl ? "Aus" : "Entladen", vm);
+      drawR(425, 107, rl ? p.R : p.R * 1000, vm, u);
+      const fw = [SWX.a].concat(wM), fe = [SWX.b].concat(wM), A = e.sw === 1 ? fw : e.sw === 2 ? fe : wM;
+      dots(A, e.ph, D3() ? (x, y) => y === 107 && x > 374 && x < 476 : null); dots(wP, e.phP);
+      dots(wB, e.ph); dots(wQ, e.phP); dots(wE, e.phE);
+      node(560, 107, u); node(560, 350, 0); node(240, 350, 0);
+      if (rl) drawCoil(560, 215, p.X, x); else drawC(560, 215, p.X, u, "l");
+      drawMeter(684, 215, "V", de(u, 2) + " V");
+      if (S.teach) drawAmp(468, 350, fI(i));
+      if (!klein) potLegend(28, 366, 140, rl);
+      q.hit(205, 40, 140, 135, () => { flip(e); changed(); });
+      if (e.state === "ready" && !klein) text(isPhone() ? "Schalter antippen" : "Schalter antippen zum Starten", 276, 184, T(11, 18), MUT, "center", 500);
+    });
+  }
+  function circuitTreppe(r) {
+    const e = ENG.tr, p = e.run && e.state !== "ready" ? e.run : params(e), u = e.x, licht = e.on;
+    scaled(r, 880, 410, q => {
+      // Treppenhaus
+      c.save(); c.translate(32, 0);
+      rr(655, 40, 180, 312, 10); c.save(); c.clip();
+      c.fillStyle = licht ? vgrad(40, 352, ["#fff6d2", "#f1dfae"]) : vgrad(40, 352, ["#3b4252", "#2a3040"]); c.fillRect(655, 40, 180, 312);
+      for (let k = 0; k < 6; k++) { const x = 835 - 30 * (k + 1), y = 352 - 36 * (6 - k) + 26; c.fillStyle = licht ? (k % 2 ? "#c9a878" : "#bd9a68") : (k % 2 ? "#4c4a4e" : "#434147"); c.fillRect(x, y, 200, 330); c.fillStyle = licht ? "#e4c99a" : "#5b585d"; c.fillRect(x, y, 30, 5); }
+      if (licht) { const g = c.createRadialGradient(715, 84, 6, 715, 84, 190); g.addColorStop(0, "rgba(255,246,190,.95)"); g.addColorStop(1, "rgba(255,240,170,0)"); c.fillStyle = g; c.fillRect(655, 40, 180, 312); }
+      c.restore(); c.strokeStyle = "#7d8794"; c.lineWidth = 2; rr(655, 40, 180, 312, 10); c.stroke();
+      c.strokeStyle = "#555"; c.lineWidth = 3; line([[715, 40], [715, 66]]); c.stroke();
+      if (D3()) { const g = c.createRadialGradient(710, 78, 2, 715, 84, 19); if (licht) { g.addColorStop(0, "#fff"); g.addColorStop(1, "#ffd84a"); } else { g.addColorStop(0, "#c9ced6"); g.addColorStop(1, "#6d7480"); } c.fillStyle = g; c.beginPath(); c.arc(715, 84, 18, 0, 7); c.fill(); }
+      else { c.fillStyle = licht ? "#ffe680" : "#fff"; c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(715, 84, 17, 0, 7); c.fill(); c.stroke(); line([[703, 72], [727, 96]]); c.stroke(); line([[727, 72], [703, 96]]); c.stroke(); }
+      text(licht ? "Licht an" : "Licht aus", 667, 334, T(13, 22), licht ? "#6b4a00" : "#dfe4ec", "left", 700);
+      c.restore();
+      // Kabel
+      const zu = e.press > 0;
+      const wP = [[165, 152], [196, 152], [196, 107], [228, 107]], wT = [[302, 107], [376, 107], [376, 150]], wR1 = [[376, 107], [480, 107], [480, 160]], wR2 = [[480, 290], [480, 350], [376, 350], [376, 280]];
+      W([[630, 270], [630, 350], [480, 350]], 0); W([[376, 350], [196, 350], [196, 258], [165, 258]], 0); W(wR2, 0); W(wP, U0);
+      W([[480, 107], [630, 107], [630, 160]], u); W(wT, u); W(wR1, u);
+      c.setLineDash([7, 6]); c.strokeStyle = "#6b7683"; c.lineWidth = 3; line([[674, 215], [700, 215], [700, 56], [747, 56]]); c.stroke(); c.setLineDash([]);
+      drawGround(270, 350); drawPSU(28, 120, 137, 170, U0, U0);
+      // Taster
+      if (D3()) {
+        shadowed(() => { rr(228, 72, 74, 74, 12); c.fillStyle = vgrad(72, 146, ["#fbfcfd", "#d5dbe3"]); c.fill(); }); c.strokeStyle = "#8d98a6"; c.lineWidth = 1.5; rr(228, 72, 74, 74, 12); c.stroke();
+        const g = c.createRadialGradient(259, 101, 2, 265, 108, 25); g.addColorStop(0, zu ? "#ffe9a8" : "#ffffff"); g.addColorStop(1, zu ? "#d99a12" : "#aab4c0"); c.save(); if (!zu) { c.shadowColor = "rgba(0,0,0,.4)"; c.shadowBlur = 8 * K; c.shadowOffsetY = 4 * K; } c.fillStyle = g; c.beginPath(); c.arc(265, 109, zu ? 21 : 23, 0, 7); c.fill(); c.restore();
+      } else {
+        c.fillStyle = "#fff"; [[234, 107], [296, 107]].forEach(([x, y]) => { c.strokeStyle = INK; c.lineWidth = 2.5; c.beginPath(); c.arc(x, y, 6, 0, 7); c.fill(); c.stroke(); });
+        c.lineCap = "round"; line(zu ? [[230, 99], [300, 99]] : [[230, 86], [300, 86]]); c.stroke(); line(zu ? [[265, 99], [265, 78]] : [[265, 86], [265, 66]]); c.stroke();
+      }
+      text("Taster", 265, 164, T(12, 20), INK, "center", 600);
+      if (e.x > 0) dots([[376, 150], [376, 107], [480, 107], [480, 350], [376, 350], [376, 280]], -e.ph, D3() ? (x, y) => x === 480 && y > 174 && y < 276 : null);
+      drawR(480, 225, p.R * 1000, u, 0, true);
+      node(376, 107, u); node(480, 107, u); node(376, 350, 0); node(480, 350, 0);
+      drawC(376, 215, p.X, u, "l");
+      // Schaltbaustein: misst die Spannung, nimmt dem Kondensator keine Ladung ab
+      if (D3()) { shadowed(() => { rr(586, 150, 88, 130, 10); c.fillStyle = vgrad(150, 280, ["#3c8a5a", "#1f5a38"]); c.fill(); }); c.strokeStyle = "#143d26"; c.lineWidth = 1.5; rr(586, 150, 88, 130, 10); c.stroke(); display(592, 176, 76, 34, de(u, 1) + " V", "#ffd84a", 20); }
+      else { c.fillStyle = "#fff"; c.strokeStyle = INK; c.lineWidth = 2.5; c.fillRect(586, 150, 88, 130); c.strokeRect(586, 150, 88, 130); text(de(u, 1) + " V", 630, 193, 22, INK, "center", 700); }
+      const cc = D3() ? "#fff" : INK; text("Schalt-", 630, 226, T(10.5, 16), cc, "center", 600); text("baustein", 630, 242, T(10.5, 16), cc, "center", 600); text("aus: < 4 V", 630, 264, T(10.5, 15), D3() ? "#ffe9a8" : INK, "center", 700);
+      potLegend(28, 366, 140);
+      q.hit(205, 50, 120, 130, () => { start(e); changed(); });
+    });
+  }
+
+  // ---------- Diagramme ----------
+  const F = px => px * S.fs * (isPhone() ? 0.92 : 1);
+  function card(r, title) {
+    c.save(); if (D3()) { c.shadowColor = "rgba(20,30,45,.18)"; c.shadowBlur = 6; c.shadowOffsetY = 2; } rr(r.x, r.y, r.w, r.h, 8); c.fillStyle = "#fff"; c.fill(); c.restore();
+    c.strokeStyle = "#d5dbe3"; c.lineWidth = 1; rr(r.x, r.y, r.w, r.h, 8); c.stroke();
+    if (title) text(title, r.x + 10, r.y + F(12), F(12.5), "#1F4E79", "left", 700);
+  }
+  // Achsen mit festem Maßstab. o: { xm, xs, y0, y1, ys, xl, yl, title, xf }
+  function plot(r, o) {
+    card(r, o.title); const f = F(11.5), L = F(o.lw || 30), x = r.x + L + 6, y = r.y + F(o.title ? 44 : 28), w = r.x + r.w - 14 - x, h = r.y + r.h - F(20) - 6 - y;
+    const X = t => x + t / o.xm * w, Y = v => y + h - (v - o.y0) / (o.y1 - o.y0) * h, yN = Y(Math.max(0, o.y0));
+    c.lineWidth = 1; c.lineCap = "butt"; const yst = h < 130 * S.fs && o.ys2 ? o.ys2 : o.ys;
+    for (let t = 0; t <= o.xm * 1.0001; t += o.xs) { c.strokeStyle = "#e6eaf0"; line([[X(t), y], [X(t), y + h]]); c.stroke(); if (t + o.xs <= o.xm * 1.0001) text((o.xf || (q => de(q, 0)))(t), X(t), y + h + f * 0.95, f, MUT, "center"); }
+    for (let v = o.y0; v <= o.y1 * 1.0001 + 1e-12; v += yst) { c.strokeStyle = "#e6eaf0"; line([[x, Y(v)], [x + w, Y(v)]]); c.stroke(); text((o.yf || (q => de(q, 0)))(v), x - 6, Y(v), f, MUT, "right"); }
+    c.strokeStyle = "#4a5563"; c.lineWidth = 1.6; line([[x, y], [x, y + h]]); c.stroke(); line([[x, yN], [x + w, yN]]); c.stroke();
+    text(o.yl, x - L + 2, y - F(15), f, INK, "left", 600); text(o.xl, x + w + 4, y + h + f * 0.95, f, INK, "right", 600);
+    return { x, y, w, h, X, Y, o };
+  }
+  function clipPlot(p, fn) { c.save(); c.beginPath(); c.rect(p.x - 1, p.y - 6, p.w + 2, p.h + 12); c.clip(); fn(); c.restore(); }
+  function kurve(p, fn, t1, st, w) {
+    if (t1 <= 0) return; t1 = Math.min(t1, p.o.xm); c.strokeStyle = st.c; c.lineWidth = w || 2.5; c.lineCap = "round"; c.lineJoin = "round"; c.setLineDash(st.d);
+    c.beginPath(); const n = Math.max(2, Math.ceil(p.w * t1 / p.o.xm / 1.5)); for (let i = 0; i <= n; i++) { const t = t1 * i / n; i ? c.lineTo(p.X(t), p.Y(fn(t))) : c.moveTo(p.X(t), p.Y(fn(t))); } c.stroke(); c.setLineDash([]);
+  }
+  function punkt(x, y, col) { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 6.5, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, 4.6, 0, 7); c.fill(); }
+  const rName = r => S.scene === "spule" ? r.R + " Ω, " + de(r.X, 1) + " H" : de(r.R, 1) + " kΩ, " + r.X + " µF";
+  // Legende als Liste, oben rechts oder unten rechts (dort, wo die Kurven nicht verlaufen); Antippen wählt die Kurve
+  function legende(p, runs, unten, sel, pick) {
+    if (!runs.length) return; const f = F(11.5), lh = f * 1.75; c.font = "600 " + f + "px " + FONT;
+    const w = Math.max(...runs.map(r => c.measureText(rName(r)).width)) + 46, h = lh * runs.length + 6, x = p.x + p.w - w - 4, y = unten ? p.y + p.h - h - 6 : p.y + 4;
+    c.fillStyle = "rgba(255,255,255,.9)"; rr(x, y, w, h, 6); c.fill();
+    runs.forEach((r, i) => {
+      const yy = y + 3 + lh * (i + 0.5), st = KURVE[r.slot]; if (r === sel) { c.fillStyle = "#e4ecf6"; rr(x + 2, yy - lh / 2, w - 4, lh, 5); c.fill(); }
+      c.strokeStyle = st.c; c.lineWidth = 3; c.setLineDash(st.d); c.lineCap = "round"; line([[x + 8, yy], [x + 34, yy]]); c.stroke(); c.setLineDash([]);
+      text(rName(r), x + 40, yy, f, INK, "left", r === sel ? 700 : 500);
+      if (pick) HIT.push({ x, y:yy - lh / 2, w, h:lh, f:() => { pick(r); changed(); } });
+    });
+    return { x, y, w, h };
+  }
+  const hinweis = (p, s) => text(s, p.x + p.w / 2, p.y + p.h / 2, F(13), MUT, "center", 500);
+
+  // Zeitfenster: vergleicht Anfangs- und Endwert in einer verschiebbaren Zeitspanne
+  function winRun() { const rs = ENG.rc.runs.filter(r => r.mode === S.mode); return rs.includes(S.win.run) ? S.win.run : rs[rs.length - 1] || null; }
+  function winCalc() {
+    const r = winRun(), w = S.win; if (!w.on || !r || r.tEnd < 2) return null;
+    const dt = Math.min(w.dt, r.tEnd), t1 = Math.max(0, Math.min(w.t1, r.tEnd - dt)), z = S.mode === "lad" ? U0 : 0;
+    const a = val(r, t1), b = val(r, t1 + dt); return { r, t1, dt, a, b, va:Math.abs(z - a), vb:Math.abs(z - b), z };
+  }
+  function drawWin(p) {
+    const q = winCalc(); if (!q) return; const x1 = p.X(q.t1), x2 = p.X(q.t1 + q.dt), yz = p.Y(q.z), col = KURVE[q.r.slot].c, f = F(12);
+    c.fillStyle = "rgba(255,190,40,.16)"; c.fillRect(x1, p.y, x2 - x1, p.h);
+    c.strokeStyle = "#c58a00"; c.lineWidth = 1.5; [x1, x2].forEach(x => { line([[x, p.y], [x, p.y + p.h]]); c.stroke(); });
+    c.lineCap = "butt"; c.strokeStyle = col; c.lineWidth = 7; c.globalAlpha = 0.55; line([[x1, yz], [x1, p.Y(q.a)]]); c.stroke(); line([[x2, yz], [x2, p.Y(q.b)]]); c.stroke(); c.globalAlpha = 1;
+    punkt(x1, p.Y(q.a), col); punkt(x2, p.Y(q.b), col);
+    c.fillStyle = "#fff"; c.strokeStyle = "#c58a00"; c.lineWidth = 2; const ym = p.y + p.h / 2; rr(x2 - 9, ym - 17, 18, 34, 6); c.fill(); c.stroke(); line([[x2 - 3, ym - 7], [x2 - 3, ym + 7]]); c.stroke(); line([[x2 + 3, ym - 7], [x2 + 3, ym + 7]]); c.stroke();
+    const up = S.mode === "lad", s1 = de(q.a, 2) + " V", s2 = de(q.b, 2) + " V", dy = up ? f * 1.5 : -f * 1.5;
+    const nah = x2 - x1 < f * 5.5; pill(s1, x1 - (nah ? 6 : -4), p.Y(q.a) + (nah ? 0 : dy), f, INK, nah && x1 - p.x > f * 5 ? "right" : "left"); pill(s2, x2 + 12, p.Y(q.b) + dy, f, INK, x2 + f * 5 > p.x + p.w ? "right" : "left");
+    const s = "in " + de(q.dt, 1) + " s bleiben " + (q.va > 0.005 ? Math.round(q.vb / q.va * 100) + " %" : "–"); c.font = "700 " + f + "px " + FONT; const hw = c.measureText(s).width / 2 + 8;
+    const xm = Math.max(p.x + hw + F(14), Math.min(p.x + p.w - hw, (x1 + x2) / 2)); pill(s, xm, p.y - f * 1.05, f, "#6b4a00", "center", 700, "#fff3d6", "#e0b64e");
+  }
+  function drawPred(p) {
+    const a = S.pred[S.mode]; if (!a) return; c.strokeStyle = "#5b6675"; c.lineWidth = 3; c.setLineDash([2, 6]); c.lineCap = "round"; c.beginPath(); let on = false, last = null;
+    a.forEach((v, i) => { if (v == null) { on = false; return; } const x = p.X(i * 0.5), y = p.Y(v); on ? c.lineTo(x, y) : c.moveTo(x, y); on = true; last = [x, y]; }); c.stroke(); c.setLineDash([]);
+    if (last) { const q = a.findIndex(v => v != null), m = a.reduce((k, v, i) => v != null ? i : k, 0), i = Math.round((q + m) / 2); let j = i; while (a[j] == null && j < m) j++; pill("Vermutung", p.X(j * 0.5), p.Y(a[j]) + F(16), F(11), MUT, "center", 600); }
+  }
+  function diaErf(r) {
+    const e = ENG.rc, runs = e.runs.filter(q => q.mode === S.mode), sel = winRun();
+    const p = plot(r, { xm:TMAX, xs:10, y0:0, y1:12, ys:2, ys2:4, xl:"t in s", yl:"U in V", title:S.mode === "ent" ? "Spannung am Kondensator beim Entladen" : "Spannung am Kondensator beim Laden" }); PL = p; PL.art = "erf";
+    clipPlot(p, () => { drawPred(p); runs.forEach(q => kurve(p, t => val(q, t), q.tEnd, KURVE[q.slot], q === sel ? 3.2 : 2.2)); });
+    if (e.run && e.state !== "ready" && e.state !== "done") punkt(p.X(e.t), p.Y(e.x), KURVE[e.run.slot].c);
+    legende(p, runs, S.mode === "lad", S.win.on ? sel : null, q => { S.win.run = q; }); if (S.win.on) drawWin(p);
+    if (S.malen) pill("Mit dem Finger zeichnen", p.x + p.w / 2, p.y + p.h - F(14), F(12.5), "#fff", "center", 700, "#1F4E79");
+    else if (!runs.length && !S.pred[S.mode]) hinweis(p, "Vermutung zeichnen oder „Start“ drücken");
+  }
+  function diaTreppe(r) {
+    const e = ENG.tr, p = plot(r, { xm:TMAX, xs:10, y0:0, y1:12, ys:2, ys2:4, xl:"t in s", yl:"U in V", title:"Spannung am Kondensator nach dem Tastendruck" }); PL = p; PL.art = "treppe";
+    const f = F(11.5), run = e.run && e.state !== "ready" ? e.run : null, xa = run ? Math.min(TMAX, run.aus || e.t) : 0;
+    c.fillStyle = "rgba(255,200,60,.28)"; if (run) c.fillRect(p.x, p.y, p.X(xa) - p.x, p.h);
+    c.strokeStyle = "#2E7D32"; c.lineWidth = 2; c.setLineDash([7, 5]); line([[p.X(T_ZIEL), p.y], [p.X(T_ZIEL), p.y + p.h]]); c.stroke();
+    c.strokeStyle = "#7a4a00"; line([[p.x, p.Y(U_AUS)], [p.x + p.w, p.Y(U_AUS)]]); c.stroke(); c.setLineDash([]);
+    clipPlot(p, () => e.runs.forEach(q => kurve(p, t => val(q, t), q.tEnd, KURVE[q.slot], q === e.run ? 3.2 : 2)));
+    if (run && e.state !== "done" && e.t <= TMAX) punkt(p.X(e.t), p.Y(e.x), KURVE[run.slot].c);
+    pill("Ziel: 30 s", p.X(T_ZIEL) + 5, p.y + p.h - f * 1.2, f, "#1f5c23", "left", 700); pill(isPhone() ? "Schwelle: 4 V" : "Schwelle: 4 V, darunter geht das Licht aus", p.x + p.w - 4, p.Y(U_AUS) - f * 1.1, f, "#6b4a00", "right", 600);
+    if (run && !run.aus) pill("Licht an seit " + de(e.t, 1) + " s", p.x + 6, p.y + f * 0.6, f, "#6b4a00", "left", 700, "#fff3d6");
+    else if (run) pill("Licht brannte " + de(run.aus, 1) + " s", p.x + 6, p.y + f * 0.6, f, "#6b4a00", "left", 700, "#fff3d6");
+    legende(p, e.runs, false, null); if (!e.runs.length) hinweis(p, "Taster antippen");
+  }
+  // --- Lehreransicht: Ladung und Energie ---
+  function diaI(r) {
+    const e = ENG.rc, run = e.run && e.state !== "ready" ? e.run : null, p = plot(r, { xm:TMAX, xs:r.w < 420 ? 20 : 10, y0:-2.5, y1:2.5, ys:0.5, ys2:1.25, yf:q => de(q, r.h < 200 * S.fs ? 2 : 1), xl:"t in s", yl:"I in mA", title:"Fläche unter I(t) = Ladung", lw:36 });
+    if (!run) return hinweis(p, "Start drücken");
+    const st = KURVE[run.slot];
+    clipPlot(p, () => {
+      run.segs.forEach((s, i) => {          // jeder Abschnitt getrennt: beim Umschalten springt die Stromstärke
+        const te = Math.min(run.tEnd, i + 1 < run.segs.length ? run.segs[i + 1].t0 : run.tEnd), g = t => (s.xi - segVal(s, t)) / run.R; if (te <= s.t0) return;
+        c.fillStyle = s.sw === 1 ? "rgba(42,120,214,.25)" : "rgba(217,85,159,.25)"; c.beginPath(); c.moveTo(p.X(s.t0), p.Y(0)); for (let k = 0; k <= 120; k++) { const t = s.t0 + (te - s.t0) * k / 120; c.lineTo(p.X(t), p.Y(g(t))); } c.lineTo(p.X(te), p.Y(0)); c.closePath(); c.fill();
+        c.strokeStyle = st.c; c.lineWidth = 2.6; c.beginPath(); for (let k = 0; k <= 120; k++) { const t = s.t0 + (te - s.t0) * k / 120; k ? c.lineTo(p.X(t), p.Y(g(t))) : c.moveTo(p.X(t), p.Y(g(t))); } c.stroke();
+      });
+    });
+    const dq = Cf(run) * (e.x - run.x0) * 1000; pill((run.segs.length > 1 ? "Summe der Flächen: " : "Fläche: ") + (dq > 0 ? "+" : "") + de(dq, 1) + " mC", p.x + p.w - 4, S.mode === "ent" && run.segs.length === 1 ? p.Y(1.25) : p.Y(-1.25), F(12), INK, "right", 700, "#eef4fc");
+  }
+  function diaUQ(r) {
+    const e = ENG.rc, C = S.val.C * 1e-6, Q = C * e.x * 1000, p = plot(r, { xm:60, xs:r.w < 420 ? 20 : 10, y0:0, y1:12, ys:2, ys2:4, xl:"Q in mC", yl:"U in V", title:"Fläche unter U(Q) = Energie" });
+    c.strokeStyle = "#9aa5b3"; c.lineWidth = 1.6; c.setLineDash([5, 5]); line([[p.X(0), p.Y(0)], [p.X(C * U0 * 1000), p.Y(U0)]]); c.stroke(); c.setLineDash([]);
+    c.fillStyle = "rgba(46,125,50,.28)"; c.beginPath(); c.moveTo(p.X(0), p.Y(0)); c.lineTo(p.X(Q), p.Y(e.x)); c.lineTo(p.X(Q), p.Y(0)); c.closePath(); c.fill();
+    c.strokeStyle = "#2E7D32"; c.lineWidth = 2.6; line([[p.X(0), p.Y(0)], [p.X(Q), p.Y(e.x)]]); c.stroke(); punkt(p.X(Q), p.Y(e.x), "#2E7D32");
+    pill("E_C = " + fmJ(0.5 * C * e.x * e.x), p.x + p.w - 4, p.y + p.h - F(16), F(12), INK, "right", 700, "#eaf5ea");
+  }
+  function energieKonto(r) {
+    const e = ENG.rc, run = e.run && e.state !== "ready" ? e.run : null, C = S.val.C * 1e-6, q = run ? energien(run, e.t) : { src:0, EC:0.5 * C * e.x * e.x, E0:0.5 * C * e.x * e.x, ER:0 };
+    card(r, "Energiekonto"); const f = F(12), x = r.x + 12, w = r.w - 24, X = E => E / 0.7 * w, rows = [["am Anfang im Kondensator", q.E0, "#7a8899"], ["vom Netzgerät geliefert", q.src, "#2a78d6"], ["jetzt im Kondensator", q.EC, "#2E7D32"], ["im Widerstand mit Entropie abgegeben", q.ER, "#b4531a"]];
+    const y0 = r.y + F(30), h = (r.y + r.h - y0 - F(26)) / 4, bh = Math.min(20, h * 0.38);
+    [0, 0.2, 0.4, 0.6].forEach(E => { c.strokeStyle = "#e6eaf0"; c.lineWidth = 1; line([[x + X(E), y0], [x + X(E), y0 + 4 * h]]); c.stroke(); text(de(E * 1000, 0) + (E === 0.6 ? " mJ" : ""), x + X(E), y0 + 4 * h + F(10), F(11), MUT, E ? "center" : "left"); });
+    rows.forEach(([n, E, col], i) => { const y = y0 + i * h; text(n, x, y + f * 0.7, f, INK, "left", 500); text(fmJ(E), x + w, y + f * 0.7, f, INK, "right", 700); c.fillStyle = col; if (E > 1e-6) { rr(x, y + f * 1.55, Math.max(2, X(E)), bh, 3); c.fill(); } });
+  }
+  // Energiefluss nach KPK: Energie grün, Träger gelb, Energieumlader rot. Pfeilbreite ∝ Energiestromstärke (fester Maßstab)
+  function energieFluss(r) {
+    const e = ENG.rc, lauf = e.state !== "ready" && e.state !== "done" && e.run, i = lauf ? iRC(e.run, e.t) : 0, u = e.x, C = S.val.C * 1e-6;
+    const PS = e.sw === 1 ? U0 * i : 0, PC = Math.abs(u * i), PR = i * i * S.val.R * 1000, lad = e.sw === 1;
+    card(r, "Energiefluss"); const f = F(11.5), bw = r.w * 0.2, bh = Math.max(44, r.h * 0.2), cy = r.y + r.h * 0.42, x1 = r.x + 8, x2 = r.x + r.w / 2 - bw / 2, x3 = r.x + r.w - 8 - bw, gap = x2 - x1 - bw;
+    const breit = P => P * 1000 * Math.min(1.5, bh / 32), tk = e.t * 24;
+    const schleife = (xa, xb, an, dir) => {      // Elektrizität: geschlossene Schleife, bleibt erhalten
+      const mx = (xa + xb) / 2, rx = (xb - xa) / 2 + bw * 0.3, ry = bh * 0.78; c.strokeStyle = an ? "#e0b000" : "#e8e3cf"; c.lineWidth = an ? 5 : 3; c.setLineDash([]); c.beginPath(); c.ellipse(mx, cy, rx, ry, 0, 0, 7); c.stroke();
+      if (an) { c.strokeStyle = "#fff6c4"; c.lineWidth = 2; c.setLineDash([7, 13]); c.lineDashOffset = -dir * tk; c.beginPath(); c.ellipse(mx, cy, rx, ry, 0, 0, 7); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; }
+    };
+    schleife(x1 + bw, x2, lad && i, 1); schleife(x2 + bw, x3, !!i, lad ? 1 : -1);
+    const pfeil = (xa, ya, xb, yb, P, col) => {
+      if (P < 1e-6) return; const w = Math.max(2, breit(P)), L = Math.hypot(xb - xa, yb - ya), hd = Math.min(L * 0.5, Math.max(10, w * 0.6)); c.save(); c.translate(xa, ya); c.rotate(Math.atan2(yb - ya, xb - xa));
+      c.fillStyle = col; c.beginPath(); c.moveTo(0, -w / 2); c.lineTo(L - hd, -w / 2); c.lineTo(L - hd, -w / 2 - 6); c.lineTo(L, 0); c.lineTo(L - hd, w / 2 + 6); c.lineTo(L - hd, w / 2); c.lineTo(0, w / 2); c.closePath(); c.fill(); c.restore();
+    };
+    pfeil(x1 + bw, cy, x2, cy, PS, "#2e9e3f"); if (lad) pfeil(x2 + bw, cy, x3, cy, PC, "#2e9e3f"); else pfeil(x3, cy, x2 + bw, cy, PC, "#2e9e3f");
+    const yb = cy + bh / 2, ye = r.y + r.h - F(24), xm = x2 + bw / 2;
+    if (PR > 1e-6) { const w = Math.max(2, breit(PR)); pfeil(xm, yb, xm, ye, PR, "#2e9e3f"); c.strokeStyle = "#e0b000"; c.lineWidth = 5; const xo = xm + w / 2 + 14; line([[xo, yb], [xo, ye - 8]]); c.stroke(); c.fillStyle = "#e0b000"; c.beginPath(); c.moveTo(xo - 7, ye - 10); c.lineTo(xo + 7, ye - 10); c.lineTo(xo, ye); c.fill(); c.strokeStyle = "#fff6c4"; c.lineWidth = 2; c.setLineDash([7, 13]); c.lineDashOffset = -tk; line([[xo, yb], [xo, ye - 10]]); c.stroke(); c.setLineDash([]); c.lineDashOffset = 0; text("Entropie", xo + 11, (yb + ye) / 2, f, "#7a5c00", "left", 600); text(de(PR * 1000, 1) + " mW", xm - w / 2 - 8, (yb + ye) / 2, f, INK, "right", 700); }
+    const kasten = (x, s, an) => { c.save(); if (D3()) { c.shadowColor = "rgba(0,0,0,.3)"; c.shadowBlur = 5; c.shadowOffsetY = 2; } rr(x, cy - bh / 2, bw, bh, 7); c.fillStyle = an ? "#c8372d" : "#d9a8a4"; c.fill(); c.restore(); c.font = "700 " + f + "px " + FONT; text(s, x + bw / 2, cy, Math.min(f, f * (bw - 6) / c.measureText(s).width), "#fff", "center", 700); };
+    kasten(x1, "Netzgerät", lad && i); kasten(x2, "Widerstand", !!i);
+    const fu = Math.min(1, 0.5 * C * u * u / 0.34); rr(x3, cy - bh / 2, bw, bh, 7); c.fillStyle = "#fff"; c.fill(); c.save(); rr(x3, cy - bh / 2, bw, bh, 7); c.clip(); c.fillStyle = "#a9dcb0"; c.fillRect(x3, cy + bh / 2 - bh * fu, bw, bh * fu); c.restore(); c.strokeStyle = "#2E7D32"; c.lineWidth = 2; rr(x3, cy - bh / 2, bw, bh, 7); c.stroke();
+    c.font = "700 " + f + "px " + FONT; text("Speicher", x3 + bw / 2, cy - f * 0.65, Math.min(f, f * (bw - 6) / c.measureText("Speicher").width), INK, "center", 700); text(fmJ(0.5 * C * u * u), x3 + bw / 2, cy + f * 0.7, f, INK, "center", 700);
+    const yo = cy - bh * 0.78 - f * 0.9; if (PS > 1e-6) text(de(PS * 1000, 1) + " mW", x1 + bw + gap / 2, yo, f, INK, "center", 700); if (PC > 1e-6) text(de(PC * 1000, 1) + " mW", x2 + bw + gap / 2, yo, f, INK, "center", 700);
+    text(i ? "Elektrizität" : "kein Energiestrom", x1 + 2, cy + bh * 0.78 + f, f, i ? "#7a5c00" : MUT, "left", 600);
+  }
+  // --- Lehreransicht: Spule ---
+  function diaSpule(r, art) {
+    const e = ENG.rl, runs = e.runs.filter(q => q.mode === S.modeL), I = art === "I";
+    const p = plot(r, I ? { xm:200, xs:r.w < 420 ? 100 : 50, y0:0, y1:0.6, ys:0.1, ys2:0.2, yf:q => de(q, 1), xl:"t in ms", yl:"I in A", title:"Stromstärke" } : { xm:200, xs:r.w < 420 ? 100 : 50, y0:-12, y1:12, ys:4, ys2:12, xl:"t in ms", yl:"U_L in V", title:"Spannung an der Spule" });
+    clipPlot(p, () => runs.forEach(q => kurve(p, I ? t => val(q, t / 1000) : t => uL(q, t / 1000), q.tEnd * 1000, KURVE[q.slot], q === e.run ? 3.2 : 2.2)));
+    if (e.run && e.state !== "ready" && e.state !== "done") punkt(p.X(e.t * 1000), p.Y(I ? e.x : uL(e.run, e.t)), KURVE[e.run.slot].c);
+    if (I) legende(p, runs, S.modeL === "lad", null); if (!runs.length) hinweis(p, "Start drücken");
+  }
+  // --- Lehreransicht: Plattenkondensator ---
+  function drawPlatten(r) {
+    const v = S.val, q = platten(), F0 = F(12.5); board(r);
+    const k2 = Math.min(1, r.w / 700), kx = Math.min((r.w - 171 * k2 - 14 - F(132)) / 39.6, 14), ky = Math.min(r.h * 0.36 / 8, 30);   // px je cm (waagrecht) bzw. px je mm (Abstand)
+    const w = v.a * kx, h = v.d * ky, sx = w * 0.32, sy = -w * 0.2, x0 = r.x + 14 + 171 * k2 + F(50) + Math.max(0, (Math.min(r.w, 1000) - 171 * k2 - 14 - F(132) - w - sx) / 2), yb = r.y + r.h * 0.68, yt = yb - h, th = 9, xm = x0 + w * (1 - q.x), col = MAT[v.mat].col, Uc = q.U;
+    const quad = (y, a, b) => { c.beginPath(); c.moveTo(a, y); c.lineTo(b, y); c.lineTo(b + sx, y + sy); c.lineTo(a + sx, y + sy); c.closePath(); };
+    const platte = (y, vv) => {
+      const top = D3() ? hgrad(x0, x0 + w + sx, ["#aab4bf", "#f4f6f8", "#9aa5b1"]) : "#e3e8ee"; quad(y, x0, x0 + w); c.fillStyle = top; c.fill(); c.globalAlpha = 0.35; c.fillStyle = potP(vv, 50); c.fill(); c.globalAlpha = 1; c.strokeStyle = "#5f6b78"; c.lineWidth = 1.2; c.stroke();
+      c.fillStyle = potP(vv, 40); c.fillRect(x0, y, w, th); c.beginPath(); c.moveTo(x0 + w, y); c.lineTo(x0 + w + sx, y + sy); c.lineTo(x0 + w + sx, y + sy + th); c.lineTo(x0 + w, y + th); c.closePath(); c.fillStyle = potP(vv, 28); c.fill();
+    };
+    // Kabel und Netzgerät
+    const nx = r.x + 14, pw = 137 * k2, ph = 170 * k2, ny = yb - ph * 0.55, xr = nx + pw, zu = S.netz, yP = ny + 32 * k2, yM = ny + ph - 32 * k2, yLo = yb + th + 30;
+    const xi = xr + 34 * k2, yTop = yt + sy / 2 - 44, xa = x0 + sx * 0.5 + w * 0.3, sP = [xi, yP - 12], sQ = [xi, yP - 62 * k2];
+    cable([[xr, yM], [xi, yM], [xi, yLo], [x0 + w * 0.25, yLo], [x0 + w * 0.25, yb + th]], potP(0), potP(0, 22)); platte(yb, 0);
+    // Material: vorn und oben sichtbar, füllt den Spalt
+    if (q.x > 0) {
+      const xe = x0 + w; c.fillStyle = "rgba(" + col + ",.62)"; c.fillRect(xm, yt + th, xe - xm, h - th); c.beginPath(); c.moveTo(xe, yt + th); c.lineTo(xe + sx, yt + th + sy); c.lineTo(xe + sx, yb + sy); c.lineTo(xe, yb); c.closePath(); c.fillStyle = "rgba(" + col + ",.85)"; c.fill(); c.strokeStyle = "rgba(70,90,110,.6)"; c.lineWidth = 1.2; c.strokeRect(xm, yt + th, xe - xm, h - th);
+      if (h > 34) text(MAT[v.mat].n, (xm + xe) / 2, yb - 10, Math.min(F(11), Math.max(8, (xe - xm) / 6)), "#33485c", "center", 600);
+    }
+    if ($("cbFeld").checked && q.E > 0) {           // Feldliniendichte ∝ Feldstärke: 5 Linien je 10 cm bei 100 kV/m
+      const n = Math.max(1, Math.round(v.a * q.E / 1e5 * 0.5)); c.strokeStyle = "#2c3e50"; c.fillStyle = "#2c3e50"; c.lineWidth = 1.5; c.lineCap = "butt";
+      for (let k = 0; k < n; k++) { const x = x0 + w * (k + 0.5) / n; line([[x, yt + th], [x, yb]]); c.stroke(); const ym = (yt + th + yb) / 2; c.beginPath(); c.moveTo(x, ym + 6); c.lineTo(x - 4, ym - 4); c.lineTo(x + 4, ym - 4); c.fill(); }
+    }
+    platte(yt, Uc);
+    if ($("cbLad").checked) {                       // 1 Zeichen ≙ 4 nC; im Bereich mit Material sitzt mehr Ladung
+      const n = Math.round(q.Q / 4e-9), nM = q.x > 0 ? Math.round(n * q.x * q.er / (1 - q.x + q.x * q.er)) : 0, z = (m, a, b) => { for (let k = 0; k < m; k++) { const per = Math.max(1, Math.floor((b - a) / 9)), row = Math.floor(k / per), inR = Math.min(per, m - row * per), x = a + (b - a) * ((k % per) + 0.5) / inR; [[yt - 7 - row * 10, 1], [yb + th + 7 + row * 10, 0]].forEach(([y, p]) => { c.strokeStyle = p ? "#a01818" : "#17478f"; c.lineWidth = 2; line([[x - 3.2, y], [x + 3.2, y]]); c.stroke(); if (p) { line([[x, y - 3.2], [x, y + 3.2]]); c.stroke(); } }); } };
+      z(n - nM, x0, xm); z(nM, xm, x0 + w);
+    }
+    cable([[xr, yP], [xi, yP], sP], potP(v.U), potP(v.U, 22)); cable([sQ, [xi, yTop], [xa, yTop], [xa, yt + sy / 2]], potP(Uc), potP(Uc, 22));
+    c.lineCap = "round"; c.strokeStyle = potP(zu ? v.U : Uc); c.lineWidth = 6; line([sQ, zu ? sP : [xi + 34 * k2, yP - 24]]); c.stroke(); [sP, sQ].forEach(p => { c.fillStyle = "#fff"; c.strokeStyle = INK; c.lineWidth = 2; c.beginPath(); c.arc(p[0], p[1], 5, 0, 7); c.fill(); c.stroke(); });
+    text(zu ? "verbunden" : "getrennt", xi - 12, sQ[1] - 4, F(11.5), MUT, "right", 600);
+    HIT.push({ x:xi - 40, y:sQ[1] - 14, w:90, h:sP[1] - sQ[1] + 28, f:() => setNetz(!S.netz) });
+    c.save(); c.translate(nx, ny); c.scale(k2, k2); K = k2; drawPSU(0, 0, 137, 170, v.U, 100); K = 1; c.restore(); c.save(); c.translate(xi, yLo); c.scale(k2, k2); K = k2; drawGround(0, 0); K = 1; c.restore();
+    // Beschriftung, Maßstäbe
+    const xR = x0 + w + sx + 10; pill("U = " + de(Uc, Uc < 100 ? 1 : 0) + " V", Math.min(xR, r.x + r.w - F(92)), yt + sy + 4, F0, INK, "left", 700); pill("0 V", Math.min(xR, r.x + r.w - F(50)), yb + sy + 6, F0, pot(0, 26), "left", 700);
+    c.strokeStyle = INK; c.lineWidth = 1.5; const xd = x0 - 14; line([[xd, yt + th], [xd, yb]]); c.stroke(); [[yt + th, 1], [yb, -1]].forEach(([y, s]) => { line([[xd - 4, y + 6 * s], [xd, y], [xd + 4, y + 6 * s]]); c.stroke(); }); text("d", xd - 8, (yt + yb) / 2 + 4, F0, INK, "right", 700);
+    const bx = r.x + r.w - 10 * kx - 20, by = r.y + r.h - 34; c.lineWidth = 3; line([[bx, by], [bx + 10 * kx, by]]); c.stroke(); text("10 cm", bx + 5 * kx, by - F(9), F(11), INK, "center", 600); line([[bx - 22, by], [bx - 22, by - 2 * ky]]); c.stroke(); text("2 mm", bx - 28, by - ky, F(11), INK, "right", 600);
+    // feste Farbskala dieses Reiters
+    const lx = r.x + 14, lw = Math.min(210, r.w * 0.36), ly = r.y + r.h - 44; for (let i = 0; i < lw; i++) { c.fillStyle = potP(UP_MAX * i / lw); c.fillRect(lx + i, ly, 1.6, 11); } [[0, "0"], [500, "500"], [1200, "1200"], [UP_MAX, UP_MAX + " V"]].forEach(([u, s], i) => text(s, lx + lw * u / UP_MAX, ly + 11 + F(9), F(10.5), INK, i === 0 ? "left" : i === 3 ? "right" : "center", 600)); text("Potenzial", lx, ly - F(8), F(10.5), MUT, "left", 600);
+  }
+
+  // ---------- Bild zusammensetzen ----------
+  function uhr() {
+    if (S.scene === "platten") return; const e = eng(), rl = e.kind === "rl", f = isPhone() ? 17 : 21, s = "t = " + (rl ? de(e.t * 1000, 0) + " ms" : de(e.t, 1) + " s");
+    c.save(); rr(10, 8, isPhone() ? 104 : 178, isPhone() ? 40 : 44, 10); c.fillStyle = "rgba(255,255,255,.92)"; c.fill(); c.strokeStyle = "#c3ccd8"; c.lineWidth = 1; c.stroke(); c.restore();
+    text(s, 20, isPhone() ? 28 : 31, f, INK, "left", 700); if (!isPhone()) text(rl ? "1 : " + Math.round(1 / S.slow) : S.speed + "×", 180, 31, 14, MUT, "right", 600);
+  }
+  function draw() {
+    if (!V.w) return; c = ctx; HIT = []; PL = null; c.clearRect(0, 0, V.w, V.h);
+    const nop = document.body.classList.contains("nopanel"), ph = isPhone(), top = ph ? (nop ? 100 : 54) : 58, g = 6, H = V.h - top - 20, full = { x:0, y:0, w:V.w, h:V.h };
+    if (S.scene === "platten") { drawPlatten(full); drawPlattenTitel(top); return; }
+    board(full); const sch = $("cbSchalt").checked, dia = $("cbDia").checked, circ = S.scene === "treppe" ? circuitTreppe : circuitMain;
+    const R = (x, y, w, h) => ({ x, y, w, h });
+    if (S.scene === "energie" && dia) {
+      const teile = [diaI, diaUQ, S.en === "konto" ? energieKonto : energieFluss];
+      if (ph) { const hc = sch ? V.w * 0.52 : 0, hh = (H - hc) / 3; if (sch) circ(R(0, top, V.w, hc)); teile.forEach((f, i) => f(R(g, top + hc + i * hh, V.w - 2 * g, hh - g))); }
+      else { const hc = H * 0.46, w2 = V.w / 2; if (sch) circ(R(0, top, w2, hc)); if (sch) teile[2](R(w2 + g / 2, top, w2 - g * 1.5, hc - g)); else teile[2](R(g, top, V.w - 2 * g, hc - g)); teile[0](R(g, top + hc, w2 - g * 1.5, H - hc)); teile[1](R(w2 + g / 2, top + hc, w2 - g * 1.5, H - hc)); }
+    } else {
+      const hc = !sch ? 0 : !dia ? H : Math.min(H * 0.48, V.w * (S.scene === "treppe" ? 0.49 : 0.57)); if (sch) circ(R(4, top, V.w - 8, hc));
+      if (dia) { const y = top + hc, h = H - hc; if (S.scene === "erf") diaErf(R(g, y, V.w - 2 * g, h)); else if (S.scene === "treppe") diaTreppe(R(g, y, V.w - 2 * g, h));
+        else if (ph) { diaSpule(R(g, y, V.w - 2 * g, h / 2 - g), "I"); diaSpule(R(g, y + h / 2, V.w - 2 * g, h / 2), "U"); } else { diaSpule(R(g, y, V.w / 2 - 1.5 * g, h), "I"); diaSpule(R(V.w / 2 + g / 2, y, V.w / 2 - 1.5 * g, h), "U"); } }
+    }
+    uhr();
+  }
+  function drawPlattenTitel(top) { const q = platten(), f = F(15); pill("C = " + fCap(q.C), 14, top - 28 + (isPhone() ? 34 : 0), f, INK, "left", 700); }
+
+  // ---------- Bedienfeld ----------
+  function showOut() {
+    const tab = rows => "<table>" + rows.map(r => "<tr><td>" + r[0] + "</td><td>" + r[1] + "</td></tr>").join("") + "</table>", sc = S.scene; let h = "", ok = true;
+    if (sc === "erf") {
+      const q = winCalc();
+      if (!S.win.on) { h = "<div class='hint'>Kurve aufgenommen? Dann schalte das <b>Zeitfenster</b> ein.</div>"; ok = false; }
+      else if (!q) { h = "<div class='hint'>Nimm zuerst eine Kurve auf (Start).</div>"; ok = false; }
+      else {
+        const lad = S.mode === "lad", rows = [["Zeitspanne", "von " + de(q.t1, 1) + " s bis " + de(q.t1 + q.dt, 1) + " s"], [lad ? "vorher fehlen bis 12 V" : "Spannung vorher", de(q.va, 2) + " V"], [lad ? "nachher fehlen bis 12 V" : "Spannung nachher", de(q.vb, 2) + " V"], ["davon bleiben", q.va > 0.005 ? de(q.vb / q.va * 100, 0) + " %" : "–"]];
+        if (S.teach) { const ta = segAt(q.r, q.t1).tau; rows.push(["Zeitkonstante τ = R·C", de(ta, 1) + " s"], ["Halbwertszeit", de(ta * Math.LN2, 1) + " s"]); } h = tab(rows);
+      }
+      if (S.teach && !q) { const ta = S.val.R * S.val.C / 1000; h = tab([["Zeitkonstante τ = R·C", de(ta, 1) + " s"], ["Halbwertszeit", de(ta * Math.LN2, 1) + " s"]]) + h; }
+    } else if (sc === "treppe") {
+      const e = ENG.tr, a = e.run && e.state !== "ready" && e.run.aus; ok = false;
+      if (a) { const d = a - T_ZIEL, gut = Math.abs(d) <= T_TOL; h = "<div class='urteil" + (gut ? " gut" : "") + "'>" + (gut ? "✓ Passt: " : d < 0 ? "Zu kurz: " : "Zu lang: ") + de(a, 1) + " s</div>"; }
+      else if (e.on) h = "<div class='urteil'>Das Licht brennt seit " + de(e.t, 1) + " s.</div>"; else h = "<div class='hint'>Wähle R und C. Drücke dann den Taster.</div>";
+      if (S.teach) h += tab([["Zeitkonstante τ = R·C", de(S.val.R * S.val.C / 1000, 1) + " s"]]);
+    } else if (sc === "energie") {
+      const e = ENG.rc, C = S.val.C * 1e-6, run = e.state !== "ready" ? e.run : null, q = run ? energien(run, e.t) : null, i = run && e.sw ? iRC(run, e.t) : 0;
+      const rows = [["Spannung U<sub>C</sub>", de(e.x, 2) + " V"], ["Stromstärke I", fI(i)], ["Ladung Q auf der oberen Platte", de(C * e.x * 1000, 1) + " mC"], ["Energie E<sub>C</sub>", fmJ(0.5 * C * e.x * e.x)]];
+      if (q) { if (q.src > 1e-9) rows.push(["vom Netzgerät geliefert", fmJ(q.src)]); rows.push(["mit Entropie abgegeben", fmJ(q.ER)]); } h = tab(rows); ok = !!run;
+    } else if (sc === "platten") {
+      const q = platten(); h = tab([["Kapazität C", fCap(q.C)], ["Spannung U", de(q.U, q.U < 100 ? 1 : 0) + " V"], ["Ladung Q", fQn(q.Q)], ["Feldstärke E im Spalt", sig(q.E / 1000, 3) + " kV/m"], ["Energie im Feld", sig(q.W * 1e6, 3) + " µJ"]]);
+    } else {
+      const e = ENG.rl, p = params(e), u = e.run && e.state !== "ready" ? uL(e.run, e.t) : 0; h = tab([["Stromstärke I", fI(e.x)], ["Spannung U<sub>L</sub> an der Spule", de(u, 2) + " V"], ["Energie im Magnetfeld", sig(0.5 * p.X * e.x * e.x * 1000, 3) + " mJ"], ["Zeitkonstante τ = L/R", de(p.X / p.R * 1000, 1) + " ms"]]); ok = !!e.run;
+    }
+    if (h !== showOut.last) { $("out").innerHTML = h; showOut.last = h; } $("noteBtn").disabled = !ok; $("noteBtn").classList.toggle("hidden", sc === "treppe");
+  }
+  const NOTE = {
+    erf:{ kopf:["R in kΩ", "C in µF", "Versuch", "von in s", "bis in s", "vorher in V", "nachher in V", "bleibt in %"], zeig:[0, 1, 3, 4, 5, 6, 7] },
+    treppe:{ kopf:["R in kΩ", "C in µF", "Licht an in s", "Ziel 30 s"], zeig:[0, 1, 2, 3] },
+    energie:{ kopf:["R in kΩ", "C in µF", "Versuch", "t in s", "U_C in V", "Q in mC", "E_C in mJ", "geliefert in mJ", "abgegeben in mJ"], zeig:[0, 1, 3, 4, 6, 7, 8] },
+    platten:{ kopf:["d in mm", "Kante in cm", "Material", "eingeschoben in %", "U in V", "C in pF", "Q in nC", "Energie in µJ"], zeig:[0, 1, 3, 4, 5, 6, 7] },
+    spule:{ kopf:["R in Ω", "L in H", "Versuch", "t in ms", "I in mA", "U_L in V", "Energie in mJ"], zeig:[0, 1, 3, 4, 5, 6] }
+  };
+  function noteRow(sc, n) {
+    if (sc !== "treppe") return n; const g = Math.abs(n.t - T_ZIEL) <= T_TOL; return [de(n.R, 1), String(n.C), de(n.t, 1), g ? "passt" : n.t < T_ZIEL ? "zu kurz" : "zu lang"];
+  }
+  function note() {
+    const sc = S.scene, v = S.val, N = S.notes[sc];
+    if (sc === "erf") { const q = winCalc(); if (!q) return; N.push([de(q.r.R, 1), String(q.r.X), S.mode === "ent" ? "Entladen" : "Laden", de(q.t1, 1), de(q.t1 + q.dt, 1), de(q.va, 2), de(q.vb, 2), q.va > 0.005 ? de(q.vb / q.va * 100, 0) : "–"]); }
+    else if (sc === "energie") { const e = ENG.rc, C = v.C * 1e-6; if (!e.run) return; const q = energien(e.run, e.t); N.push([de(v.R, 1), String(v.C), S.mode === "ent" ? "Entladen" : "Laden", de(e.t, 1), de(e.x, 2), de(C * e.x * 1000, 1), de(q.EC * 1000, 0), de(q.src * 1000, 0), de(q.ER * 1000, 0)]); }
+    else if (sc === "platten") { const q = platten(); N.push([de(v.d, 1), String(v.a), MAT[v.mat].n, String(v.f), de(q.U, 1), sig(q.C * 1e12, 3), sig(q.Q * 1e9, 3), sig(q.W * 1e6, 3)]); }
+    else if (sc === "spule") { const e = ENG.rl; if (!e.run) return; N.push([String(e.run.R), de(e.run.X, 1), S.modeL === "lad" ? "Einschalten" : "Ausschalten", de(e.t * 1000, 0), de(e.x * 1000, 0), de(uL(e.run, e.t), 2), sig(0.5 * e.run.X * e.x * e.x * 1000, 3)]); }
+    showNotes();
+  }
+  const sub = s => s.replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>");
+  function showNotes() {
+    const sc = S.scene, N = S.notes[sc], D = NOTE[sc]; $("noteMore").classList.toggle("hidden", !N.length);
+    $("notes").innerHTML = !N.length ? "" : "<table><tr>" + D.zeig.map(i => "<th>" + sub(D.kopf[i]) + "</th>").join("") + "</tr>" + N.map(n => "<tr>" + D.zeig.map(i => "<td>" + noteRow(sc, n)[i] + "</td>").join("") + "</tr>").join("") + "</table>";
+  }
+  function csv() {
+    const sc = S.scene, N = S.notes[sc]; if (!N.length) return;
+    const rows = [["Nr"].concat(NOTE[sc].kopf.map(k => k.replace("_", "")))].concat(N.map((n, i) => [String(i + 1)].concat(noteRow(sc, n).map(v => v.replace("−", "-")))));
+    const t = "\ufeff" + rows.map(r => r.map(v => /^-?\d+(,\d+)?$/.test(v) ? v : '"' + v.replace(/"/g, '""') + '"').join(";")).join("\r\n");
+    const el = document.createElement("a"); el.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
+    el.download = "Messwerte_Speicherlabor.csv"; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(el.href); el.remove(); }, 1000);
+  }
+  $("noteBtn").onclick = note; $("noteCsv").onclick = csv;
+  $("noteUndo").onclick = () => { S.notes[S.scene].pop(); showNotes(); };
+  $("noteClear").onclick = () => { S.notes[S.scene] = []; showNotes(); };
+
+  function segSync(id, v) { document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === String(v))); }
+  function syncButtons() {
+    const e = eng(), tr = S.scene === "treppe", s = tr ? "Taster drücken" : e.state === "run" ? "❚❚ Pause" : e.state === "pause" ? "▶ Weiter" : "▶ Start";
+    $("go").textContent = s; $("miniGo").textContent = s; $("miniWin").classList.toggle("hidden", S.scene !== "erf"); $("miniGo").classList.toggle("hidden", S.scene === "platten"); $("miniNeu").classList.toggle("hidden", S.scene === "platten");
+    $("malen").classList.toggle("on", S.malen); $("malen").textContent = S.malen ? "✓ Fertig" : S.pred[S.mode] ? "✎ Neu zeichnen" : "✎ Vermutung zeichnen"; $("fenster").classList.toggle("on", S.win.on); $("miniWin").classList.toggle("on", S.win.on); cv.classList.toggle("malen", S.malen);
+  }
+  function syncInputs() {
+    document.querySelectorAll(".par[data-k]").forEach(p => { const k = p.dataset.k, P = PARS[k], inp = p.querySelector("input"); inp.min = P.min; inp.max = P.max; inp.step = P.step; inp.value = S.val[k]; p.querySelector("output").textContent = P.f(S.val[k]);
+      p.querySelectorAll("input,button").forEach(b => b.disabled = !S.netz && (k === "a" || k === "U")); });
+    $("cOut").textContent = S.val.C + " µF"; $("matOut").innerHTML = MAT[S.val.mat].n + ", ε<sub>r</sub> = " + de(MAT[S.val.mat].e, 1);
+    segSync("segMode", S.mode); segSync("segRL", S.modeL); segSync("segC", S.val.C); segSync("segSpeed", S.speed); segSync("segSlow", S.slow); segSync("segEn", S.en); segSync("segMat", S.val.mat); segSync("segNetz", S.netz ? 1 : 0); syncButtons();
+  }
+  let dirty = true;
+  function changed() { syncInputs(); showOut(); dirty = true; }
+  function setPar(k, v) {
+    const P = PARS[k]; v = Math.round(Math.max(P.min, Math.min(P.max, Math.round(v / P.step) * P.step)) * 10) / 10; if (v === S.val[k]) return; S.val[k] = v;
+    if (k === "R") { prep(ENG.rc); prep(ENG.tr); } if (k === "RL" || k === "L") prep(ENG.rl); changed();
+  }
+  document.querySelectorAll(".par[data-k]").forEach(p => {
+    const k = p.dataset.k, inp = p.querySelector("input"); inp.addEventListener("input", () => setPar(k, +inp.value));
+    p.querySelector(".minus").onclick = () => setPar(k, S.val[k] - PARS[k].step); p.querySelector(".plus").onclick = () => setPar(k, S.val[k] + PARS[k].step);
+  });
+  const seg = (id, fn) => document.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => { fn(b.dataset.v); changed(); });
+  function setNetz(z) { if (z === S.netz) return; if (!z) S.Qiso = platten().Q; S.netz = z; changed(); }
+  seg("segMode", v => { S.mode = v; prep(ENG.rc); }); seg("segRL", v => { S.modeL = v; prep(ENG.rl); });
+  seg("segC", v => { if (+v === S.val.C) return; S.val.C = +v; prep(ENG.rc); prep(ENG.tr); });
+  seg("segSpeed", v => { S.speed = +v; }); seg("segSlow", v => { S.slow = +v; }); seg("segEn", v => { S.en = v; }); seg("segMat", v => { S.val.mat = v; }); seg("segNetz", v => setNetz(v === "1"));
+  function go() { const e = eng(); S.malen = false; if (e.kind !== "tr" && e.state === "run") e.state = "pause"; else start(e); changed(); }
+  function neu() { prep(eng()); changed(); }
+  function toggleWin() { S.win.on = !S.win.on; S.malen = false; changed(); }
+  $("go").onclick = $("miniGo").onclick = go; $("neu").onclick = $("miniNeu").onclick = neu; $("fenster").onclick = $("miniWin").onclick = toggleWin;
+  $("malen").onclick = () => { S.malen = !S.malen; if (S.malen) { S.pred[S.mode] = null; if (!$("cbDia").checked) $("cbDia").checked = true; } changed(); };
+  $("curvClear").onclick = () => { const e = eng(); e.runs = []; if (e.kind === "rc") { S.win.run = null; S.pred[S.mode] = null; } prep(e); changed(); };
+  $("reset").onclick = () => {
+    const e = eng(), k = S.scene === "platten" ? ["U", "d", "a", "f", "mat"] : S.scene === "spule" ? ["RL", "L"] : ["R", "C"]; k.forEach(q => { S.val[q] = DEF[q]; });
+    if (S.scene === "platten") S.netz = true; else { if (e.kind === "rl") S.slow = 0.02; else S.speed = 5; if (e.kind === "rc") { S.pred = { ent:null, lad:null }; S.win = { on:false, t1:5, dt:10, run:null }; S.malen = false; } e.runs = []; prep(ENG.rc); prep(ENG.tr); prep(ENG.rl); } changed();
+  };
+  ["cbSchalt", "cbDia"].forEach((id, i, a) => $(id).addEventListener("change", () => { if (!$(id).checked && !$(a[1 - i]).checked) $(a[1 - i]).checked = true; hoch(); resize(); }));
+  ["cbFeld", "cbLad"].forEach(id => $(id).addEventListener("change", () => { dirty = true; }));
+
+  // ---------- Finger im Diagramm und in der Schaltung ----------
+  let drag = null;
+  const evPos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; };
+  const tOf = x => (x - PL.x) / PL.w * PL.o.xm, imPlot = (x, y) => PL && x > PL.x - 22 && x < PL.x + PL.w + 22 && y > PL.y - 10 && y < PL.y + PL.h + 12;
+  function malPunkt(x, y) {
+    const a = S.pred[S.mode] || (S.pred[S.mode] = new Array(2 * TMAX + 1).fill(null)), i = Math.max(0, Math.min(2 * TMAX, Math.round(tOf(x) * 2))), v = Math.max(0, Math.min(U0, (PL.y + PL.h - y) / PL.h * 12));
+    if (drag.i == null) a[i] = v; else { const n = Math.abs(i - drag.i) || 1; for (let k = 0; k <= n; k++) a[Math.round(drag.i + (i - drag.i) * k / n)] = drag.v + (v - drag.v) * k / n; } drag.i = i; drag.v = v; dirty = true;
+  }
+  cv.addEventListener("pointerdown", e => {
+    const [x, y] = evPos(e); drag = null;
+    if (S.scene === "erf" && PL && S.malen && imPlot(x, y)) { drag = { k:"mal" }; malPunkt(x, y); }
+    else {
+      const h = HIT.find(q => x >= q.x && x <= q.x + q.w && y >= q.y && y <= q.y + q.h);
+      if (h) { drag = { k:"tap", h, x, y }; }
+      else if (S.scene === "erf" && imPlot(x, y)) { const q = winCalc(); if (q) { const x2 = PL.X(q.t1 + q.dt); drag = Math.abs(x - x2) < 24 ? { k:"dt" } : { k:"win", o:x > PL.X(q.t1) && x < x2 ? q.t1 - tOf(x) : -q.dt / 2 }; if (drag.k === "win" ) winZu(x); } }
+    }
+    if (drag && drag.k !== "tap") { try { cv.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); }
+  });
+  const halb = v => Math.round(v * 2) / 2;
+  function winZu(x) {
+    const r = winRun(), w = S.win; if (!r) return;
+    if (drag.k === "dt") { const t1 = winCalc().t1; w.t1 = t1; w.dt = Math.max(1, Math.min(halb(tOf(x) - t1), Math.floor((r.tEnd - t1) * 2) / 2)); }
+    else { w.dt = Math.min(w.dt, r.tEnd); w.t1 = Math.max(0, Math.min(r.tEnd - w.dt, halb(tOf(x) + drag.o))); } showOut(); dirty = true;
+  }
+  cv.addEventListener("pointermove", e => { if (!drag || !PL && drag.k !== "tap") return; const [x, y] = evPos(e); if (drag.k === "mal") malPunkt(x, y); else if (drag.k !== "tap") winZu(x); });
+  cv.addEventListener("pointerup", e => { if (drag && drag.k === "tap") { const [x, y] = evPos(e); if (Math.hypot(x - drag.x, y - drag.y) < 14) drag.h.f(); } else if (drag && drag.k === "mal") syncButtons(); drag = null; });
+  cv.addEventListener("pointercancel", () => { drag = null; });
+
+  // ---------- Texte ----------
+  const br = (a, b) => "<span class='frac'><span>" + a + "</span><span>" + b + "</span></span>";
+  const NB = {               // Vereinfachungen der Reiter, die nur in der Lehreransicht vorkommen
+    platten:"<p class='nb'>Vereinfacht: ohne Randfeld gerechnet (bei kleinen Platten und großem Abstand ist C in Wirklichkeit etwas größer). Der Abstand ist gegenüber der Plattenbreite stark vergrößert gezeichnet. 1 Zeichen ≙ 4 nC.</p>",
+    spule:"<p class='nb'>Vereinfacht: Der Drahtwiderstand der Spule steckt ganz in R, L ist konstant (Eisenkern ohne Sättigung), der Umschalter unterbricht nie.</p>"
+  };
+  const EXPL = {
+    erf:() => S.mode === "ent" ? "<p><b>Auftrag:</b> Finde eine Regel, nach der die Spannung beim Entladen sinkt.</p><ol><li>Zeichne deine Vermutung.</li><li>Nimm die Kurve auf.</li><li>Verschiebe das Zeitfenster. Was ändert sich, was bleibt gleich?</li><li>Ändere nur R, dann nur C. Was bewirken sie?</li></ol>"
+      : "<p><b>Auftrag:</b> Der Kondensator ist jetzt leer und wird geladen. Findest du deine Regel vom Entladen wieder? Achte darauf, wie viel Spannung noch bis 12 V <b>fehlt</b>.</p>",
+    treppe:() => "<p><b>Auftrag:</b> Das Licht im Treppenhaus soll nach dem Tastendruck <b>30 s</b> brennen (±1 s). Es geht aus, sobald die Spannung am Kondensator unter 4 V sinkt.</p><p>Finde mindestens zwei passende Paare aus R und C. Was haben sie gemeinsam?</p>",
+    energie:() => S.mode === "lad" ? "<p>Ändere R und lade erneut: Der Kondensator bekommt am Ende immer nur die <b>Hälfte</b> der gelieferten Energie. Die andere Hälfte gibt der Widerstand mit Entropie an die Umgebung ab, egal wie groß R ist. Bei großem R·C reichen die 60 s dafür nicht ganz.</p><p>Der Kondensator speichert Energie. Seine Gesamtladung ist immer null (+Q oben, −Q unten).</p>"
+      : "<p>Beim Entladen fließt der Strom andersherum, I ist negativ. Die gespeicherte Energie wird im Widerstand vollständig mit Entropie abgegeben.</p><p>Doppelte Spannung bedeutet doppelte Ladung, aber vierfache Energie.</p>",
+    platten:() => S.netz ? "<p><b>Netzgerät dran:</b> Die Spannung bleibt fest. Kleinerer Abstand, größere Platten oder ein Material im Spalt vergrößern C, es fließt Ladung nach.</p><p><b>Als Sensor:</b> Schiebe das Material langsam hinein und beobachte C. So misst man Wege oder Füllstände.</p>" + NB.platten
+      : "<p><b>Netzgerät ab:</b> Die Ladung bleibt fest. Zieh die Platten auseinander: Die Spannung steigt, die Feldstärke bleibt gleich. Die zusätzliche Energie stammt aus der Arbeit beim Ziehen.</p><p>Mit Material im Spalt sinkt die Spannung.</p>" + NB.platten,
+    spule:() => S.modeL === "lad" ? "<p><b>Einschalten:</b> Die Stromstärke springt nicht, sie wächst allmählich. Die Spule baut ihr Magnetfeld auf und hemmt dabei die Änderung (Selbstinduktion).</p><p>Vergleiche mit dem Laden: Beim Kondensator kann die Spannung nicht springen, bei der Spule die Stromstärke nicht.</p>" + NB.spule
+      : "<p><b>Ausschalten:</b> Der Umschalter schließt den Kreis ohne Netzgerät. Der Strom fließt in gleicher Richtung weiter, die Energie kommt aus dem Magnetfeld. Die Spannung an der Spule ist negativ.</p><p>Würde man den Kreis einfach öffnen, entstünde eine sehr hohe Spannung (Funke).</p>" + NB.spule
+  };
+  const EU = "e<sup>−t/(R·C)</sup>";
+  const FORM = {
+    erf:"Entladen: U(t) = U<sub>0</sub>·" + EU + "<br>Laden: U(t) = U<sub>0</sub>·(1 − " + EU + ")<br>Zeitkonstante: τ = R·C (Rest 37 %)<br>Halbwertszeit: T<sub>1/2</sub> = R·C·ln 2",
+    treppe:"Bedingung: U<sub>0</sub>·" + EU + " = U<sub>S</sub><br>t = R·C·ln" + br("U<sub>0</sub>", "U<sub>S</sub>") + " = R·C·ln 3 ≈ 1,10·R·C<br>Für 30 s: R·C ≈ 27,3 s, z. B. 2200 µF und 12,4 kΩ",
+    energie:"Q = C·U, &nbsp; Q ist die Fläche unter I(t)<br>E = " + br("1", "2") + "·Q·U = " + br("1", "2") + "·C·U², &nbsp; Fläche unter U(Q)<br>Laden: geliefert U<sub>0</sub>·Q, gespeichert " + br("1", "2") + "·U<sub>0</sub>·Q",
+    platten:"C = ε<sub>0</sub>·ε<sub>r</sub>·" + br("A", "d") + ", &nbsp; E = " + br("U", "d") + ", &nbsp; Q = C·U<br>Teilweise gefüllt: zwei Kondensatoren parallel, C = C<sub>Luft</sub> + C<sub>Material</sub><br>ε<sub>0</sub> = 8,85·10<sup>−12</sup> As/(Vm)",
+    spule:"U<sub>L</sub> = L·" + br("ΔI", "Δt") + " (für kleine Δt)<br>Einschalten: I(t) = " + br("U<sub>0</sub>", "R") + "·(1 − e<sup>−t·R/L</sup>)<br>Ausschalten: I(t) = I<sub>0</sub>·e<sup>−t·R/L</sup><br>τ = " + br("L", "R") + ", &nbsp; E = " + br("1", "2") + "·L·I²"
+  };
+
+  // ---------- Reiter, Direktlinks, Schrift, Ansicht ----------
+  const LINKS = { erf:"erforschen", treppe:"treppenhauslicht", energie:"ladung-energie", platten:"platten", spule:"spule" }, NUR_T = ["energie", "platten", "spule"];
+  function linkParse() {
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {} let t = false; if (h === "lehrer") return { k:null, t:true };
+    if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); } const k = Object.keys(LINKS).find(q => LINKS[q] === h); return { k, t:t || NUR_T.includes(k) };
+  }
+  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene)) { S.teach = L.t; setScene(L.k || S.scene); } });
+  function hoch() { document.body.classList.toggle("hoch", S.scene === "energie" && $("cbDia").checked); document.body.classList.toggle("mittel", S.scene === "spule" && $("cbDia").checked); }
+  function setScene(s) {
+    if (!S.teach && NUR_T.includes(s)) s = "erf"; const alt = eng(); if (alt.state === "run" && alt.kind !== "tr") alt.state = "pause"; S.scene = s; S.malen = false; linkSet(s); if (eng().kind === "rc" && eng().run && eng().run.mode !== S.mode) prep(eng());
+    document.querySelectorAll(".tabs button").forEach(b => { b.classList.toggle("on", b.dataset.tab === s); b.classList.toggle("hidden", b.classList.contains("nurT") && !S.teach); });
+    document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
+    $("zeigen").classList.toggle("hidden", !S.teach); if (!S.teach) { $("cbSchalt").checked = $("cbDia").checked = true; }
+    $("formel").innerHTML = FORM[s]; $("formelBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach); hoch(); showOut.last = null; changed(); showNotes(); resize();
+  }
+  const alleTexte = () => { const h = EXPL[S.scene](); if (h !== alleTexte.last) { $("expl").innerHTML = h; alleTexte.last = h; } };
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); V.w = w; V.h = h; dirty = true; draw();
+  }
+  function setFs(v) { S.fs = Math.max(0.8, Math.min(1.6, Math.round(v * 10) / 10)); document.documentElement.style.fontSize = (14 * S.fs) + "px"; store.set("speicher_fs", S.fs); resize(); }
+  function setView(v) { S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D"; $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln"; store.set("speicher_view", v); dirty = true; }
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1); $("fsPlus").onclick = () => setFs(S.fs + 0.1);
+  $("view").onclick = () => setView(S.view === "3d" ? "sym" : "3d");
+  $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  const docEl = document.documentElement, reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen; if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => { const cur = document.fullscreenElement || document.webkitFullscreenElement; if (cur) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(docEl); };
+  $("rotGo").onclick = () => document.body.classList.add("quer");
+  document.querySelectorAll(".tabs button").forEach(b => b.onclick = () => setScene(b.dataset.tab));
+  window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+
+  let last = 0;
+  function frame(now) {
+    const dt = Math.min(0.1, (now - last) / 1000 || 0); last = now; const busy = step(dt); alleTexte();
+    if (busy || dirty) { dirty = false; draw(); if (busy) showOut(); } requestAnimationFrame(frame);
+  }
+  [ENG.rc, ENG.tr, ENG.rl].forEach(prep); setView(store.get("speicher_view") === "sym" ? "sym" : "3d");
+  { const L = linkParse(); S.teach = L.t; setScene(L.k || "erf"); } setFs(+store.get("speicher_fs") || 1); requestAnimationFrame(frame);
+  window.speicherTest = { S, ENG, val, iRC, uL, energien, platten, step, draw, changed, winCalc, start, ringe, setScene };
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Alle Bauteile sind ideal: Das Netzgerät hält genau 12 V, Kabel und Schalter haben keinen Widerstand, das Voltmeter nimmt keinen Strom auf. Echte Elektrolytkondensatoren weichen oft um ±20 % vom aufgedruckten Wert ab und verlieren langsam Ladung.</li>
+  <li>Das Fenster im Kondensator zeigt nur das Prinzip mit zwei Platten. Echte Elektrolytkondensatoren sind aufgewickelt. Ein Plattenpaar in dieser Größe hätte eine viel kleinere Kapazität.</li>
+  <li>Die Kugeln im Kabel stehen für positive Ladung in technischer Stromrichtung (1 Kugel ≙ 2 mC, bei der Spule 4 mC). In Metallen bewegen sich in Wirklichkeit Elektronen in Gegenrichtung, und zwar viel langsamer.</li>
+  <li>Beim Wechsel von R oder C wird der Kondensator für den nächsten Versuch sofort neu geladen oder entladen. Nach 60 s öffnet der Schalter von selbst.</li>
+  <li>Treppenhauslicht: Der Taster lädt den Kondensator ohne Verzögerung, und der Schaltbaustein nimmt ihm keine Ladung ab. Die Lampe hat einen eigenen Stromkreis, der nicht gezeichnet ist.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
+  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
+  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:20px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
