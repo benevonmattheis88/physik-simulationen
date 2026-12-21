@@ -430,15 +430,17 @@
     const T = p.w > 0 ? 2 * Math.PI / p.w : Infinity, f = p.w / (2 * Math.PI);
     const phiMod = ((S.phi % (2 * Math.PI)) + 2 * Math.PI) % (2 * Math.PI);
     const rows = [];
-    rows.push(["<th></th>", "<th class='k1'>Körper 1</th>", p.two ? "<th class='k2'>Körper 2</th>" : ""]);
+    // Körper 2 ohne Faden: keine Zentripetalkraft, gleiches Tempo wie beim Loslassen, kein Kreisbogen
+    const frei = p.two && S.released && S.rel, v2 = frei ? Math.hypot(S.rel.vx, S.rel.vy) : p.w * p.r2;
+    rows.push(["<th></th>", "<th class='k1'>Körper 1</th>", p.two ? "<th class='k2'>Körper 2" + (frei ? "<br>(ohne Faden)" : "") + "</th>" : ""]);
     rows.push(["φ (aktueller Umlauf)", fmt(phiMod, 2) + " rad = " + fmt(phiMod * 180 / Math.PI, 0) + "°", ""]);
-    rows.push(["Bogen s = φ · r", fmt(phiMod * p.r1, 2) + " m", p.two ? fmt(phiMod * p.r2, 2) + " m" : ""]);
+    rows.push(["Bogen s = φ · r", fmt(phiMod * p.r1, 2) + " m", frei ? "–" : p.two ? fmt(phiMod * p.r2, 2) + " m" : ""]);
     rows.push(["ω", fmt(p.w, 2) + " Hz", ""]);
     rows.push(["T  /  f", (isFinite(T) ? fmt(T, 2) + " s" : "–") + " / " + fmt(f, 2) + " Hz", ""]);
-    rows.push(["Bahngeschw. v", fmt(p.w * p.r1, 2) + " m/s", p.two ? fmt(p.w * p.r2, 2) + " m/s" : ""]);
+    rows.push(["Bahngeschw. v", fmt(p.w * p.r1, 2) + " m/s", p.two ? fmt(v2, 2) + " m/s" : ""]);
     if (S.mode === "force") {
-      rows.push(["Beschl. a = ω² · r", fmt(p.w * p.w * p.r1, 2) + " m/s²", p.two ? fmt(p.w * p.w * p.r2, 2) + " m/s²" : ""]);
-      rows.push(["Kraft F<sub>Z</sub>", fmt(p.m * p.w * p.w * p.r1, 3) + " N", p.two ? fmt(p.m * p.w * p.w * p.r2, 3) + " N" : ""]);
+      rows.push(["Beschl. a = ω² · r", fmt(p.w * p.w * p.r1, 2) + " m/s²", frei ? "0 m/s²" : p.two ? fmt(p.w * p.w * p.r2, 2) + " m/s²" : ""]);
+      rows.push(["Kraft F<sub>Z</sub>", fmt(p.m * p.w * p.w * p.r1, 3) + " N", frei ? "0 N" : p.two ? fmt(p.m * p.w * p.w * p.r2, 3) + " N" : ""]);
     }
     const html = rows.map((r, i) => i === 0 ? "<tr>" + r.join("") + "</tr>" :
       "<tr><td>" + r[0] + "</td><td class='k1'>" + r[1] + "</td><td class='k2'>" + r[2] + "</td></tr>").join("");
