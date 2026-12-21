@@ -673,7 +673,7 @@
     ctx.restore();
     // Beschriftung
     const st = lupeStats(), hom = st.dg < 1 && st.ang < 1;
-    label("Lupe: Ausschnitt " + thou(s / 1000) + " km breit", ix + Lw / 2, iy + fz * 1.0, fz * 0.9, p.ink, "center", d3);
+    label("Lupe: Ausschnitt " + thou(s / 1000) + " km breit", Math.max(ix + Lw / 2, fz * 6.6), iy + fz * 1.0, fz * 0.9, p.ink, "center", d3);
     label(hom ? "fast homogen" : "deutlich inhomogen", ix + Lw / 2, iy + Lh + fz * 1.0, fz, hom ? (d3 ? "#5fe07a" : "#2E7D32") : (d3 ? "#ffb347" : "#b35900"), "center", d3);
   }
   function drawGraphG(W, H, d3, fz, L) {

@@ -280,10 +280,10 @@
     if (K.msg) my = msg(K.msg, my, C.red, 16);
     if (K.state === "off") msg("Von der Fahrbahn abgekommen. „Zurück“ drücken.", my, C.red, 15);
     // Maßstabsbalken 20 m
-    ctx.strokeStyle = "#222"; ctx.lineWidth = 3; ctx.beginPath(); ctx.moveTo(14, H - 46); ctx.lineTo(14 + 20 * sc, H - 46); ctx.stroke();
-    text("20 m", 14 + 20 * sc + 8, H - 41, "#222", 13);
-    if (W < 500) { text("Draufsicht · Fahrbahn 7 m breit", 12, H - 66 - 18 * FS, "#41505f", 13); if (4.5 * sc < 24) text("Auto vergrößert gezeichnet", 12, H - 66, "#41505f", 13); }
-    else { text("Draufsicht · Fahrbahn 7 m breit", 12, H - 24, "#41505f", 13); if (4.5 * sc < 24) text("Auto vergrößert gezeichnet", 12, H - 8, "#41505f", 13); }
+    ctx.strokeStyle = "#222"; ctx.lineWidth = 3; ctx.beginPath(); const yb = H - 14 - 32 * FS; ctx.moveTo(14, yb); ctx.lineTo(14 + 20 * sc, yb); ctx.stroke();
+    text("20 m", 14 + 20 * sc + 8, yb + 5, "#222", 13);
+    if (W < 500) { text("Draufsicht · Fahrbahn 7 m breit", 12, yb - 18 - 18 * FS, "#41505f", 13); if (4.5 * sc < 24) text("Auto vergrößert gezeichnet", 12, yb - 18, "#41505f", 13); }
+    else { text("Draufsicht · Fahrbahn 7 m breit", 12, H - 8 - 16 * FS, "#41505f", 13); if (4.5 * sc < 24) text("Auto vergrößert gezeichnet", 12, H - 8, "#41505f", 13); }
     if (p.b > 0) text("Fahrbahn um " + fmt(p.b * 180 / Math.PI, 0) + "° zur Mitte geneigt", cx, cy + 20 + 18 * FS, "#333", 13, "center");
     kSection(p, W, H, v);
   }
