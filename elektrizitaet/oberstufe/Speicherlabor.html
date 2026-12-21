@@ -599,7 +599,7 @@
       if (S.teach) drawAmp(468, 350, fI(i));
       if (!klein) potLegend(28, 366, 140, rl);
       q.hit(205, 40, 140, 135, () => { flip(e); changed(); });
-      if (e.state === "ready" && !klein) text(isPhone() ? "Schalter antippen" : "Schalter antippen zum Starten", 276, 184, T(11, 18), MUT, "center", 500);
+      if (e.state === "ready" && !klein) text("← Schalter antippen", 340, 150, T(11, 16), MUT, "left", 600);
     });
   }
   function circuitTreppe(r) {
