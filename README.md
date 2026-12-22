@@ -35,6 +35,8 @@ elektrizitaet/
   oberstufe/
     Feldlabor.html             elektrisches Feld: Ladungen, Feldlinien, Äquipotentiallinien, Plattenkondensator
     Teilchen_in_Feldern.html   Elektronen im E-Feld, Fadenstrahlrohr (e/m), Wien-Filter
+magnetismus/
+  oberstufe/
     Magnetfeldlabor.html       Stabmagnete und Kompassnadeln, versteckter Magnet, Felder addieren
 energie/
   mittelstufe/
@@ -251,8 +253,8 @@ Lehreransicht mit Formeln: `-lehrer` anhängen, z. B. `Teilchen_in_Feldern.html#
 
 | Reiter | Direktlink |
 |---|---|
-| Zwei Magnete | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Magnetfeldlabor.html#zwei-magnete |
-| Versteckter Magnet | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Magnetfeldlabor.html#versteckter-magnet |
+| Zwei Magnete | https://simulationen.familiemueller.space/magnetismus/oberstufe/Magnetfeldlabor.html#zwei-magnete |
+| Versteckter Magnet | https://simulationen.familiemueller.space/magnetismus/oberstufe/Magnetfeldlabor.html#versteckter-magnet |
 
 ### Prisma-Labor
 
