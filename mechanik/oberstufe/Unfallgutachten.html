@@ -22,6 +22,9 @@
   h1 { font-size:1.2rem; margin:0; color:var(--blue); }
   .seg { display:flex; gap:5px; }
   .seg button { flex:1; padding-left:.3rem; padding-right:.3rem; }
+  #tabs button { flex:1 1 auto; }
+  body.lehrer #tabs { gap:3px; }
+  body.lehrer #tabs button { padding-left:.1rem; padding-right:.1rem; font-size:.95rem; }
   .lab { font-size:.9rem; color:var(--muted); margin-bottom:-.25rem; }
   button { font:inherit; font-size:1rem; padding:.45rem .6rem; border-radius:8px; border:1px solid var(--line);
            background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:max(2.6rem,44px); }
@@ -38,6 +41,20 @@
   td { border-bottom:1px solid var(--line); padding:.25rem .3rem; text-align:right; white-space:nowrap; }
   td:first-child { text-align:left; white-space:normal; }
   #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.45rem .6rem; line-height:1.4; }
+  #expl .wahl { display:flex; gap:5px; margin-top:.35rem; flex-wrap:wrap; align-items:center; }
+  #expl .wahl button { flex:1 1 auto; background:#fff; padding:.3rem .4rem; }
+  #expl .wahl button.richtig { background:#2E7D32; border-color:#2E7D32; color:#fff; }
+  #expl .wahl button.falsch { background:#fbe3dc; border-color:#d98a78; }
+  #expl .wahl b { flex:0 0 1.2rem; }
+  .kette { font-size:1.02rem; background:#fff; border:1px solid var(--line); border-radius:8px; padding:.4rem .6rem; line-height:1.65; min-height:3rem; }
+  .kette .vor { color:var(--muted); font-size:.95rem; }
+  .kette .neu { background:#e3f1e5; border-radius:4px; }
+  .antw { display:flex; flex-direction:column; gap:5px; }
+  .antw button { text-align:left; background:#fff; min-height:44px; }
+  .antw button.falsch { background:#fbe3dc; border-color:#d98a78; }
+  #startzeile { position:sticky; bottom:-.6rem; background:var(--panel); padding:.3rem 0 .6rem; z-index:2; }
+  #formelKlapp { width:100%; text-align:left; background:#fbf7ee; border-color:#ecdcb5; color:#7a4a00; }
+  #expl .weiter { margin-top:.4rem; width:100%; background:#fff; }
   #expl.ok { background:#eaf6ec; border-color:#b9dfc0; }
   #expl.nein { background:#fff4e5; border-color:#f3d19c; }
   #formelBox { font-size:.95rem; background:#fbf7ee; border:1px solid #ecdcb5; border-radius:8px; padding:.45rem .6rem; line-height:1.55; }
@@ -45,7 +62,8 @@
   #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
   .fall { font-size:.9rem; }
   .fall td { white-space:normal; }
-  .fall td:first-child { color:var(--muted); width:42%; }
+  .fall td:first-child { color:var(--muted); width:52%; }
+  .fall td { padding:.2rem .3rem; }
   .hidden { display:none !important; }
   .nurL { display:none; }
   body.lehrer .nurL { display:block; }
@@ -64,7 +82,7 @@
   /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
   @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
     #app { flex-direction:column; }
-    #panel { flex:0 0 auto; max-width:none; max-height:46vh; width:100%; border-left:0; border-top:1px solid var(--line);
+    #panel { flex:0 0 auto; max-width:none; max-height:50vh; width:100%; border-left:0; border-top:1px solid var(--line);
              display:grid; grid-template-columns:1fr 1fr; gap:.5rem 1.1rem; align-items:start; }
     h1 { display:none; }
   }
@@ -72,11 +90,14 @@
   /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
   @media (max-width: 640px) {
     html, body { height:auto; overflow:auto; }
+    body { overflow:visible; }   /* sonst bleibt das Bild oben nicht stehen (position:sticky) */
     #app { flex-direction:column; height:auto; min-height:100vh; }
-    #stage { flex:none; height:75vw; }
+    #stage { flex:none; height:75vw; position:sticky; top:0; z-index:4; box-shadow:0 2px 8px rgba(0,0,0,.25); }
+    body.hoch #stage { position:relative; }
     body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
+    #startzeile { position:static; padding:0; }
     .row label { flex-basis:6.6rem; }
     #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
   }
@@ -103,7 +124,7 @@
     #druck table { font-size:10pt; width:auto; }
     #druck td { padding:1mm 2mm; border-bottom:1px solid #bbb; }
     #druck h3 { font-size:11pt; margin:3mm 0 1mm; }
-    #druck .zeilen { height:9mm; border-bottom:1px solid #999; background:none; }
+    #druck .zeilen { height:12mm; border-bottom:1px solid #999; background:none; }
     #druck svg { display:block; }
     #druck .klein { font-size:8.5pt; color:#444; }
     .ki-platz::after { display:none !important; }
@@ -129,6 +150,7 @@
       <div id="lehrerHinweis" class="hidden">Lehreransicht: mit Formeln</div>
       <div class="seg" id="tabs">
         <button data-m="erforschen">Erforschen</button>
+        <button data-m="reibung">Reibung</button>
         <button data-m="gutachten">Gutachten</button>
         <button data-m="luftkissen" class="nurL">Luftkissen</button>
       </div>
@@ -146,14 +168,35 @@
         <div class="seg" id="arrSeg"><button data-v="aus">aus</button><button data-v="autos">an den Autos</button><button data-v="kette">aneinander</button></div>
       </div>
 
+      <!-- Reibung -->
+      <div id="secR" style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="seg" id="teilSeg"><button data-v="versuch">Versuch</button><button data-v="herleitung">Herleitung</button></div>
+        <div id="rV" style="display:flex;flex-direction:column;gap:.5rem">
+          <div class="row"><label for="mR">Masse</label><input id="mR" type="range" min="800" max="2000" step="100" value="1200"><output id="mRo"></output></div>
+          <div class="row"><label for="vR">Tempo</label><input id="vR" type="range" min="20" max="80" step="1" value="50"><output id="vRo"></output></div>
+          <div class="seg" id="roadRSeg"><button data-v="trocken">trocken</button><button data-v="nass">nass</button></div>
+          <div class="row nurL"><label for="muR">µ frei wählen</label><input id="muR" type="range" min="0.3" max="0.9" step="0.05" value="0.6"><output id="muRo"></output></div>
+          <div class="seg" id="diaSeg"><span class="lab" style="flex:0 0 6.2rem;align-self:center">Diagramm</span><button data-v="v">Tempo</button><button data-v="p">Impuls</button></div>
+          <div class="lab">Erst vermuten, dann fahren</div>
+          <div class="seg" id="frageSeg"><button data-v="1">Masse</button><button data-v="2">Tempo</button><button data-v="3">Nässe</button><button data-v="4">Spur</button></div>
+        </div>
+        <div id="rH" style="display:flex;flex-direction:column;gap:.5rem">
+          <div class="kette" id="hKette"></div>
+          <div id="hFrage"></div>
+          <div class="antw" id="hAntw"></div>
+          <div class="btns"><button id="hTipp">💡 Tipp</button><button id="hLoes">Lösung</button><button id="hNeu">Von vorn</button></div>
+        </div>
+      </div>
+
       <!-- Gutachten -->
       <div id="secG" style="display:flex;flex-direction:column;gap:.5rem">
         <div class="seg" id="fallSeg"><button data-v="0">Fall 1</button><button data-v="1">Fall 2</button><button data-v="2">Fall 3</button><button data-v="3">Fall 4</button></div>
         <table class="fall" id="fallTab"></table>
-        <div class="lab">Dein Ergebnis: Tempo vor dem Stoß</div>
+        <div class="seg" id="reibSeg"><button data-v="1">mit Reibung</button><button data-v="0">ohne Reibung</button></div>
+        <div class="lab" id="ergLab">Dein Ergebnis: Tempo vor dem Stoß</div>
         <div class="row"><label for="uA">Auto A</label><input id="uA" type="range" min="10" max="120" step="1" value="50"><output id="uAo"></output></div>
         <div class="row"><label for="uB">Auto B</label><input id="uB" type="range" min="10" max="120" step="1" value="50"><output id="uBo"></output></div>
-        <div class="btns"><button id="tipp">💡 Tipp</button><button id="drucken">🖨 Gutachtenbogen</button><button id="loesung" class="nurL">Lösung einsetzen</button></div>
+        <div class="btns"><button id="tipp">💡 Tipp</button><button id="drucken">🖨 Bogen drucken</button><button id="loesung" class="nurL">Lösung einsetzen</button></div>
       </div>
 
       <!-- Luftkissentisch (nur Lehreransicht) -->
@@ -166,11 +209,10 @@
         <div class="row"><label for="b">Versatz b</label><input id="b" type="range" min="-10" max="10" step="0.5" value="5"><output id="bo"></output></div>
         <div class="row"><label for="k">Stoßzahl k</label><input id="k" type="range" min="0" max="1" step="0.05" value="1"><output id="ko"></output></div>
         <div class="seg" id="haftSeg"><button data-v="0">prallen ab</button><button data-v="1">haften zusammen</button></div>
-        <div class="seg" id="strobSeg"><button data-v="1">Stroboskop an</button><button data-v="0">aus</button></div>
-        <div class="btns"><button id="notieren">Messwert notieren</button><button id="csv">⤓ Tabelle (0)</button></div>
+        <div class="btns"><button id="strob">Stroboskop</button><button id="notieren">Messwert notieren</button><button id="csv">⤓ Tabelle (0)</button></div>
       </div>
 
-      <div class="btns">
+      <div class="btns" id="startzeile">
         <button id="go" class="go" title="Start bzw. im Nachbau prüfen">▶ Start</button>
         <button id="reset">Zurücksetzen</button>
         <button id="tempo" title="Zeitlupe ein/aus">Zeitlupe</button>
@@ -179,6 +221,7 @@
     <div>
       <table id="vals"></table>
       <div id="expl"></div>
+      <button id="formelKlapp" class="nurL">▸ Rechnung zeigen</button>
       <div id="formelBox" class="hidden"></div>
     </div>
   </div>
@@ -255,7 +298,7 @@
   const FAELLE = [
     { name:"Kreuzung Hauptstraße", mA:1200, mB:1800, nA:"Kleinwagen", nB:"Kombi", phi:90, s:12.0, al:60, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 },
     { name:"Regen am Markt", mA:950, mB:2600, nA:"Kleinstwagen", nB:"Transporter", phi:90, s:16.5, al:56, road:"nass", mu:0.3, muLo:0.25, muHi:0.35, lim:50 },
-    { name:"Ampel ausgefallen", mA:1500, mB:1100, nA:"Limousine", nB:"Kleinwagen", phi:90, s:13.5, al:52, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 },
+    { name:"Ampel ausgefallen", mA:1500, mB:1100, nA:"Limousine", nB:"Kleinwagen", phi:90, s:13.5, al:51, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 },
     { name:"Schräge Einmündung", mA:1400, mB:1700, nA:"Kompaktwagen", nB:"SUV", phi:60, s:18.7, al:38, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 }
   ];
   function loese(F, mu) {
@@ -305,11 +348,70 @@
   }
 
   // =====================================================================
+  // Modell Reibung: Auto auf ebener Straße, bei t = 0 blockieren die Räder, danach nur Gleitreibung
+  // =====================================================================
+  const RT0 = 0.8, RCOL = ["#00838f", "#e67e22", "#7b3fa0", "#5d7a00"], FCOL = { G:"#37474f", N:"#00838f", R:"#d9480f", v:"#2563b0" };
+  function bremse(c) {   // m, v (m/s), mu
+    const a = c.mu * G; return Object.assign({}, c, { T0:RT0, a, tS:c.v / a, s:c.v * c.v / (2 * a), FG:c.m * G, FN:c.m * G, FR:c.mu * c.m * G, p:c.m * c.v });
+  }
+  const reibWeg = (B, t) => { if (t <= 0) return B.v * t; const q = Math.min(t, B.tS); return B.v * q - 0.5 * B.a * q * q; };
+  const reibV = (B, t) => t <= 0 ? B.v : Math.max(0, B.v - B.a * t);
+  const FRAGEN = {
+    1:{ basis:{ m:1000, v:50, road:"trocken" }, neu:{ m:2000, v:50, road:"trocken" }, o:["kürzer", "gleich weit", "weiter"], r:1,
+        text:"Fahrt 1 war mit 1000 kg. Jetzt ist das Auto <b>doppelt so schwer</b>, bei gleichem Tempo. Wie weit rutscht es?",
+        ok:"Die Reibungskraft ist doppelt so groß. Das Auto hat aber auch doppelt so viel Impuls, den sie wegnehmen muss. Beides gleicht sich aus: Die Masse ist für den Rutschweg egal." },
+    2:{ basis:{ m:1200, v:40, road:"trocken" }, neu:{ m:1200, v:80, road:"trocken" }, o:["gleich weit", "doppelt so weit", "viermal so weit"], r:2,
+        text:"Fahrt 1 war mit 40 km/h. Jetzt fährt das Auto <b>doppelt so schnell</b>. Wie weit rutscht es?",
+        ok:"Die Reibungskraft ist gleich, der Impuls doppelt so groß: Das Rutschen dauert doppelt so lang. In dieser Zeit ist das Auto im Mittel auch noch doppelt so schnell. Zusammen: viermal so weit." },
+    3:{ basis:{ m:1200, v:50, road:"trocken" }, neu:{ m:1200, v:50, road:"nass" }, o:["halb so weit", "doppelt so weit", "viermal so weit"], r:1,
+        text:"Fahrt 1 war auf trockener Straße. Jetzt ist sie <b>nass</b>, die Reibungskraft ist nur halb so groß. Wie weit rutscht das Auto?",
+        ok:"Die halbe Reibungskraft braucht doppelt so lang, um denselben Impuls wegzunehmen. Das mittlere Tempo ist gleich, also ist der Weg doppelt so lang." }
+  };
+  const HS = [   // Herleitung: erst Voraussetzungen, dann die Gleichungskette (beginnt mit der gesuchten Größe s)
+    { f:"Die Straße ist eben. Wie groß ist die Normalkraft F<sub>N</sub>, mit der sie das Auto trägt?", o:["so groß wie die Gewichtskraft", "halb so groß wie die Gewichtskraft", "so groß wie die Reibungskraft"], r:0,
+      tipp:"Vergleiche die beiden senkrechten Pfeile im Bild. Das Auto wird weder angehoben, noch sinkt es ein.", v:"F<sub>N</sub> = F<sub>G</sub> = m·g" },
+    { f:"Die Gleitreibungszahl µ sagt, welcher Anteil der Normalkraft als Reibungskraft wirkt (µ = 0,6 heißt 60 %). Also ist F<sub>R</sub> gleich …", o:["F<sub>N</sub> / µ", "µ · F<sub>N</sub>", "F<sub>N</sub> − µ"], r:1,
+      tipp:"Wie rechnest du 60 % von einer Zahl aus?", v:"F<sub>R</sub> = µ·F<sub>N</sub> = µ·m·g" },
+    { f:"Das Auto hat den Impuls m·v. Die Reibungskraft nimmt ihm in jeder Sekunde gleich viel davon weg. Nach welcher Zeit t ist er null?", o:["t = F<sub>R</sub> / (m·v)", "t = m·v·F<sub>R</sub>", "t = m·v / F<sub>R</sub>"], r:2,
+      tipp:"Beispiel: 16 000 N·s Impuls, 8 000 N Reibungskraft. In jeder Sekunde verschwinden 8 000 N·s. Wie lange reicht der Impuls?", v:"t = m·v / F<sub>R</sub>" },
+    { f:"Das Tempo sinkt gleichmäßig von v auf 0. Wie groß ist der Rutschweg s in der Zeit t?", o:["s = ½·v·t", "s = v·t", "s = 2·v·t"], r:0,
+      tipp:"Im Mittel ist das Auto halb so schnell wie am Anfang. Im Diagramm ist es die Dreiecksfläche unter der Linie.", k:"s = ½·v·t" },
+    { f:"Setze die Zeit t von oben ein. Was entsteht?", o:["½·v · F<sub>R</sub> / (m·v)", "½·v · m·v / F<sub>R</sub>", "½ · m·v / F<sub>R</sub>"], r:1,
+      tipp:"Ersetze nur t. Das ½·v davor bleibt stehen.", k:"&nbsp;&nbsp;= ½·v · m·v / F<sub>R</sub> = m·v² / (2·F<sub>R</sub>)" },
+    { f:"Setze F<sub>R</sub> = µ·m·g ein. Was steht dann im Nenner?", o:["2·µ·g", "2·m·g", "2·µ·m·g"], r:2,
+      tipp:"Der Nenner war 2·F<sub>R</sub>.", k:"&nbsp;&nbsp;= m·v² / (2·µ·m·g)" },
+    { f:"Eine Größe steht im Zähler und im Nenner und kürzt sich weg. Welche?", o:["die Masse m", "das Tempo v", "die Gleitreibungszahl µ"], r:0,
+      tipp:"Schau dir die letzte Zeile der Kette an.", k:"&nbsp;&nbsp;= v² / (2·µ·g)" },
+    { f:"Im Gutachten kennst du s und suchst v. Löse nach v auf.", o:["v = 2·µ·g·s", "v = √(2·µ·g·s)", "v = √(s / (2·µ·g))"], r:1,
+      tipp:"Erst mit 2·µ·g malnehmen, dann die Wurzel ziehen.", k:"<b>v = √(2·µ·g·s)</b>" }
+  ];
+  let RB = null;
+  const roadMu = r => ROAD[r].mu;
+  function fahrtMerken() {
+    const r = S.R, B = RB, alt = r.runs.find(q => q.m === r.m && q.v === r.v && Math.abs(q.mu - B.mu) < 1e-9);
+    if (alt) return;
+    r.runs.push({ nr:++r.zaehler, m:r.m, v:r.v, mu:B.mu, s:B.s, tS:B.tS }); if (r.runs.length > 4) r.runs.shift();
+  }
+  const muName = mu => Math.abs(mu - 0.6) < 1e-9 ? "trocken" : Math.abs(mu - 0.3) < 1e-9 ? "nass" : "µ = " + fmt(mu, 2);
+  function reglerR() { const r = S.R; $("mR").value = r.m; $("vR").value = r.v; $("muR").value = r.mu; }
+  function frage(n) {
+    const r = S.R; r.frage = n; r.antw = null; r.runs = []; r.zaehler = 0; r.teil = "versuch";
+    if (n < 4) {
+      const q = FRAGEN[n], b = q.basis, B = bremse({ m:b.m, v:b.v / 3.6, mu:roadMu(b.road) });
+      r.runs.push({ nr:++r.zaehler, m:b.m, v:b.v, mu:B.mu, s:B.s, tS:B.tS });
+      r.m = q.neu.m; r.v = q.neu.v; r.mu = roadMu(q.neu.road);
+    } else { r.mu = FAELLE[S.G.fall].mu; r.v = 60; }
+    reglerR(); neustart();
+  }
+
+
+  // =====================================================================
   // Zustand
   // =====================================================================
   const S = { mode:"erforschen", teach:false, view:"3d", fs:1, run:false, t:-1, tempo:0.35, done:false,
               E:{ mA:1200, vA:50, mB:1800, vB:50, phi:90, road:"trocken", arr:"aus", pred:null },
-              G:{ fall:0, uA:50, uB:50, tipp:0, geprueft:false },
+              R:{ teil:"versuch", m:1200, v:50, mu:0.6, dia:"v", frage:0, antw:null, runs:[], zaehler:0, tempo:1, h:{ i:0, falsch:[], tipp:false } },
+              G:{ fall:0, uA:50, uB:50, tipp:0, geprueft:false, reib:true, n:0, urteil:{ A:null, B:null } },
               L:{ m1:0.2, m2:0.2, v1:0.4, v2:0, w2:180, b:5, k:1, haft:false, strob:true, liste:[] } };
   let K = null, KP = null, KS = null, LK = null;   // Erforschen, Polizei, Nachbau, Luftkissen
 
@@ -320,22 +422,26 @@
       const F = FAELLE[S.G.fall], l = loese(F, F.mu);
       KP = crash({ mA:F.mA, mB:F.mB, vA:l.vA, vB:l.vB, phi:F.phi, mu:F.mu });
       KS = crash({ mA:F.mA, mB:F.mB, vA:S.G.uA / 3.6, vB:S.G.uB / 3.6, phi:F.phi, mu:F.mu });
+    } else if (S.mode === "reibung") {
+      RB = bremse({ m:S.R.m, v:S.R.v / 3.6, mu:S.R.mu });
     } else {
       const l = S.L; LK = lufti({ m1:l.m1, m2:l.m2, v1:l.v1, v2:l.v2, w2:l.w2, b:l.b / 100, k:l.k, haft:l.haft });
     }
   }
   function neustart() { S.run = false; S.done = false; if (S.mode === "gutachten") S.G.geprueft = false; rechne(); S.t = start(); outs(); draw(); }
-  function start() { return S.mode === "luftkissen" ? 0 : -((S.mode === "gutachten" ? KS : K) || { T0:1 }).T0; }
+  function start() { return S.mode === "luftkissen" ? 0 : -((S.mode === "gutachten" ? KS : S.mode === "reibung" ? RB : K) || { T0:1 }).T0; }
 
   // =====================================================================
   // Zeichnen: Grundlagen
   // =====================================================================
   let CW = 0, CH = 0, k = 10, ox = 0, oy = 0;
-  const wx = x => ox + (x - XMIN) * k, wy = y => oy + (YMAX - y) * k;
+  let zoom = 1;   // Maßstabsstufe: 1, nur bei sehr langen Spuren 2, 3, 5 oder 8 (mit rotem Hinweis)
+  const wx = x => ox + (x - XMIN * zoom) * k, wy = y => oy + (YMAX * zoom - y) * k;
   function resize() {
     const phone = window.innerWidth <= 640 && !document.body.classList.contains("nopanel");
-    if (phone) { const w = stage.clientWidth || window.innerWidth; stage.style.height = Math.round(S.mode === "luftkissen" ? w * 1.25 : w * 0.95) + "px"; }
+    if (phone) { const w = stage.clientWidth || window.innerWidth; stage.style.height = Math.round(S.mode === "luftkissen" ? w * 1.25 : S.mode === "reibung" ? w * 1.35 : w * 0.95) + "px"; }
     else stage.style.height = "";
+    document.body.classList.toggle("hoch", phone && parseFloat(stage.style.height) > window.innerHeight * 0.46);   // hohe Bilder bleiben auf dem Handy nicht oben stehen
     const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
     CW = r.width; CH = r.height;
     cv.width = Math.max(1, Math.round(CW * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
@@ -362,8 +468,9 @@
     ctx.fillStyle = col || "#1d2733"; ctx.font = F(size, bold ? "bold" : "");
     const w1 = ctx.measureText(main).width; ctx.font = F(size * 0.72, bold ? "bold" : ""); const w2 = ctx.measureText(idx).width;
     let x0 = x; if (align === "center") x0 = x - (w1 + w2) / 2; else if (align === "right") x0 = x - w1 - w2;
-    ctx.textAlign = "left"; ctx.font = F(size, bold ? "bold" : ""); ctx.fillText(main, x0, y);
-    ctx.font = F(size * 0.72, bold ? "bold" : ""); ctx.fillText(idx, x0 + w1 + 0.5, y + size * 0.28);
+    ctx.textAlign = "left"; ctx.lineJoin = "round"; ctx.lineWidth = 4; ctx.strokeStyle = "rgba(255,255,255,.92)"; const dy = size * 0.28 * S.fs;
+    ctx.font = F(size, bold ? "bold" : ""); ctx.strokeText(main, x0, y); ctx.font = F(size * 0.72, bold ? "bold" : ""); ctx.strokeText(idx, x0 + w1 + 0.5, y + dy);
+    ctx.fillText(idx, x0 + w1 + 0.5, y + dy); ctx.font = F(size, bold ? "bold" : ""); ctx.fillText(main, x0, y);
     return w1 + w2;
   }
   function label(txt, x, y, size, col, align) {
@@ -386,6 +493,7 @@
 
   // ---------- Kreuzung ----------
   function band(q, e, hw, ext) {   // Streifen um die Linie q + s·e
+    ext *= zoom;
     const n = { x:-e.y, y:e.x };
     ctx.beginPath();
     ctx.moveTo(wx(q.x - e.x * ext + n.x * hw), wy(q.y - e.y * ext + n.y * hw));
@@ -403,13 +511,19 @@
       const g = ctx.createLinearGradient(0, 0, CW, CH); g.addColorStop(0, "#9cbf78"); g.addColorStop(1, "#86ad66");
       ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
       ctx.fillStyle = "#cfccc4"; band(qA, eA, HW + 2.6, 120); ctx.fill(); band(qB, eB, HW + 2.6, 120); ctx.fill();
-      ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1;
+      // Oberhalb der Straße A ist alles befestigt: Die Autos rutschen überall auf demselben Belag
+      const yo = wy(qA.y + HW); ctx.fillStyle = asphaltMuster(); ctx.fillRect(0, 0, CW, yo); ctx.fillStyle = "rgba(255,255,255,.34)"; ctx.fillRect(0, 0, CW, yo);
     }
     ctx.fillStyle = sym ? "#eef0f3" : asphaltMuster();
     band(qA, eA, HW, 120); ctx.fill(); band(qB, eB, HW, 120); ctx.fill();
     if (sym) { ctx.strokeStyle = "#9aa3ae"; ctx.lineWidth = 1.2; band(qA, eA, HW, 120); ctx.stroke(); band(qB, eB, HW, 120); ctx.stroke(); }
     else { ctx.strokeStyle = "#e9e7e2"; ctx.lineWidth = Math.max(1.5, 0.25 * k); band(qA, eA, HW + 0.12, 120); ctx.stroke(); band(qB, eB, HW + 0.12, 120); ctx.stroke();
-      ctx.fillStyle = asphaltMuster(); band(qA, eA, HW, 120); ctx.fill(); band(qB, eB, HW, 120); ctx.fill(); }
+      ctx.fillStyle = asphaltMuster(); band(qA, eA, HW, 120); ctx.fill(); band(qB, eB, HW, 120); ctx.fill();
+      if (KK.mu < 0.45) {   // nasser Belag: dunkler, mit Glanzflecken
+        ctx.fillStyle = "rgba(24,48,86,.3)"; ctx.fillRect(0, 0, CW, wy(qA.y + HW)); band(qA, eA, HW, 120); ctx.fill(); ctx.save(); ctx.beginPath(); ctx.rect(0, wy(qA.y - HW), CW, CH); ctx.clip(); band(qB, eB, HW, 120); ctx.fill(); ctx.restore();
+        let z = 5; const rnd = () => (z = (z * 16807) % 2147483647) / 2147483647; ctx.fillStyle = "rgba(214,232,247,.22)";
+        for (let i = 0; i < 26; i++) { const px = rnd() * CW, py = rnd() * wy(qA.y - HW + 1); ctx.beginPath(); ctx.ellipse(px, py, (0.6 + rnd() * 1.4) * 18, (0.2 + rnd() * .3) * 18, 0, 0, 7); ctx.fill(); }
+      } }
     // Mittellinien gestrichelt, nicht im Kreuzungsbereich
     const innen = (pt, q, e) => Math.abs((pt.x - q.x) * -e.y + (pt.y - q.y) * e.x) < HW + 1;
     ctx.strokeStyle = sym ? "#b8c0ca" : "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1.2, 0.15 * k);
@@ -475,46 +589,43 @@
     auto(carPos(KK, "B", t), KK.angB, KK.dB, COL.B, "B", art || (sym ? "sym" : "3d"));
     auto(carPos(KK, "A", t), KK.angA, KK.dA, COL.A, "A", art || (sym ? "sym" : "3d"));
   }
-  function massstab() {
-    const x = 14, L = 10 * k, y = (CW < 560 ? 54 : 10) + (S.mode === "gutachten" ? 56 : 36) * S.fs + 36 * S.fs;
-    kasten(x - 8, y - 20 * S.fs - 8, L + 16 + 70 * S.fs, 20 * S.fs + 20);
-    ctx.fillStyle = "#1d2733"; ctx.fillRect(x, y, L, 4); ctx.fillRect(x, y - 5, 2, 14); ctx.fillRect(x + L - 2, y - 5, 2, 14); ctx.fillRect(x + L / 2 - 1, y - 2, 2, 8);
-    ctx.font = F(13); ctx.textAlign = "left"; ctx.fillText("10 m", x + L + 8, y + 6);
-    ctx.font = F(11); ctx.fillStyle = "#5b6675"; ctx.fillText("fester Maßstab", x, y - 8);
+  // Maßstäbe in einem Kasten in der freien Ecke unten: Länge und (wenn eingeschaltet) Impulspfeile
+  function massstab(KK, pfeil) {
+    const L = 10 * zoom * k, tL = 10 * zoom + " m" + (zoom > 1 ? "  (Maßstab 1:" + zoom + " verkleinert)" : ""), Lp = pfeil ? 20000 / PSKALA * zoom * k : 0, tp = "Impulspfeil für 20 000 N·s";
+    ctx.font = F(12); const z = 20 * S.fs, b = Math.max(L, Lp, ctx.measureText(tL).width, pfeil ? ctx.measureText(tp).width : 0) + 22, h = (pfeil ? 4 : 2) * z + 6, x = KK.phi > 100 ? 8 : CW - b - 8, y = CH - h - 6;
+    kasten(x, y, b, h); ctx.textAlign = "left"; const x0 = x + 11, y1 = y + z * 1.45;
+    ctx.fillStyle = zoom > 1 ? "#b3141a" : "#1d2733"; ctx.fillText(tL, x0, y + z * .85);
+    ctx.fillRect(x0, y1, L, 3); ctx.fillRect(x0, y1 - 5, 2, 13); ctx.fillRect(x0 + L - 2, y1 - 5, 2, 13); ctx.fillRect(x0 + L / 2 - 1, y1 - 2, 2, 7);
+    if (pfeil) { ctx.fillStyle = "#1d2733"; ctx.fillText(tp, x0, y + z * 2.85); arrow(x0, y + z * 3.5, x0 + Lp, y + z * 3.5, COL.P, 3); }
   }
   function impulsPfeile(KK, t) {
     const a = S.E.arr; if (a === "aus") return;
-    const P = v => v / PSKALA;   // N·s → m im Bild
+    const P = v => v / PSKALA * zoom;   // N·s → m im Bild
     const fs = 17;
     if (a === "autos" && t < 0) {
       const pa = carPos(KK, "A", t), pb = carPos(KK, "B", t);
-      arrow(wx(pa.x), wy(pa.y), wx(pa.x + P(KK.pA.x)), wy(pa.y + P(KK.pA.y)), COL.A, 4);
-      arrow(wx(pb.x), wy(pb.y), wx(pb.x + P(KK.pB.x)), wy(pb.y + P(KK.pB.y)), COL.B, 4);
+      halo(wx(pa.x), wy(pa.y), wx(pa.x + P(KK.pA.x)), wy(pa.y + P(KK.pA.y)), COL.A, 4);
+      halo(wx(pb.x), wy(pb.y), wx(pb.x + P(KK.pB.x)), wy(pb.y + P(KK.pB.y)), COL.B, 4);
       sub("p", "A", wx(pa.x + P(KK.pA.x) / 2), wy(pa.y) - 0.9 * KK.dA.W * k, fs, COL.A, "center", true);
       sub("p", "B", wx(pb.x) - 1.1 * KK.dB.W * k, wy(pb.y + P(KK.pB.y) / 2), fs, COL.B, "center", true);
     } else if (a === "autos") {
-      arrow(wx(0), wy(0), wx(P(KK.p.x)), wy(P(KK.p.y)), COL.P, 4);
-      label("Impuls direkt nach dem Stoß", wx(P(KK.p.x)) + 8, wy(P(KK.p.y)) - 6, 13, COL.P);
+      halo(wx(0), wy(0), wx(P(KK.p.x)), wy(P(KK.p.y)), COL.P, 4);
+      label("Impuls direkt nach dem Stoß", wx(0) + 10, wy(0) + 22 * S.fs, 14, COL.P);
     }
     if (a === "kette") {
       const ex = P(KK.pA.x), ey = P(KK.pA.y);
-      arrow(wx(0), wy(0), wx(ex), wy(ey), COL.A, 4);
-      arrow(wx(ex), wy(ey), wx(ex + P(KK.pB.x)), wy(ey + P(KK.pB.y)), COL.B, 4);
-      arrow(wx(0), wy(0), wx(P(KK.p.x)), wy(P(KK.p.y)), COL.P, 3.5, [8, 5]);
-      sub("p", "A", wx(ex / 2), wy(ey / 2) + 20, fs, COL.A, "center", true);
+      halo(wx(0), wy(0), wx(ex), wy(ey), COL.A, 4);
+      halo(wx(ex), wy(ey), wx(ex + P(KK.pB.x)), wy(ey + P(KK.pB.y)), COL.B, 4);
+      halo(wx(0), wy(0), wx(P(KK.p.x)), wy(P(KK.p.y)), COL.P, 3.5, [8, 5]);
+      sub("p", "A", wx(ex / 2), wy(ey / 2) + 22 * S.fs, fs, COL.A, "center", true);
       sub("p", "B", wx(ex + P(KK.pB.x) / 2) + 22, wy(ey + P(KK.pB.y) / 2), fs, COL.B, "center", true);
-      label("Summe", wx(P(KK.p.x) / 2) - 12, wy(P(KK.p.y) / 2) - 10, 13, COL.P, "right");
+      label("Gesamtimpuls", wx(P(KK.p.x) / 2) - 12, wy(P(KK.p.y) / 2) - 10, 13, COL.P, "right");
     }
-    // Pfeilmaßstab
-    const L = 20000 / PSKALA * k, tx = "Pfeil für 20 000 N·s"; ctx.font = F(12); const bw = Math.max(L, ctx.measureText(tx).width), x = CW - bw - 22, y = CH - 22;
-    kasten(x - 10, y - 30 * S.fs, bw + 20, 30 * S.fs + 14);
-    arrow(x, y, x + L, y, "#1d2733", 2.5);
-    ctx.font = F(12); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(tx, x, y - 9);
   }
   function vermutung(KK) {
     const p = S.E.pred; if (p === null) return;
-    const L = 14, x = Math.cos(p * RAD) * L, y = Math.sin(p * RAD) * L;
-    arrow(wx(0), wy(0), wx(x), wy(y), COL.V, 3.5, [10, 6]);
+    const L = 14 * zoom, x = Math.cos(p * RAD) * L, y = Math.sin(p * RAD) * L;
+    halo(wx(0), wy(0), wx(x), wy(y), COL.V, 3.5, [10, 6]);
     label("Vermutung", wx(x) + (x > 0 ? 8 : -8), wy(y) - 8, 14, COL.V, x > 0 ? "left" : "right");
   }
   function schwerpunkt(KK, t) {
@@ -524,7 +635,7 @@
     const d = t < 0 ? KK.V * t : weg(KK, t), x = wx(KK.u.x * d), y = wy(KK.u.y * d), r = 7;
     ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
     ctx.fillStyle = "#1d2733"; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2, 0); ctx.lineTo(x, y); ctx.arc(x, y, r, Math.PI / 2, Math.PI); ctx.fill();
-    label("Schwerpunkt", x + 10, y + 18, 12, "#1d2733");
+    label(S.mode === "erforschen" && S.E.arr !== "aus" ? "S" : "Schwerpunkt", x + 10, y + 18, 12, "#1d2733");
   }
   function zeitAnzeige(KK) {
     const t = S.t; let s;
@@ -533,71 +644,78 @@
     const ty = CW < 560 ? 54 : 10; kasten(10, ty, w + 20, 22 * S.fs + 10); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(s, 20, ty + 18 * S.fs);
   }
 
-  function weltLayout() {
-    const top = CW < 560 ? 54 : 6;
+  function weltLayout(KK) {
+    const top = CW < 560 && !S.druck ? 54 : 6, x = KK.u.x * KK.s, y = KK.u.y * KK.s, noetig = Math.max((x + 1.5) / XMAX, (y + 1.5) / YMAX, (x - 1.5) / XMIN);
+    zoom = [1, 2, 3, 5].find(q => q >= noetig) || 8;
     k = Math.min((CW - 8) / (XMAX - XMIN), (CH - top - 6) / (YMAX - YMIN));
-    ox = (CW - (XMAX - XMIN) * k) / 2; oy = top + (CH - top - 6 - (YMAX - YMIN) * k) / 2;
+    ox = (CW - (XMAX - XMIN) * k) / 2; oy = top + (CH - top - 6 - (YMAX - YMIN) * k) / 2; k /= zoom;
   }
   function drawErforschen() {
-    weltLayout(); const KK = K, t = S.t;
+    const KK = K, t = S.t; weltLayout(KK);
     strassen(KK);
     const sp = S.E.arr !== "aus" ? (S.view === "sym" ? "rgba(40,40,40,.2)" : "rgba(18,18,18,.18)") : (S.view === "sym" ? "rgba(40,40,40,.4)" : "rgba(18,18,18,.3)");
     spuren(KK, t, sp); if (t >= 0) splitter(KK);
     if (S.done && t >= 0) {
       ctx.setLineDash([2, 5]); ctx.strokeStyle = COL.P; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(KK.u.x * (KK.s + 6)), wy(KK.u.y * (KK.s + 6))); ctx.stroke(); ctx.setLineDash([]);
     }
-    vermutung(KK); schwerpunkt(KK, t);
-    autos(KK, t);
+    vermutung(KK);
+    autos(KK, t); schwerpunkt(KK, t);
     impulsPfeile(KK, t);
-    zeitAnzeige(KK); massstab();
+    zeitAnzeige(KK); massstab(KK, S.E.arr !== "aus");
     if (S.E.pred === null && !S.run && t < 0) {
       const s = "Tippe ins Bild: Wohin rutschen die Autos nach dem Stoß?";
-      ctx.font = F(15, "600"); const w = Math.min(ctx.measureText(s).width, CW - 40), x = (CW - w) / 2, y = (CW < 560 ? 54 : 10) + 110 * S.fs;
+      ctx.font = F(15, "600"); const w = Math.min(ctx.measureText(s).width, CW - 40), x = (CW - w) / 2, y = (CW < 560 ? 54 : 10) + 62 * S.fs;
       kasten(x - 10, y - 20 * S.fs, w + 20, 28 * S.fs); ctx.fillStyle = COL.V; ctx.textAlign = "left"; ctx.fillText(s, x, y, CW - 40);
     }
-    if (KK.u.x * KK.s > XMAX - 2 || KK.u.y * KK.s > YMAX - 2 || KK.u.x * KK.s < XMIN + 2) label("Die Spur läuft aus dem Bild (fester Maßstab).", wx(-10), wy(17) + 40 * S.fs, 14, "#b3141a");
+  }
+  // Maßlinie mit hellem Rand, damit sie auch auf dem Asphalt gut zu sehen ist
+  function maszstrich() {
+    const c = ctx.strokeStyle, l = ctx.lineWidth; ctx.strokeStyle = "rgba(255,255,255,.75)"; ctx.lineWidth = l + 3; ctx.stroke(); ctx.strokeStyle = c; ctx.lineWidth = l; ctx.stroke();
   }
   function drawGutachten() {
-    weltLayout(); const t = S.t, Fa = FAELLE[S.G.fall], aktiv = S.G.geprueft;
+    const t = S.t, Fa = FAELLE[S.G.fall], aktiv = S.G.geprueft; weltLayout(aktiv && KS.s > KP.s ? KS : KP);
     strassen(KP);
     // Spuren der Polizei
     spuren(KP, KP.tS + 1, S.view === "sym" ? "rgba(40,40,40,.45)" : "rgba(18,18,18,.35)"); splitter(KP);
     if (aktiv) spuren(KS, t, "rgba(123,63,160,.5)");
     // Fahrtrichtungen laut Zeugen
-    const fr = (e, r, lab) => { const t = lab === "A" ? (r.x - XMIN - 1) / e.x : (r.y - YMIN - 1) / e.y;
-      const a = { x:r.x - e.x * t, y:r.y - e.y * t }, b = { x:r.x - e.x * (t - 5), y:r.y - e.y * (t - 5) };
-      arrow(wx(a.x), wy(a.y), wx(b.x), wy(b.y), "rgba(255,255,255,.9)", 5); arrow(wx(a.x), wy(a.y), wx(b.x), wy(b.y), S.view === "sym" ? "#5b6675" : "#2b3540", 2.5); };
+    const fr = (e, r, lab) => { const t = lab === "A" ? (r.x - XMIN * zoom - 1) / e.x : (r.y - YMIN * zoom - 1) / e.y;
+      const a = { x:r.x - e.x * t, y:r.y - e.y * t }, b = { x:r.x - e.x * (t - 5 * zoom), y:r.y - e.y * (t - 5 * zoom) };
+      const c = lab === "A" ? COL.A : COL.B; halo(wx(a.x), wy(a.y), wx(b.x), wy(b.y), c, 3);
+      if (lab === "A") label("Auto A", wx(a.x) + 2, wy(a.y) - 9, 13, c); else label("Auto B", wx(a.x) + 9, wy(a.y) - 4, 13, c); };
     fr(KP.eA, KP.rA, "A"); fr(KP.eB, KP.rB, "B");
     // Vermessung: Rutschweg und Winkel
     const u = KP.u, s = Fa.s;
-    ctx.setLineDash([7, 5]); ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(9), wy(0)); ctx.stroke(); ctx.setLineDash([]);
+    if (zoom < 3) {   // bei stark verkleinertem Bild wäre die Bemaßung unlesbar
+    ctx.setLineDash([7, 5]); ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(9), wy(0)); maszstrich(); ctx.setLineDash([]);
     const n = { x:-u.y, y:u.x }, off = 4.5, a1 = { x:n.x * off, y:n.y * off }, a2 = { x:u.x * s + n.x * off, y:u.y * s + n.y * off };
     ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.beginPath();
     ctx.moveTo(wx(n.x * 1.2), wy(n.y * 1.2)); ctx.lineTo(wx(a1.x + n.x * 0.7), wy(a1.y + n.y * 0.7));
-    ctx.moveTo(wx(u.x * s + n.x * 1.2), wy(u.y * s + n.y * 1.2)); ctx.lineTo(wx(a2.x + n.x * 0.7), wy(a2.y + n.y * 0.7)); ctx.stroke(); ctx.setLineDash([]);
-    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(a1.x), wy(a1.y)); ctx.lineTo(wx(a2.x), wy(a2.y)); ctx.stroke();
-    for (const q of [a1, a2]) { ctx.beginPath(); ctx.moveTo(wx(q.x - (u.x + n.x) * 0.5), wy(q.y - (u.y + n.y) * 0.5)); ctx.lineTo(wx(q.x + (u.x + n.x) * 0.5), wy(q.y + (u.y + n.y) * 0.5)); ctx.stroke(); }
+    ctx.moveTo(wx(u.x * s + n.x * 1.2), wy(u.y * s + n.y * 1.2)); ctx.lineTo(wx(a2.x + n.x * 0.7), wy(a2.y + n.y * 0.7)); maszstrich(); ctx.setLineDash([]);
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(a1.x), wy(a1.y)); ctx.lineTo(wx(a2.x), wy(a2.y)); maszstrich();
+    for (const q of [a1, a2]) { ctx.beginPath(); ctx.moveTo(wx(q.x - (u.x + n.x) * 0.5), wy(q.y - (u.y + n.y) * 0.5)); ctx.lineTo(wx(q.x + (u.x + n.x) * 0.5), wy(q.y + (u.y + n.y) * 0.5)); maszstrich(); }
     { const mx = wx((a1.x + a2.x) / 2), my = wy((a1.y + a2.y) / 2); let an = -Math.atan2(u.y, u.x); if (an < -Math.PI / 2) an += Math.PI; if (an > Math.PI / 2) an -= Math.PI;
-      ctx.save(); ctx.translate(mx, my); ctx.rotate(an); label("Rutschweg " + fmt(s, 1) + " m", 0, -n.x * Math.sin(an) - n.y * Math.cos(an) > 0 ? 18 * S.fs : -8, 14, "#1d2733", "center"); ctx.restore(); }
-    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(wx(0), wy(0), 6 * k, -Fa.al * RAD, 0); ctx.stroke();
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(an); label("Rutschweg " + fmt(s, 1) + " m", 0, -n.x * Math.sin(an) - n.y * Math.cos(an) > 0 ? 24 * S.fs : -13, 14, "#1d2733", "center"); ctx.restore(); }
+    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(wx(0), wy(0), 6 * k, -Fa.al * RAD, 0); maszstrich();
     label(Fa.al + "°", wx(Math.cos(Fa.al / 2 * RAD) * 7.3), wy(Math.sin(Fa.al / 2 * RAD) * 7.3) + 5, 14, "#1d2733", "left");
     if (Fa.phi !== 90) {
-      ctx.setLineDash([7, 5]); ctx.strokeStyle = "#5b6675"; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(-KP.eB.x * 9), wy(-KP.eB.y * 9)); ctx.stroke(); ctx.setLineDash([]);
-      ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(-9), wy(0)); ctx.stroke();
-      ctx.beginPath(); ctx.arc(wx(0), wy(0), 4 * k, Math.PI - Fa.phi * RAD, Math.PI); ctx.stroke();
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = "#5b6675"; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(-KP.eB.x * 9), wy(-KP.eB.y * 9)); maszstrich(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(-9), wy(0)); maszstrich();
+      ctx.beginPath(); ctx.arc(wx(0), wy(0), 4 * k, Math.PI - Fa.phi * RAD, Math.PI); maszstrich();
       label("φ = " + Fa.phi + "°", wx(-Math.cos((Fa.phi / 2) * RAD) * 6.5), wy(-Math.sin((Fa.phi / 2) * RAD) * 6.5), 13, "#1d2733", "right");
+    }
     }
     // Endlage
     if (aktiv) { autos(KP, KP.tS + 1, "geist"); autos(KS, t); }
     else autos(KP, KP.tS + 1);
     if (S.teach && aktiv) schwerpunkt(KS, t);
     // Stempel
-    const tt = "Spurenskizze der Polizei · Fall " + (S.G.fall + 1), t2 = aktiv ? "lila = deine Spur, gestrichelt = Endlage laut Polizei" : "Splitter = Ort des Zusammenstoßes";
+    const tt = "Spurenskizze · Fall " + (S.G.fall + 1) + ": " + Fa.name, eng = CW < 560 && !S.druck && !aktiv, t2 = eng ? "" : aktiv ? "lila = deine Spur, gestrichelt = Endlage laut Polizei" : "Splitter = Ort des Zusammenstoßes";
     ctx.font = F(12); const w2 = ctx.measureText(t2).width; ctx.font = F(14, "bold"); const w = Math.max(ctx.measureText(tt).width, w2);
-    const ty = CW < 560 ? 54 : 10; kasten(10, ty, w + 20, 46 * S.fs + 8); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(tt, 20, ty + 18 * S.fs);
+    const ty = CW < 560 && !S.druck ? 54 : 10; kasten(10, ty, w + 20, (eng ? 24 : 46) * S.fs + (eng ? 4 : 8)); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(tt, 20, ty + 18 * S.fs);
     ctx.font = F(12); ctx.fillStyle = "#5b6675";
     ctx.fillText(t2, 20, ty + 38 * S.fs);
-    massstab();
+    massstab(KP, false);
   }
 
   // ---------- Luftkissentisch ----------
@@ -622,13 +740,13 @@
       for (let x = 0.04; x < TB.w; x += 0.04) for (let y = 0.04; y < TB.h; y += 0.04) ctx.fillRect(X(x) - 0.8, Y(y) - 0.8, 1.6, 1.6);
     }
     ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(TB.h), TB.w * kk, TB.h * kk); ctx.clip();
-    const c1 = COL.A, c2 = COL.B;
+    const c1 = COL.A, c2 = COL.B, h1 = sym ? c1 : "#8fbcf5", h2 = sym ? c2 : "#ff9d8f";   // helle Töne für die Spuren auf dem dunklen Tisch
     // Stroboskop: Lage alle 0,1 s
     if (S.L.strob) {
       for (let q = 0; q <= t + 1e-6; q += 0.1) for (const i of [1, 2]) {
-        const p = luftPos(L, i, q); ctx.strokeStyle = (i === 1 ? c1 : c2); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5;
+        const p = luftPos(L, i, q); ctx.strokeStyle = (i === 1 ? h1 : h2); ctx.globalAlpha = 0.5; ctx.lineWidth = 1.5;
         ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), RP * kk, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
-        ctx.fillStyle = i === 1 ? c1 : c2; ctx.fillRect(X(p.x) - 1.5, Y(p.y) - 1.5, 3, 3);
+        ctx.fillStyle = i === 1 ? h1 : h2; ctx.fillRect(X(p.x) - 1.5, Y(p.y) - 1.5, 3, 3);
       }
     }
     // Schwerpunktbahn
@@ -663,7 +781,7 @@
     const bw1 = (CW - 30) * 0.62, bw2 = CW - 30 - bw1 - 8, bx = 15;
     kasten(bx, by, bw1, bh); kasten(bx + bw1 + 8, by, bw2, bh);
     const nach = L.tc !== null && t > L.tc;
-    const half = bw1 / 2, ps = Math.min(half * 0.7, bh * 0.8) / 0.2;   // fester Maßstab: 0,2 N·s
+    const half = bw1 / 2, pmax = L.m1 * L.v1.x + L.m2 * Math.hypot(L.v2.x, L.v2.y) > 0.2 ? 0.4 : 0.2, ps = Math.min(half * 0.7, bh * 0.8) / pmax;   // fester Maßstab, zwei Stufen: 0,2 und 0,4 N·s
     for (const [j, titel] of [[0, "Impulse vorher"], [1, "Impulse nachher"]]) {
       const ax = bx + j * half + half * 0.2, ay = by + bh * 0.6;
       ctx.font = F(12, "600"); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(titel, bx + j * half + 10, by + 18 * S.fs);
@@ -676,10 +794,10 @@
     }
     ctx.strokeStyle = "#d5dbe3"; ctx.beginPath(); ctx.moveTo(bx + half, by + 8); ctx.lineTo(bx + half, by + bh - 8); ctx.stroke();
     ctx.font = F(11); ctx.fillStyle = "#5b6675"; ctx.textAlign = "left";
-    ctx.fillText("lila gestrichelt: Gesamtimpuls · Pfeil 0,1 N·s = " + Math.round(0.1 * ps) + " px", bx + 10, by + bh - 8);
+    arrow(bx + 10, by + bh - 12, bx + 10 + 0.1 * ps, by + bh - 12, "#1d2733", 2); ctx.fillStyle = "#5b6675"; ctx.fillText("0,1 N·s", bx + 16 + 0.1 * ps, by + bh - 8); ctx.fillStyle = COL.P; ctx.fillText("Gesamtimpuls", bx + half + 10, by + bh - 8);
     // Energie
-    const ex = bx + bw1 + 8, Emax = 0.05, bl = bw2 - 24, rows = [["vorher", L.Evor, "#2E7D32"], ["nachher", nach ? L.Enach : null, "#2E7D32"], ["→ innere Energie", nach ? L.Evor - L.Enach : null, "#c0392b"]];
-    ctx.font = F(12, "600"); ctx.fillStyle = "#1d2733"; ctx.fillText("Bewegungsenergie", ex + 10, by + 18 * S.fs);
+    const ex = bx + bw1 + 8, Emax = L.Evor > 0.05 ? 0.11 : 0.05, bl = bw2 - 24, rows = [["vorher", L.Evor, "#2E7D32"], ["nachher", nach ? L.Enach : null, "#2E7D32"], [bw2 < 170 * S.fs ? "→ innere En." : "→ innere Energie", nach ? L.Evor - L.Enach : null, "#c0392b"]];
+    ctx.font = F(12, "600"); ctx.fillStyle = "#1d2733"; ctx.fillText("Bewegungsenergie" + (bw2 > 200 * S.fs ? " (Balken bis " + Emax * 1000 + " mJ)" : ""), ex + 10, by + 18 * S.fs);
     const rh = (bh - 30 * S.fs) / 3;
     rows.forEach((r, i) => {
       const yy = by + 26 * S.fs + i * rh; ctx.font = F(11); ctx.fillStyle = "#5b6675"; ctx.fillText(r[0] + (r[1] === null ? "" : ": " + fmt(r[1] * 1000, 1) + " mJ"), ex + 10, yy + 12 * S.fs);
@@ -688,11 +806,139 @@
     });
   }
 
+  // ---------- Zeichnen ----------
+  function halo(x1, y1, x2, y2, col, lw, dash) {   // Pfeil mit weißem Rand, auch auf Asphalt lesbar
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = Math.min(14 + lw * 1.5, L * 0.5); ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineJoin = "round";
+    ctx.lineWidth = lw + 3.5; ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * h * 0.8, y2 - uy * h * 0.8); ctx.stroke();
+    ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * h - uy * h * 0.45, y2 - uy * h + ux * h * 0.45); ctx.lineTo(x2 - ux * h + uy * h * 0.45, y2 - uy * h - ux * h * 0.45); ctx.closePath(); ctx.stroke();
+    arrow(x1, y1, x2, y2, col, lw, dash);
+  }
+  function seitenauto(cx, g0, L, q, col, sym, dreh) {   // q = px je m, Fahrtrichtung rechts
+    const P = (f, h) => [cx + f * L, g0 - h * q], r = 0.32 * q, wxs = [cx - 0.31 * L, cx + 0.32 * L];
+    const pfad = pts => { ctx.beginPath(); pts.forEach((p, i) => i ? ctx.lineTo(...P(...p)) : ctx.moveTo(...P(...p))); ctx.closePath(); };
+    const kar = [[-.5, .32], [-.5, .84], [-.46, .96], [-.34, 1.0], [-.23, 1.38], [-.19, 1.43], [.05, 1.43], [.1, 1.38], [.24, .98], [.43, .88], [.49, .76], [.5, .32]];
+    ctx.lineJoin = "round";
+    if (sym) { ctx.fillStyle = shade(col, 0.82); ctx.strokeStyle = col; ctx.lineWidth = 2.5; pfad([[-.5, .32], [-.5, 1.2], [.5, 1.2], [.5, .32]]); ctx.fill(); ctx.stroke(); }
+    else {
+      ctx.fillStyle = "rgba(0,0,0,.28)"; ctx.beginPath(); ctx.ellipse(cx, g0 + 2, L * .52, .09 * q, 0, 0, 7); ctx.fill();
+      const g = ctx.createLinearGradient(0, g0 - 1.43 * q, 0, g0 - .3 * q);
+      g.addColorStop(0, shade(col, .35)); g.addColorStop(.32, shade(col, .12)); g.addColorStop(.42, shade(col, .4)); g.addColorStop(.55, col); g.addColorStop(1, shade(col, -.45));
+      ctx.fillStyle = g; ctx.strokeStyle = shade(col, -.4); ctx.lineWidth = 1.5; pfad(kar); ctx.fill(); ctx.stroke();
+      const w = ctx.createLinearGradient(0, g0 - 1.36 * q, 0, g0 - 1.0 * q); w.addColorStop(0, "#9fb8cc"); w.addColorStop(1, "#2b3b4a");
+      ctx.fillStyle = w; pfad([[-.29, 1.02], [-.205, 1.34], [-.08, 1.34], [-.08, 1.02]]); ctx.fill(); pfad([[-.06, 1.02], [-.06, 1.34], [.06, 1.34], [.185, 1.02]]); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.25)"; ctx.lineWidth = 1; for (const f of [-.07, .19]) { ctx.beginPath(); ctx.moveTo(...P(f, .98)); ctx.lineTo(...P(f, .42)); ctx.stroke(); }
+      ctx.fillStyle = "#fff3b8"; pfad([[.44, .82], [.485, .74], [.485, .64], [.43, .7]]); ctx.fill();
+      ctx.fillStyle = dreh === null ? "#ff3b30" : "#a3161c"; pfad([[-.5, .84], [-.46, .84], [-.46, .66], [-.5, .66]]); ctx.fill();
+    }
+    for (const x of wxs) {
+      const y = g0 - r;
+      if (sym) { ctx.fillStyle = "#fff"; ctx.strokeStyle = "#333"; ctx.lineWidth = 2.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); }
+      else {
+        ctx.fillStyle = "#15181c"; ctx.beginPath(); ctx.arc(x, y, r * 1.12, Math.PI, 0); ctx.fill();
+        ctx.fillStyle = "#24282d"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+        const g = ctx.createRadialGradient(x - r * .2, y - r * .2, 1, x, y, r * .62); g.addColorStop(0, "#f2f4f6"); g.addColorStop(1, "#8b949e"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * .62, 0, 7); ctx.fill();
+      }
+      const a0 = dreh === null ? 0.3 : dreh; ctx.strokeStyle = sym ? "#333" : "#4a525b"; ctx.lineWidth = Math.max(1.5, r * .12);
+      for (let i = 0; i < 5; i++) { const a = a0 + i * 1.2566; ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + Math.cos(a) * r * .6, y + Math.sin(a) * r * .6); ctx.stroke(); }
+    }
+  }
+  function nahaufnahme(B, t, hN, top) {
+    const sym = S.view === "sym", nass = B.mu < 0.45, L0 = 4.2, x = reibWeg(B, t), rutscht = t >= 0 && t < B.tS;
+    const eng = CW < 560, g0 = top + (hN - top) * 0.56, q = Math.min(CW / 9.6, (g0 - top - 6 * S.fs) / 1.8), cx = CW * 0.5, X = w => cx + (w - x) * q;
+    ctx.save(); ctx.beginPath(); ctx.rect(0, 0, CW, hN); ctx.clip();
+    if (sym) { ctx.fillStyle = "#fff"; ctx.fillRect(0, 0, CW, hN); ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(0, g0); ctx.lineTo(CW, g0); ctx.stroke(); }
+    else {
+      let g = ctx.createLinearGradient(0, 0, 0, g0); g.addColorStop(0, nass ? "#b9c4cf" : "#bfe0f5"); g.addColorStop(1, nass ? "#dfe5ea" : "#eef7fc"); ctx.fillStyle = g; ctx.fillRect(0, 0, CW, g0);
+      const h1 = g0 - 0.42 * q; ctx.fillStyle = nass ? "#7d9a6b" : "#8fb86c"; ctx.fillRect(0, h1, CW, g0 - h1);
+      const sch = 9 * q, off = ((x * q * 0.45) % sch + sch) % sch;   // Bäume ziehen langsamer vorbei
+      for (let i = -1; i * sch - off < CW + sch; i++) {
+        const bx = i * sch - off + sch * .3, r = 0.62 * q; ctx.fillStyle = "#6b5138"; ctx.fillRect(bx - .06 * q, h1 - .7 * q, .12 * q, .8 * q);
+        g = ctx.createRadialGradient(bx - r * .3, h1 - 1.1 * q - r * .3, 2, bx, h1 - 1.1 * q, r); g.addColorStop(0, "#9cc47c"); g.addColorStop(1, "#5a8748"); ctx.fillStyle = g; ctx.beginPath(); ctx.arc(bx, h1 - 1.1 * q, r, 0, 7); ctx.fill();
+      }
+      ctx.save(); ctx.translate(-((x * q) % 96), 0); ctx.fillStyle = asphaltMuster(); ctx.fillRect(-100, g0 - .1 * q, CW + 300, hN - g0 + .1 * q); ctx.restore();
+      if (nass) { ctx.fillStyle = "rgba(30,55,90,.35)"; ctx.fillRect(0, g0 - .1 * q, CW, hN); ctx.fillStyle = "rgba(215,232,245,.28)"; for (let i = -1; i < 12; i++) { const px = X(Math.floor(x / 3) * 3 + (i - 5) * 3); ctx.beginPath(); ctx.ellipse(px, g0 + (hN - g0) * (.35 + .3 * ((i + 20 + Math.floor(x / 3)) % 2)), .7 * q, .07 * q, 0, 0, 7); ctx.fill(); } }
+      ctx.fillStyle = "rgba(255,255,255,.75)"; ctx.fillRect(0, g0 - .1 * q, CW, 3);
+    }
+    // Metermarken
+    const tk = sym ? "#5b6675" : "#ffffff"; ctx.fillStyle = tk; ctx.font = F(12, "600"); ctx.textAlign = "center";
+    for (let w = Math.ceil((x - CW / q) / 2) * 2; X(w) < CW + 40; w += 2) { if (w < 0) continue; ctx.fillRect(X(w) - 1, hN - 24 * S.fs, 2, 7); ctx.fillText(w + " m", X(w), hN - 6 * S.fs); }
+    if (t >= 0 || X(0) < CW) { ctx.strokeStyle = COL.V; ctx.lineWidth = 3; ctx.setLineDash([6, 4]); ctx.beginPath(); ctx.moveTo(X(0), g0 - 2.0 * q); ctx.lineTo(X(0), hN - 26 * S.fs); ctx.stroke(); ctx.setLineDash([]);
+      if (X(0) > -20 && (x > 3.4 || x < -1)) label("Räder blockieren", X(0) + 6, g0 - 1.85 * q, 12, "#b35c00"); }
+    // Reifenspur
+    if (t > 0) { ctx.strokeStyle = sym ? "#666" : "rgba(10,10,10,.65)"; ctx.lineWidth = 4; for (const f of [-.31, .32]) { ctx.beginPath(); ctx.moveTo(X(f * L0), g0 + 2); ctx.lineTo(X(x + f * L0), g0 + 2); ctx.stroke(); } }
+    seitenauto(cx, g0, L0 * q, q, COL.A, sym, t < 0 ? x / 0.32 : null);
+    ctx.font = F(15, "bold"); ctx.textAlign = "center"; ctx.fillStyle = sym ? COL.A : "#fff"; if (q > 40) ctx.fillText(grp(B.m) + " kg", cx - 1.05 * q, g0 - .6 * q);
+    if (rutscht && !sym) for (const f of [-.31, .32]) for (let i = 0; i < 8; i++) { const al = (t * 2.2 + i / 8) % 1; ctx.fillStyle = nass ? `rgba(200,225,245,${.5 * (1 - al)})` : `rgba(240,240,240,${.4 * (1 - al)})`; ctx.beginPath(); ctx.arc(cx + f * L0 * q - al * 1.1 * q, g0 - (.05 + al * .32) * q, (.06 + al * .2) * q, 0, 7); ctx.fill(); }
+    // Kräfte: gemeinsamer fester Maßstab
+    const kF = (hN - g0 - 14 + .55 * q) / 19620;   // Platz für 2000 kg
+    halo(cx - .28 * q, g0 - .55 * q, cx - .28 * q, g0 - .55 * q + B.FG * kF, FCOL.G, 4.5); halo(cx + .28 * q, g0, cx + .28 * q, g0 - B.FN * kF, FCOL.N, 4.5);
+    kraftText("Gewichtskraft F", "G", cx - .28 * q - 10, g0 + Math.max(27 * S.fs, B.FG * kF - .55 * q - 4), FCOL.G, "right");
+    kraftText("Normalkraft F", "N", cx + .28 * q + 10, g0 + 18 * S.fs, FCOL.N, "left");
+    if (rutscht) { const xr = cx - .31 * L0 * q - .1 * q; halo(xr, g0 - 3, xr - B.FR * kF, g0 - 3, FCOL.R, 6); ctx.font = F(13, "bold"); const zuEng = xr - B.FR * kF - 6 < ctx.measureText("Reibungskraft FR").width + 3;   // wenig Platz: Text über den Pfeil
+      kraftText("Reibungskraft F", "R", xr - B.FR * kF - 6, g0 + (zuEng ? -13 * S.fs : 3), FCOL.R, "right"); }
+    const v = reibV(B, t) * 3.6; if (v > 0.5) { const y = g0 - 1.62 * q; halo(cx, y, cx + v * CW * .0042, y, FCOL.v, 4.5); label(fmt(v, 0) + " km/h", cx + v * CW * .0042 + 8, y + 5, 14, FCOL.v); }
+    const s = S.R.teil === "herleitung" ? "Das Auto rutscht, die Räder sind blockiert" : t < 0 ? "Räder rollen, noch keine Bremsung" : rutscht ? `rutscht seit ${fmt(t, 1)} s, Weg ${fmt(x, 1)} m` : `steht nach ${fmt(B.tS, 1)} s und ${fmt(B.s, 1)} m`;
+    ctx.font = F(14, "600"); const bw = ctx.measureText(s).width, yk = eng ? 50 : 8; kasten(10, yk, bw + 20, 22 * S.fs + 8); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(s, 20, yk + 18 * S.fs);
+    ctx.restore();
+  }
+  function kraftText(txt, idx, x, y, col, al) {   // mit weißem Rand und echtem Index
+    ctx.font = F(13, "bold"); const w1 = ctx.measureText(txt).width; ctx.font = F(9.5, "bold"); const w2 = ctx.measureText(idx).width, x0 = Math.max(3, al === "right" ? x - w1 - w2 : x);
+    ctx.textAlign = "left"; ctx.lineJoin = "round"; ctx.strokeStyle = "rgba(255,255,255,.92)"; ctx.lineWidth = 4;
+    ctx.font = F(13, "bold"); ctx.strokeText(txt, x0, y); ctx.font = F(9.5, "bold"); ctx.strokeText(idx, x0 + w1, y + 4 * S.fs); ctx.fillStyle = col; ctx.fillText(idx, x0 + w1, y + 4 * S.fs); ctx.font = F(13, "bold"); ctx.fillText(txt, x0, y);
+  }
+  const rcol = q => RCOL[(q.nr - 1) % 4];
+  function nummer(x, y, q) { const r = 8.5 * S.fs; ctx.fillStyle = rcol(q); ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.fillStyle = "#fff"; ctx.font = F(11, "bold"); ctx.textAlign = "center"; ctx.fillText(String(q.nr), x, y + 4 * S.fs); }
+  function strecke(B, t, y0, h) {
+    const sym = S.view === "sym", kS = (CW - 28) / 100, XS = m => 14 + (m + 9) * kS, yb = y0 + 25 * S.fs, hb = 24, L = 4.2;
+    ctx.fillStyle = sym ? "#fff" : "#dfe6d8"; ctx.fillRect(0, y0, CW, h);
+    if (sym) { ctx.fillStyle = "#eef0f3"; ctx.fillRect(0, yb, CW, hb); ctx.strokeStyle = "#9aa3ae"; ctx.lineWidth = 1; ctx.strokeRect(-2, yb, CW + 4, hb); }
+    else { ctx.fillStyle = asphaltMuster(); ctx.fillRect(0, yb, CW, hb); if (B.mu < .45) { ctx.fillStyle = "rgba(30,55,90,.35)"; ctx.fillRect(0, yb, CW, hb); } }
+    if (S.R.frage === 4) {
+      const Fa = FAELLE[S.G.fall]; ctx.fillStyle = "rgba(230,126,34,.35)"; ctx.fillRect(XS(0), yb, Fa.s * kS, hb); ctx.strokeStyle = COL.V; ctx.lineWidth = 2; ctx.strokeRect(XS(0), yb, Fa.s * kS, hb);
+      label(`Spur aus Fall ${S.G.fall + 1}: ${fmt(Fa.s, 1)} m`, CW - 8, yb - 7, 12, "#b35c00", "right");
+    }
+    const x = reibWeg(B, t);
+    if (x > 0) { ctx.strokeStyle = sym ? "#444" : "rgba(0,0,0,.75)"; ctx.lineWidth = 2; for (const d of [7, hb - 7]) { ctx.beginPath(); ctx.moveTo(XS(0), yb + d); ctx.lineTo(XS(x), yb + d); ctx.stroke(); } }
+    ctx.fillStyle = "#33404e"; ctx.font = F(12); ctx.textAlign = "center"; const st = CW < 560 ? 20 : 10;
+    for (let m = 0; m <= 90; m += 10) { ctx.fillStyle = "#33404e"; ctx.fillRect(XS(m) - .75, yb + hb, 1.5, 5); if (m % st === 0) ctx.fillText(m + (m === 90 || (st === 20 && m === 80) ? " m" : ""), XS(m), yb + hb + 5 + 13 * S.fs); }
+    // Auto von oben: Vorderkante des Weges = Automitte
+    const cw = Math.max(16, L * kS), ch = 13; ctx.fillStyle = sym ? shade(COL.A, .8) : COL.A; ctx.strokeStyle = sym ? COL.A : "#fff"; ctx.lineWidth = 1.5; rr(XS(x) - cw / 2, yb + (hb - ch) / 2, cw, ch, 4); ctx.fill(); ctx.stroke();
+    let lx = -99; for (const q of S.R.runs.slice().sort((a, b) => a.s - b.s || a.nr - b.nr)) { const f = XS(q.s), nx = Math.max(f, lx + 18 * S.fs); ctx.strokeStyle = rcol(q); ctx.lineWidth = 2.5; ctx.beginPath(); ctx.moveTo(f, yb - 4); ctx.lineTo(f, yb + hb); ctx.stroke(); nummer(nx, yb - 13 * S.fs, q); lx = nx; }
+  }
+  function diagramm(B, t, y0, h) {
+    ctx.fillStyle = "#fff"; ctx.fillRect(0, y0, CW, h); if (h < 70) return;
+    const imp = S.R.dia === "p", l = (imp ? 58 : 40) * S.fs, r = CW - 16, o = y0 + 24 * S.fs, u = y0 + h - 34 * S.fs, YM = imp ? 60000 : 90, TX = q => l + q / 8 * (r - l), Y = q => u - q / YM * (u - o);
+    ctx.strokeStyle = "#e2e7ed"; ctx.lineWidth = 1; ctx.font = F(12); ctx.fillStyle = "#5b6675";
+    for (let q = 0; q <= YM; q += imp ? 20000 : 30) { ctx.beginPath(); ctx.moveTo(l, Y(q)); ctx.lineTo(r, Y(q)); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText(grp(q), l - 6, Y(q) + 4); }
+    for (let q = 0; q <= 8; q++) { ctx.beginPath(); ctx.moveTo(TX(q), o); ctx.lineTo(TX(q), u); ctx.stroke(); ctx.textAlign = "center"; ctx.fillText(q, TX(q), u + 15 * S.fs); }
+    const wert = imp ? B.p : B.v * 3.6, sofar = clamp(t, 0, B.tS), yt = wert * (1 - sofar / B.tS);
+    if (!imp && t > 0) { ctx.fillStyle = "rgba(37,99,176,.16)"; ctx.beginPath(); ctx.moveTo(TX(0), Y(0)); ctx.lineTo(TX(0), Y(wert)); ctx.lineTo(TX(sofar), Y(yt)); ctx.lineTo(TX(sofar), Y(0)); ctx.closePath(); ctx.fill(); }
+    for (const q of S.R.runs) { const w = imp ? q.m * q.v / 3.6 : q.v; ctx.strokeStyle = rcol(q); ctx.lineWidth = 2; ctx.setLineDash([7, 4]); ctx.beginPath(); ctx.moveTo(TX(0), Y(w)); ctx.lineTo(TX(q.tS), Y(0)); ctx.stroke(); ctx.setLineDash([]); }
+    if (t > 0) { ctx.strokeStyle = COL.A; ctx.lineWidth = 3.5; ctx.beginPath(); ctx.moveTo(TX(0), Y(wert)); ctx.lineTo(TX(sofar), Y(yt)); ctx.stroke(); }
+    ctx.fillStyle = COL.A; ctx.beginPath(); ctx.arc(TX(sofar), Y(yt), 5, 0, 7); ctx.fill();
+    if (imp && t >= 1 && B.tS > 1) {
+      const y1 = Y(B.p), y2 = Y(B.p - B.FR); ctx.strokeStyle = FCOL.R; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(TX(0), y1); ctx.lineTo(TX(1), y1); ctx.stroke(); arrow(TX(1), y1, TX(1), y2, FCOL.R, 2.5);
+      label(`in 1 s: ${grp(Math.round(B.FR / 100) * 100)} N·s weniger`, TX(1) + 8, (y1 + y2) / 2 + 4, 13, FCOL.R);
+    }
+    if (!imp && t > 0 && B.tS > 1.2) { const platz = TX(B.tS) - TX(0) > 175 * S.fs; label("Fläche = Rutschweg", platz ? TX(0) + 10 : TX(B.tS) + 26, Y(0) - 9, 12.5, COL.A); }
+    if (S.R.teil === "herleitung") { label("v", TX(0) + 8, Y(wert) - 7, 16, COL.A); label("t", TX(B.tS) + 9, Y(0) - 7, 16, COL.A); }
+    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(l, o); ctx.lineTo(l, u); ctx.lineTo(r, u); ctx.stroke();
+    ctx.fillStyle = "#1d2733"; ctx.font = F(12.5, "600"); ctx.textAlign = "left"; ctx.fillText(imp ? "Impuls in N·s" : "Tempo in km/h", 10, o - 9 * S.fs); ctx.textAlign = "right"; ctx.fillText("Zeit in s", r, u + 29 * S.fs);
+    S.R.runs.forEach((q, i) => { const y = o + 12 * S.fs + i * 21 * S.fs, s = `${grp(q.m)} kg, ${q.v} km/h, ${muName(q.mu)}: ${fmt(q.tS, 1)} s, ${fmt(q.s, 1)} m`; ctx.font = F(12); const w = ctx.measureText(s).width;
+      ctx.fillStyle = "rgba(255,255,255,.88)"; ctx.fillRect(r - w - 26 * S.fs, y - 11 * S.fs, w + 26 * S.fs, 21 * S.fs); ctx.fillStyle = "#1d2733"; ctx.textAlign = "right"; ctx.fillText(s, r, y + 4 * S.fs); nummer(r - w - 14 * S.fs, y, q); });
+  }
+  function drawReibung() {
+    const hS = 52 * S.fs + 28, hN = Math.max(CW < 560 ? 240 : 150, (CH - hS) * 0.55), top = CW < 560 ? 50 + 34 * S.fs : 50, her = S.R.teil === "herleitung";
+    const t = her ? RB.tS / 2 : S.t;   // Herleitung: Standbild mitten im Rutschen, dazu das fertige Diagramm
+    nahaufnahme(RB, t, hN, top); strecke(RB, t, hN, hS); diagramm(RB, her ? RB.tS : t, hN + hS, CH - hN - hS);
+  }
+
   function draw() {
     if (!CW || !CH) return;
-    if (S.mode === "erforschen" ? !K : S.mode === "gutachten" ? !KP : !LK) rechne();
+    if (!({ erforschen:K, reibung:RB, gutachten:KP, luftkissen:LK })[S.mode]) rechne();
     ctx.clearRect(0, 0, CW, CH);
-    if (S.mode === "erforschen") drawErforschen(); else if (S.mode === "gutachten") drawGutachten(); else drawLuft();
+    if (S.mode === "erforschen") drawErforschen(); else if (S.mode === "gutachten") drawGutachten(); else if (S.mode === "reibung") drawReibung(); else drawLuft();
   }
 
   // =====================================================================
@@ -700,36 +946,96 @@
   // =====================================================================
   const kmh = v => fmt(v * 3.6, 0) + " km/h";
   function tr(a, b) { return `<tr><td>${a}</td><td>${b}</td></tr>`; }
-  const TIPPS = [
-    "Fang hinten an: Wie schnell waren die verhakten Autos direkt nach dem Stoß? Die Reibung bremst sie gleichmäßig ab, bis sie stehen. Aus Rutschweg und Reibzahl folgt also die Geschwindigkeit, wie beim Bremsweg.",
-    "Gesamtmasse mal diese Geschwindigkeit ergibt den Impuls direkt nach dem Stoß. Zeichne ihn als Pfeil in Richtung der Spur, im Maßstab (Gutachtenbogen).",
+  const TIPP_REIBUNG = "Fang hinten an: Wie schnell waren die verhakten Autos direkt nach dem Stoß? Die Reibung hat sie auf dem Rutschweg gestoppt. Im Reiter „Reibung“ findest du heraus, welches Tempo zu dieser Spur gehört.";
+  const TIPPS_STOSS = [
+    "Gesamtmasse mal Tempo direkt nach dem Stoß (in m/s) ergibt den Impuls direkt nach dem Stoß. Zeichne ihn als Pfeil in Richtung der Spur, im Maßstab (Gutachtenbogen).",
     "Beim Stoß bleibt der Impuls erhalten: Die Impulspfeile von A und B vor dem Stoß, aneinandergelegt, ergeben genau diesen Pfeil. Zerlege ihn also in die beiden Fahrtrichtungen.",
-    "Teile jeden Teilimpuls durch die Masse des Autos. So erhältst du die Geschwindigkeit in m/s, mal 3,6 ergibt km/h. Vergleiche mit dem Tempolimit.",
-    "Wie sicher ist dein Ergebnis? Rechne auch mit der kleinsten und der größten Reibzahl aus der Tabelle. Wer war in jedem Fall zu schnell?"
+    "Teile jeden Teilimpuls durch die Masse des Autos. So erhältst du die Geschwindigkeit in m/s, mal 3,6 ergibt km/h. Vergleiche mit dem Tempolimit."
   ];
+  const tipps = () => S.G.reib
+    ? [TIPP_REIBUNG].concat(TIPPS_STOSS, "Wie sicher ist dein Ergebnis? Rechne auch mit der kleinsten und der größten Gleitreibungszahl aus der Tabelle. Wer war in jedem Fall zu schnell?")
+    : TIPPS_STOSS.concat("Wie sicher ist dein Ergebnis? Rechne auch mit dem kleinsten und dem größten Tempo nach dem Stoß aus der Tabelle. Wer war in jedem Fall zu schnell?");
+  const nachStoss = Fa => { const v = mu => loese(Fa, mu).V * 3.6; return `${fmt(loese(Fa, Fa.mu).V, 1)} m/s = ${fmt(v(Fa.mu), 0)} km/h (${fmt(v(Fa.muLo), 0)} bis ${fmt(v(Fa.muHi), 0)} km/h)`; };
+  const passtSpur = Fa => Math.abs(KS.s - Fa.s) / Fa.s < 0.05 && Math.abs(KS.alpha - Fa.al) < 2.5;
+  // Urteil je Auto: Reicht die Spanne über das Tempolimit, ist nichts bewiesen
+  function urteil(Fa, w) {
+    const v = mu => Math.round(loese(Fa, mu)["v" + w] * 36) / 10, lo = v(Fa.muLo), hi = v(Fa.muHi);
+    return { lo, hi, r:lo > Fa.lim ? "ja" : hi <= Fa.lim ? "nein" : "offen" };
+  }
+  const WAHLTEXT = { ja:"ja", nein:"nein", offen:"nicht sicher" };
+  function urteilHtml(Fa) {
+    let h = `<br><b>Dein Urteil:</b> Wer war zu schnell? Erlaubt: ${Fa.lim} km/h`;
+    for (const w of ["A", "B"]) { const g = S.G.urteil[w], u = urteil(Fa, w);
+      h += `<div class="wahl"><b>${w}</b>` + ["ja", "offen", "nein"].map(q => `<button data-u="${w}-${q}" class="${g === q ? (u.r === q ? "richtig" : "falsch") : ""}">${WAHLTEXT[q]}</button>`).join("") + "</div>";
+      if (g) h += (g === u.r ? "Stimmt: " : "Schau auf die Spanne: ") + `Auto ${w} fuhr ${fmt(u.lo, 0)} bis ${fmt(u.hi, 0)} km/h. ` + (g !== u.r ? "" : u.r === "offen" ? "Das Limit liegt in der Spanne, bewiesen ist nichts." : u.r === "ja" ? "Selbst der kleinste Wert ist zu hoch." : "Selbst der größte Wert ist erlaubt.");
+    }
+    return h;
+  }
+  // ---------- Reiter Reibung ----------
+  function outsReibung(segOn, ex) {
+    const r = S.R, B = RB, her = r.teil === "herleitung", q = FRAGEN[r.frage], n = x => grp(Math.round(x)), FR = "F<sub>R</sub>";
+    segOn("teilSeg", r.teil); segOn("roadRSeg", muName(B.mu)); segOn("diaSeg", r.dia); segOn("frageSeg", r.frage);
+    $("rV").classList.toggle("hidden", her); $("rH").classList.toggle("hidden", !her);
+    $("mRo").textContent = grp(r.m) + " kg"; $("vRo").textContent = r.v + " km/h"; $("muRo").textContent = fmt(r.mu, 2);
+    $("go").disabled = !her && !!q && r.antw === null;
+    $("startzeile").classList.toggle("hidden", her);
+    if (her) { outsHerleitung(ex); return ""; }
+    let h = tr("Gewichtskraft F<sub>G</sub>", n(B.FG) + " N") + tr("Reibungskraft " + FR, `${n(B.FR)} N <small>(${fmt(B.mu * 100, 0)} % von F<sub>G</sub>)</small>`) + tr("Impuls am Anfang", n(B.p) + " N·s");
+    if (S.done) h += tr("Zeit bis Stillstand", fmt(B.tS, 1) + " s") + tr("Rutschweg", fmt(B.s, 1) + " m");
+    $("vals").innerHTML = h;
+    if (q) {
+      if (S.done && r.antw !== null) {
+        const a = r.runs[0], b = r.runs[r.runs.length - 1], ok = r.antw === q.r; ex.className = ok ? "ok" : "nein";
+        ex.innerHTML = `<b>${ok ? "Richtig vermutet" : "Anders als vermutet"}: ${q.o[q.r]}.</b> Erst ${fmt(a.s, 1)} m, jetzt ${fmt(b.s, 1)} m. ${q.ok}`;
+      } else ex.innerHTML = q.text + '<div class="wahl">' + q.o.map((o, i) => `<button data-a="${i}" ${S.run ? "disabled" : ""} class="${r.antw === i ? "on" : ""}">${o}</button>`).join("") + "</div>" + (r.antw === null ? "Wähle deine Vermutung, dann Start." : "Jetzt Start.");
+    } else if (r.frage === 4) {
+      const Fa = FAELLE[S.G.fall]; const kopf = `Im Gutachten, Fall ${S.G.fall + 1}, ist die Spur ${fmt(Fa.s, 1)} m lang (${Fa.road}). `; let s = kopf + `<b>Bei welchem Tempo kommt das Auto genau am Ende dieser Spur zum Stehen?</b> Stelle das Tempo ein, dann Start.`;
+      if (S.done) { const d = (B.s - Fa.s) / Fa.s, ok = Math.abs(d) < 0.05; ex.className = ok ? "ok" : "nein";
+        s = kopf + (ok ? `<b>Passt!</b> ${r.v} km/h, das sind ${fmt(B.v, 1)} m/s. So schnell waren die verhakten Autos direkt nach dem Stoß. Dass sie schwerer sind, ändert den Rutschweg nicht.<button class="weiter" data-zu="gutachten">Weiter zum Gutachten</button>` : `${r.v} km/h ergeben ${fmt(B.s, 1)} m. Das ist zu ${d < 0 ? "kurz" : "lang"}. Ändere das Tempo.`); }
+      ex.innerHTML = s;
+    } else ex.innerHTML = S.done
+      ? `Die Reibungskraft war beim Rutschen immer gleich groß: ${n(B.FR)} N. Sie hat dem Auto <b>in jeder Sekunde ${n(B.FR)} N·s Impuls weggenommen</b>. Nach ${fmt(B.tS, 1)} s war der Impuls null, das Auto steht. Dann ist auch die Reibungskraft weg.`
+      : `Bei 0 m blockieren die Räder. Sie drehen sich nicht mehr, die Reifen rutschen. Die Straße zieht jetzt nach hinten: Das ist die <b>Gleitreibungskraft ${FR}</b>. Sie ist auf ${muName(B.mu) === "nass" ? "nasser" : muName(B.mu) === "trocken" ? "trockener" : "dieser"} Straße ${fmt(B.mu * 100, 0)} % so groß wie die Gewichtskraft.`;
+    return `<b>Gleichungskette</b> (µ = ${fmt(B.mu, 2)})<br>${FR} = µ·F<sub>N</sub> = µ·m·g = ${n(B.FR)} N<br>a = ${FR} / m = µ·g = ${fmt(B.a, 2)} m/s²<br>t = v / (µ·g) = ${fmt(B.tS, 2)} s<br>s = ½·v·t = v² / (2·µ·g) = ${fmt(B.s, 2)} m<br>v = √(2·µ·g·s)<br><b>Impuls:</b> Δp / Δt = −${FR}, die Steigung im Impuls-Diagramm. <b>Energie:</b> ½·m·v² = ${FR}·s = ${fmt(B.FR * B.s / 1000, 0)} kJ, danach innere Energie in Reifen und Straße, Entropie wird erzeugt.`;
+  }
+  function outsHerleitung(ex) {
+    const h = S.R.h, st = HS[h.i], fertig = !st, vor = HS.slice(0, h.i).filter(q => q.v), ket = HS.slice(0, h.i).filter(q => q.k), neu = q => q === HS[h.i - 1] ? ' class="neu"' : "";
+    $("vals").innerHTML = "";
+    $("hKette").innerHTML = (h.i === 0 ? '<span class="vor">Gesucht: Wie hängt der Rutschweg s vom Tempo v ab? Hier entsteht Schritt für Schritt die Gleichung.</span>' : "") +
+      vor.map(q => `<div class="vor"><span${neu(q)}>${q.v}</span></div>`).join("") + ket.map(q => `<div><span${neu(q)}>${q.k}</span></div>`).join("");
+    $("hFrage").innerHTML = fertig ? "" : `<b>Schritt ${h.i + 1} von ${HS.length}:</b> ${st.f}`;
+    $("hAntw").innerHTML = fertig ? "" : st.o.map((o, i) => `<button data-h="${i}" class="${h.falsch.includes(i) ? "falsch" : ""}">${o}</button>`).join("");
+    $("hTipp").classList.toggle("hidden", fertig); $("hLoes").classList.toggle("hidden", fertig); $("hLoes").disabled = !h.falsch.length;
+    ex.classList.toggle("hidden", !(fertig || h.tipp || h.falsch.length));
+    if (fertig) {
+      const Fa = FAELLE[S.G.fall], v = Math.sqrt(2 * Fa.mu * G * Fa.s); ex.className = "ok";
+      ex.innerHTML = `<b>Fertig.</b> Die Masse kommt nicht mehr vor, und beim doppelten Tempo wird der Weg viermal so lang.<br>Für Fall ${S.G.fall + 1}: v = √(2 · ${fmt(Fa.mu, 1)} · 9,81 m/s² · ${fmt(Fa.s, 1)} m) = ${fmt(v, 1)} m/s = ${fmt(v * 3.6, 0)} km/h.<button class="weiter" data-zu="gutachten">Weiter zum Gutachten</button>`;
+    } else { ex.className = h.falsch.length ? "nein" : ""; if (!(h.tipp || h.falsch.length)) ex.className = "hidden"; ex.innerHTML = (h.falsch.length ? "Das passt noch nicht. " : "") + (h.tipp || h.falsch.length ? `<b>Tipp:</b> ${st.tipp}` : ""); }
+  }
   function outs() {
     const m = S.mode;
     document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
-    $("secE").classList.toggle("hidden", m !== "erforschen"); $("secG").classList.toggle("hidden", m !== "gutachten"); $("secL").classList.toggle("hidden", m !== "luftkissen");
-    $("tempo").classList.toggle("hidden", m === "luftkissen"); $("tempo").classList.toggle("on", S.tempo < 1);
+    $("secE").classList.toggle("hidden", m !== "erforschen"); $("secG").classList.toggle("hidden", m !== "gutachten"); $("secL").classList.toggle("hidden", m !== "luftkissen"); $("secR").classList.toggle("hidden", m !== "reibung");
+    $("tempo").classList.toggle("hidden", m === "luftkissen"); $("tempo").classList.toggle("on", (m === "reibung" ? S.R.tempo : S.tempo) < 1); $("go").disabled = false; $("startzeile").classList.remove("hidden");
     const segOn = (id, v) => document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === String(v)));
     $("go").textContent = S.run ? "❚❚ Pause" : (m === "gutachten" ? "▶ Prüfen" : (S.done ? "↺ Nochmal" : "▶ Start"));
     $("lehrerHinweis").classList.toggle("hidden", !S.teach);
     const ex = $("expl"); ex.className = ""; let fb = "";
-    if (m === "erforschen") {
+    if (m === "reibung") fb = outsReibung(segOn, ex);
+    else if (m === "erforschen") {
       const e = S.E, KK = K;
       $("mAo").textContent = e.mA + " kg"; $("mBo").textContent = e.mB + " kg"; $("vAo").textContent = e.vA + " km/h"; $("vBo").textContent = e.vB + " km/h"; $("phio").textContent = e.phi + "°";
       segOn("roadSeg", e.road); segOn("arrSeg", e.arr);
       let h = tr("Impuls von A", fmtP(KK.mA * KK.vA)) + tr("Impuls von B", fmtP(KK.mB * KK.vB));
       if (S.done || S.t >= 0) h += tr("Tempo direkt nach dem Stoß", kmh(KK.V));
-      if (S.done) h += tr("Rutschrichtung (gegen Fahrtrichtung A)", fmt(KK.alpha, 0) + "°") + tr("Rutschweg", fmt(KK.s, 1) + " m");
+      if (S.done) h += tr("Winkel der Spur zur Fahrtrichtung von A", fmt(KK.alpha, 0) + "°") + tr("Rutschweg", fmt(KK.s, 1) + " m");
       if (S.teach) h += tr("Bewegungsenergie vorher", fmt(KK.Evor / 1000, 0) + " kJ") + tr("direkt nach dem Stoß", fmt(KK.Enach / 1000, 0) + " kJ");
       $("vals").innerHTML = h;
       if (!S.done) ex.innerHTML = S.E.pred === null
         ? "Zwei Autos fahren in die Kreuzung und verhaken sich beim Zusammenstoß. <b>Tippe zuerst ins Bild:</b> Wohin rutschen sie danach gemeinsam? Dann Start."
         : "Deine Vermutung ist eingezeichnet. Tippe auf Start. Du kannst sie vorher noch ändern, indem du woanders hintippst.";
       else {
-        let s = `Die Autos rutschen ${fmt(KK.alpha, 0)}° gegen die Fahrtrichtung von A, ${fmt(KK.s, 1)} m weit.`;
+        let s = `Die Autos rutschen ${fmt(KK.alpha, 0)}° zur Fahrtrichtung von A, ${fmt(KK.s, 1)} m weit.`;
         if (e.pred !== null) { let d = Math.abs(e.pred - KK.alpha); if (d > 180) d = 360 - d; s += ` Deine Vermutung lag ${fmt(d, 0)}° daneben.`; ex.className = d <= 8 ? "ok" : "nein"; }
         s += e.arr === "kette" ? " Die Impulspfeile von A und B, aneinandergelegt, zeigen genau in Richtung der Spur." : " Schalte die Impulspfeile auf „aneinander“: Was fällt dir auf?";
         ex.innerHTML = s;
@@ -746,25 +1052,28 @@
       }
     } else if (m === "gutachten") {
       const Fa = FAELLE[S.G.fall], g = S.G;
-      segOn("fallSeg", g.fall);
+      segOn("fallSeg", g.fall); segOn("reibSeg", g.reib ? 1 : 0); const TIPPS = tipps();
       $("uAo").textContent = g.uA + " km/h"; $("uBo").textContent = g.uB + " km/h";
-      $("fallTab").innerHTML = tr("Ort", Fa.name) + tr("Auto A", `${Fa.nA}, ${grp(Fa.mA)} kg`) + tr("Auto B", `${Fa.nB}, ${grp(Fa.mB)} kg`) +
-        (Fa.phi !== 90 ? tr("Winkel zwischen den Fahrtrichtungen", "φ = " + Fa.phi + "°") : tr("Fahrtrichtungen", "rechtwinklig")) +
-        tr("gemeinsamer Rutschweg", fmt(Fa.s, 1) + " m") + tr("Richtung der Spur", Fa.al + "° gegen Fahrtrichtung A") +
-        tr("Fahrbahn", Fa.road) + tr("Gleitreibungszahl", `µ = ${fmt(Fa.mu, 2)} (${fmt(Fa.muLo, 2)} bis ${fmt(Fa.muHi, 2)})`) + tr("erlaubt", Fa.lim + " km/h");
+      const passtSchon = g.geprueft && S.done && passtSpur(Fa);
+      for (const id of ["fallTab", "reibSeg", "ergLab"]) $(id).classList.toggle("hidden", passtSchon);
+      $("fallTab").innerHTML = tr("Auto A", `${Fa.nA}, ${grp(Fa.mA)} kg`) + tr("Auto B", `${Fa.nB}, ${grp(Fa.mB)} kg`) +
+        (Fa.phi !== 90 ? tr("Winkel zwischen den Straßen", "φ = " + Fa.phi + "°") : "") +
+        (g.reib ? tr("Rutschweg", fmt(Fa.s, 1) + " m") + tr("Fahrbahn", Fa.road) + tr("Gleitreibungszahl µ", `${fmt(Fa.mu, 2)} (${fmt(Fa.muLo, 2)} bis ${fmt(Fa.muHi, 2)})`)
+          : tr("Tempo nach dem Stoß", nachStoss(Fa).split(" (")[0]) + tr("mögliche Spanne", nachStoss(Fa).split(" (")[1].replace(")", ""))) +
+        tr("Winkel zu Fahrtrichtung A", Fa.al + "°") + tr("erlaubt", Fa.lim + " km/h");
       let h = "";
       if (g.geprueft && S.done) {
-        h = tr("deine Spur", `${fmt(KS.s, 1)} m, ${fmt(KS.alpha, 0)}°`) + tr("Polizei", `${fmt(Fa.s, 1)} m, ${Fa.al}°`);
-        const ds = (KS.s - Fa.s) / Fa.s, da = KS.alpha - Fa.al, passt = Math.abs(ds) < 0.05 && Math.abs(da) < 2.5;
-        if (passt) { ex.className = "ok"; ex.innerHTML = `<b>Passt!</b> Mit ${g.uA} km/h für A und ${g.uB} km/h für B entsteht genau diese Spur. ` + (g.uA > Fa.lim || g.uB > Fa.lim ? `Erlaubt waren ${Fa.lim} km/h: Wer war zu schnell? Schreibe dein Gutachten und denke an die Unsicherheit der Reibzahl.` : "Schreibe dein Gutachten und denke an die Unsicherheit der Reibzahl."); }
+        h = tr("dein Nachbau Nr. " + g.n, `${fmt(KS.s, 1)} m, ${fmt(KS.alpha, 0)}°`) + tr("Polizei", `${fmt(Fa.s, 1)} m, ${Fa.al}°`);
+        const ds = (KS.s - Fa.s) / Fa.s, da = KS.alpha - Fa.al, passt = passtSchon;
+        if (passt) { ex.className = "ok"; ex.innerHTML = `<b>Passt!</b> Mit ${g.uA} km/h für A und ${g.uB} km/h für B entsteht fast genau diese Spur (Abweichung höchstens 5 % und 2,5°).` + urteilHtml(Fa); }
         else {
           ex.className = "nein"; let s = "<b>Noch nicht.</b> ";
           if (Math.abs(ds) >= 0.05) s += ds < 0 ? "Deine Spur ist zu kurz: Zusammen hatten die Autos in deinem Nachbau zu wenig Impuls. " : "Deine Spur ist zu lang: Zusammen hatten die Autos in deinem Nachbau zu viel Impuls. ";
           if (Math.abs(da) >= 2.5) s += da < 0 ? "Sie zeigt zu sehr in Fahrtrichtung von A: Der Impuls von A ist im Verhältnis zu dem von B zu groß." : "Sie zeigt zu sehr in Fahrtrichtung von B: Der Impuls von B ist im Verhältnis zu dem von A zu groß.";
           ex.innerHTML = s;
         }
-      } else if (g.tipp > 0) { ex.innerHTML = `<b>Tipp ${g.tipp} von ${TIPPS.length}:</b> ` + TIPPS[g.tipp - 1]; }
-      else ex.innerHTML = "Die Polizei hat die Spuren vermessen. Finde heraus, wie schnell A und B vor dem Stoß waren, und stelle deine Werte ein. „Prüfen“ spielt den Unfall mit deinen Werten nach und zeigt, ob genau diese Spur entsteht. Für dein Gutachten gibt es einen Bogen zum Ausdrucken.";
+      } else if (g.tipp > 0) { ex.innerHTML = `<b>Tipp ${g.tipp} von ${TIPPS.length}:</b> ` + TIPPS[g.tipp - 1] + (g.reib && g.tipp === 1 ? '<button class="weiter" data-zu="spur">Zum Reiter Reibung</button>' : ""); }
+      else ex.innerHTML = "Die Polizei hat die Spur vermessen. Finde heraus, wie schnell A und B vor dem Stoß waren, und stelle deine Werte ein. „Prüfen“ spielt den Unfall damit nach. Zum Rechnen und Zeichnen gibt es einen Bogen.";
       $("vals").innerHTML = h;
       if (S.teach) {
         const l = loese(Fa, Fa.mu), lo = loese(Fa, Fa.muLo), hi = loese(Fa, Fa.muHi);
@@ -781,7 +1090,7 @@
       $("m1o").textContent = fmt(l.m1 * 1000, 0) + " g"; $("m2o").textContent = fmt(l.m2 * 1000, 0) + " g";
       $("v1o").textContent = fmt(l.v1, 2) + " m/s"; $("v2o").textContent = fmt(l.v2, 2) + " m/s"; $("w2o").textContent = l.w2 + "°";
       $("bo").textContent = fmt(l.b, 1) + " cm"; $("ko").textContent = l.haft ? "–" : fmt(l.k, 2);
-      $("k").disabled = l.haft; segOn("haftSeg", l.haft ? 1 : 0); segOn("strobSeg", l.strob ? 1 : 0);
+      $("k").disabled = l.haft; segOn("haftSeg", l.haft ? 1 : 0); $("strob").classList.toggle("on", l.strob);
       $("csv").textContent = `⤓ Tabelle (${l.liste.length})`;
       const nach = L.tc !== null && S.t > L.tc;
       $("notieren").disabled = !nach;
@@ -798,13 +1107,14 @@
         h += tr("Bewegungsenergie vorher → nachher", `${fmt(L.Evor * 1000, 1)} → ${fmt(L.Enach * 1000, 1)} mJ`);
       } else if (L.tc === null) h += tr("Stoß", "keiner (Versatz zu groß)");
       $("vals").innerHTML = h;
-      ex.innerHTML = "Luftkissentisch von oben, Winkel gegen die x-Richtung gemessen. Der Gesamtimpuls bleibt bei jedem Stoß gleich, der Schwerpunkt S läuft auf einer Geraden. Nur beim elastischen Stoß (k = 1) bleibt die Bewegungsenergie erhalten. Gleiche Massen, Scheibe 2 ruht, k = 1: Die Bahnen danach stehen senkrecht aufeinander.";
+      ex.innerHTML = "Luftkissentisch von oben, Winkel zur x-Richtung gemessen. Der Gesamtimpuls bleibt bei jedem Stoß gleich, der Schwerpunkt S läuft auf einer Geraden. Nur beim elastischen Stoß (k = 1) bleibt die Bewegungsenergie erhalten. Gleiche Massen, Scheibe 2 ruht, k = 1: Die Bahnen danach stehen senkrecht aufeinander.";
       fb = `<b>Stoß glatter Scheiben</b> (n = Einheitsvektor der Stoßlinie)<br>u = (v<sub>1</sub> − v<sub>2</sub>)·n, &nbsp; J = (1 + k)·m<sub>1</sub>·m<sub>2</sub>/(m<sub>1</sub> + m<sub>2</sub>)·u<br>` +
         `v<sub>1</sub>' = v<sub>1</sub> − (J/m<sub>1</sub>)·n, &nbsp; v<sub>2</sub>' = v<sub>2</sub> + (J/m<sub>2</sub>)·n<br>` +
         `Senkrecht zur Stoßlinie ändert sich nichts. k = 1 elastisch, k = 0 vollständig unelastisch längs der Stoßlinie; „haften zusammen“ = gemeinsame Geschwindigkeit des Schwerpunkts.<br>` +
         (nach ? `Abnahme der Bewegungsenergie: ${fmt((L.Evor - L.Enach) * 1000, 1)} mJ (${fmt((1 - L.Enach / L.Evor) * 100, 0)} %), als innere Energie in den Scheiben, Entropie wird erzeugt.` : "");
     }
-    $("formelBox").innerHTML = fb; $("formelBox").classList.toggle("hidden", !S.teach || !fb);
+    $("formelBox").innerHTML = fb; $("formelBox").classList.toggle("hidden", !S.teach || !fb || !S.formel);
+    $("formelKlapp").classList.toggle("hidden", !fb); $("formelKlapp").textContent = (S.formel ? "▾ " : "▸ ") + (m === "gutachten" ? "Lösung mit Rechnung" : "Rechnung") + (S.formel ? " ausblenden" : " zeigen");
   }
 
   // =====================================================================
@@ -816,23 +1126,23 @@
     // Skizze in fester Größe zeichnen
     const o = document.createElement("canvas"), W = 1100, H = 790; o.width = W; o.height = H;
     const alt = { ctx, CW, CH, run:S.run, gp:S.G.geprueft, view:S.view, fs:S.fs };
-    ctx = o.getContext("2d"); CW = W; CH = H; S.G.geprueft = false; S.fs = 1.4; asphalt = null;
-    try { drawGutachten(); } finally { ctx = alt.ctx; CW = alt.CW; CH = alt.CH; S.G.geprueft = alt.gp; S.fs = alt.fs; asphalt = null; draw(); }
+    ctx = o.getContext("2d"); CW = W; CH = H; S.G.geprueft = false; S.fs = 1.4; S.druck = true; asphalt = null;
+    try { drawGutachten(); } finally { ctx = alt.ctx; CW = alt.CW; CH = alt.CH; S.G.geprueft = alt.gp; S.fs = alt.fs; S.druck = false; asphalt = null; draw(); }
     let gitter = ""; for (let i = 0; i <= 15; i++) gitter += `<line x1="${i * 10}" y1="0" x2="${i * 10}" y2="80" stroke="#bbb" stroke-width="0.3"/>`;
     for (let j = 0; j <= 8; j++) gitter += `<line x1="0" y1="${j * 10}" x2="150" y2="${j * 10}" stroke="#bbb" stroke-width="0.3"/>`;
     $("druck").innerHTML = `<h2>Unfallgutachten · Fall ${S.G.fall + 1}: ${Fa.name}</h2>
       <div class="kopf"><img src="${o.toDataURL("image/png")}" alt="Spurenskizze"><div><table>
       ${tr("Auto A", `${Fa.nA}, ${grp(Fa.mA)} kg`)}${tr("Auto B", `${Fa.nB}, ${grp(Fa.mB)} kg`)}
       ${tr("Fahrtrichtungen", Fa.phi === 90 ? "rechtwinklig" : "Winkel φ = " + Fa.phi + "°")}
-      ${tr("gemeinsamer Rutschweg", fmt(Fa.s, 1) + " m")}${tr("Richtung der Spur", Fa.al + "° gegen Fahrtrichtung A")}
-      ${tr("Fahrbahn", Fa.road)}${tr("Gleitreibungszahl µ", `${fmt(Fa.mu, 2)} (${fmt(Fa.muLo, 2)} bis ${fmt(Fa.muHi, 2)})`)}
+      ${S.G.reib ? tr("gemeinsamer Rutschweg", fmt(Fa.s, 1) + " m") : tr("Tempo direkt nach dem Stoß", nachStoss(Fa).replace(" (", "<br>("))}${tr("Winkel der Spur zur Fahrtrichtung von A", Fa.al + "°")}
+      ${S.G.reib ? tr("Fahrbahn", Fa.road) + tr("Gleitreibungszahl µ", `${fmt(Fa.mu, 2)} (${fmt(Fa.muLo, 2)} bis ${fmt(Fa.muHi, 2)})`) : ""}
       ${tr("erlaubt", Fa.lim + " km/h")}</table>
       <p class="klein">Gutachter/in: ______________________ &nbsp; Datum: __________</p></div></div>
-      <h3>1. Geschwindigkeit der verhakten Autos direkt nach dem Stoß</h3><div class="zeilen"></div>
+      <h3>1. ${S.G.reib ? "Geschwindigkeit" : "Impuls"} der verhakten Autos direkt nach dem Stoß</h3><div class="zeilen"></div>
       <h3>2. Impulszeichnung im Maßstab 1 cm ≙ ${grp(sk)} N·s</h3>
       <svg width="150mm" height="80mm" viewBox="0 0 150 80">${gitter}</svg>
       <h3>3. Geschwindigkeiten von A und B vor dem Stoß</h3><div class="zeilen"></div>
-      <h3>4. Unsicherheit (kleinste und größte Reibzahl)</h3><div class="zeilen"></div>
+      <h3>4. Unsicherheit (${S.G.reib ? "kleinste und größte Gleitreibungszahl" : "kleinstes und größtes Tempo nach dem Stoß"})</h3><div class="zeilen"></div>
       <h3>5. Ergebnis: Wer war zu schnell? Begründung</h3><div class="zeilen"></div>
       <p class="klein">Vereinfachtes Modell: Autos verhaken sich sofort, danach blockierte Räder, keine Drehung. Erstellt mit der Simulation „Unfallgutachten“.</p>`;
     const img = $("druck").querySelector("img");
@@ -858,16 +1168,17 @@
   }
 
   // =====================================================================
-  // Direktlinks: #erforschen, #gutachten; Lehreransicht #lehrer bzw. #<reiter>-lehrer, #luftkissen nur dort
+  // Direktlinks: #erforschen, #reibung, #herleitung (zweiter Teil von Reibung), #gutachten; Lehreransicht #lehrer bzw. #<reiter>-lehrer, #luftkissen nur dort
   // =====================================================================
-  const LINKS = { erforschen:"erforschen", gutachten:"gutachten", luftkissen:"luftkissen" }, NUR_T = ["luftkissen"];
+  const LINKS = { erforschen:"erforschen", reibung:"reibung", gutachten:"gutachten", luftkissen:"luftkissen" }, NUR_T = ["luftkissen"];
   function linkGet() {
     let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {}
     if (h === "lehrer") return { k:null, t:true };
     let t = false; if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); }
+    if (h === "herleitung" || h === "reibung") { S.R.teil = h === "herleitung" ? h : "versuch"; h = "reibung"; }
     const k = Object.keys(LINKS).find(q => LINKS[q] === h); return { k, t:t || NUR_T.includes(k) };
   }
-  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach && !NUR_T.includes(k) ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  function linkSet(k) { const want = "#" + (k === "reibung" && S.R.teil === "herleitung" ? "herleitung" : LINKS[k]) + (S.teach && !NUR_T.includes(k) ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
   function setTeach(t) { S.teach = t; document.body.classList.toggle("lehrer", t); }
   function setMode(m) { if (NUR_T.includes(m) && !S.teach) m = "erforschen"; S.mode = m; linkSet(m); neustart(); resize(); }
   window.addEventListener("hashchange", () => { const r = linkGet(); if (r.t !== S.teach) setTeach(r.t); setMode(r.k || S.mode); });
@@ -882,30 +1193,53 @@
   const seg = (id, f) => document.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => f(b.dataset.v));
   seg("roadSeg", v => { S.E.road = v; neustart(); });
   seg("arrSeg", v => { S.E.arr = v; outs(); draw(); });
-  seg("fallSeg", v => { S.G.fall = +v; S.G.tipp = 0; neustart(); });
+  seg("fallSeg", v => { S.G.fall = +v; Object.assign(S.G, { tipp:0, n:0, urteil:{ A:null, B:null } }); if (S.R.frage === 4) S.R.frage = 0; neustart(); });
   seg("haftSeg", v => { S.L.haft = v === "1"; neustart(); });
-  seg("strobSeg", v => { S.L.strob = v === "1"; outs(); draw(); });
-  $("tempo").onclick = () => { S.tempo = S.tempo < 1 ? 1 : 0.35; outs(); };
+  $("strob").onclick = () => { S.L.strob = !S.L.strob; outs(); draw(); };
+  seg("reibSeg", v => { S.G.reib = v === "1"; S.G.tipp = 0; neustart(); });
+  // Reibung: Wer selbst am Regler dreht, verlässt die Vermutungsfrage (bei „Spur“ gehört das Drehen dazu)
+  const frei = strasse => { if (S.R.frage && (S.R.frage < 4 || strasse)) S.R.frage = 0; };
+  reg("mR", v => { S.R.m = v; frei(); }); reg("vR", v => { S.R.v = v; frei(); }); reg("muR", v => { S.R.mu = v; frei(true); });
+  seg("roadRSeg", v => { S.R.mu = roadMu(v); frei(true); reglerR(); neustart(); });
+  seg("diaSeg", v => { S.R.dia = v; outs(); draw(); });
+  seg("frageSeg", v => { if (S.R.frage === +v) { S.R.frage = 0; neustart(); } else frage(+v); });
+  seg("teilSeg", v => { S.R.teil = v; linkSet("reibung"); neustart(); });
+  function hWeiter() { const h = S.R.h; h.i++; h.falsch = []; h.tipp = false; outs(); draw(); }
+  $("hAntw").addEventListener("click", ev => { const b = ev.target.closest("button"); if (!b) return; const h = S.R.h, i = +b.dataset.h; if (i === HS[h.i].r) hWeiter(); else { if (!h.falsch.includes(i)) h.falsch.push(i); outs(); } });
+  $("hTipp").onclick = () => { S.R.h.tipp = !S.R.h.tipp; outs(); };
+  $("hLoes").onclick = hWeiter;
+  $("hNeu").onclick = () => { S.R.h = { i:0, falsch:[], tipp:false }; outs(); draw(); };
+  $("formelKlapp").onclick = () => { S.formel = !S.formel; outs(); };
+  $("expl").addEventListener("click", ev => {
+    const b = ev.target.closest("button"); if (!b) return;
+    if (b.dataset.a !== undefined) { S.R.antw = +b.dataset.a; outs(); }
+    else if (b.dataset.u) { const [w, q] = b.dataset.u.split("-"); S.G.urteil[w] = q; outs(); }
+    else if (b.dataset.zu === "spur") { S.R.teil = "versuch"; setMode("reibung"); frage(4); }
+    else if (b.dataset.zu) setMode(b.dataset.zu);
+  });
+  $("tempo").onclick = () => { const o = S.mode === "reibung" ? S.R : S; o.tempo = o.tempo < 1 ? 1 : 0.35; outs(); };
   document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => setMode(b.dataset.m));
   $("go").onclick = () => {
     if (S.run) { S.run = false; outs(); return; }
     if (S.done || (S.mode === "gutachten" && !S.G.geprueft)) { S.done = false; S.t = start(); }
-    if (S.mode === "gutachten") { S.G.geprueft = true; S.G.tipp = 0; }
+    if (S.mode === "gutachten") { if (!S.G.geprueft || S.t <= start()) S.G.n++; S.G.geprueft = true; S.G.tipp = 0; }
     S.run = true; outs();
+    if (document.body.classList.contains("hoch")) window.scrollTo({ top:0, behavior:"smooth" });   // Handy: Bild wieder zeigen
   };
   $("reset").onclick = () => {
     if (S.mode === "erforschen") { Object.assign(S.E, { mA:1200, vA:50, mB:1800, vB:50, phi:90, pred:null }); ["mA", "vA", "mB", "vB", "phi"].forEach(i => $(i).value = S.E[i]); }
-    else if (S.mode === "gutachten") { Object.assign(S.G, { uA:50, uB:50, tipp:0 }); $("uA").value = 50; $("uB").value = 50; }
+    else if (S.mode === "gutachten") { Object.assign(S.G, { uA:50, uB:50, tipp:0, n:0, urteil:{ A:null, B:null } }); $("uA").value = 50; $("uB").value = 50; }
+    else if (S.mode === "reibung") { Object.assign(S.R, { m:1200, v:50, mu:0.6, frage:0, antw:null, runs:[], zaehler:0, h:{ i:0, falsch:[], tipp:false } }); reglerR(); }
     else { Object.assign(S.L, { m1:0.2, m2:0.2, v1:0.4, v2:0, w2:180, b:5, k:1, haft:false }); ["m1", "m2", "v1", "v2", "w2", "b", "k"].forEach(i => $(i).value = S.L[i]); }
     neustart();
   };
-  $("tipp").onclick = () => { S.G.tipp = S.G.tipp % TIPPS.length + 1; S.G.geprueft = false; S.done = false; S.run = false; S.t = start(); outs(); draw(); };
+  $("tipp").onclick = () => { S.G.tipp = S.G.tipp % tipps().length + 1; S.G.geprueft = false; S.done = false; S.run = false; S.t = start(); outs(); draw(); };
   $("drucken").onclick = drucken;
   $("loesung").onclick = () => { const Fa = FAELLE[S.G.fall], l = loese(Fa, Fa.mu); S.G.uA = Math.round(l.vA * 3.6); S.G.uB = Math.round(l.vB * 3.6); $("uA").value = S.G.uA; $("uB").value = S.G.uB; neustart(); };
   $("notieren").onclick = notieren; $("csv").onclick = () => { if (S.L.liste.length) csv(); };
   cv.addEventListener("pointerdown", ev => {
     if (S.mode !== "erforschen" || S.run) return;
-    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left - ox) / k + XMIN, y = YMAX - (ev.clientY - r.top - oy) / k;
+    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left - ox) / k + XMIN * zoom, y = YMAX * zoom - (ev.clientY - r.top - oy) / k;
     if (Math.hypot(x, y) < 1.5) return;
     S.E.pred = Math.atan2(y, x) / RAD; S.t = start(); S.done = false; outs(); draw();
   });
@@ -927,7 +1261,10 @@
     if (S.run) {
       const t0 = S.t;
       if (S.mode === "luftkissen") { S.t += dt; if (S.t >= LMAX) { S.t = LMAX; S.run = false; S.done = true; } }
-      else { S.t += dt * S.tempo; const KK = S.mode === "gutachten" ? KS : K; if (S.t >= KK.tS + 0.2) { S.t = KK.tS + 0.2; S.run = false; S.done = true; } }
+      else {
+        const rb = S.mode === "reibung", KK = rb ? RB : S.mode === "gutachten" ? KS : K; S.t += dt * (rb ? S.R.tempo : S.tempo);
+        if (S.t >= KK.tS + 0.2) { S.t = KK.tS + 0.2; S.run = false; S.done = true; if (rb) fahrtMerken(); }
+      }
       const grenze = S.mode === "luftkissen" ? LK.tc : 0;
       if (!S.run || (grenze !== null && t0 <= grenze && S.t > grenze)) outs();
       draw();
@@ -937,7 +1274,7 @@
   window.addEventListener("resize", resize);
   if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - CW) > 0.5 || Math.abs(r.height - CH) > 0.5) resize(); }).observe(cv);
   // Testzugang für automatische Prüfungen
-  window.unfallTest = { S, get K() { return K; }, get KS() { return KS; }, get KP() { return KP; }, get LK() { return LK; }, crash, loese, lufti, FAELLE, neustart, setMode, draw, outs };
+  window.unfallTest = { S, get K() { return K; }, get KS() { return KS; }, get KP() { return KP; }, get LK() { return LK; }, get RB() { return RB; }, bremse, frage, fahrtMerken, urteil, HS, crash, loese, lufti, FAELLE, neustart, setMode, draw, outs };
   setView(store.get("view") === "sym" ? "sym" : "3d");
   const r0 = linkGet(); setTeach(r0.t);
   setFs(+store.get("fs") || 1);
@@ -989,7 +1326,8 @@
   <li>Die Autos verhaken sich sofort und rutschen gemeinsam weiter (vollständig unelastischer Stoß). Der Stoß selbst dauert im Modell keine Zeit, deshalb spielen Reibungskräfte währenddessen keine Rolle und der Impuls bleibt erhalten.</li>
   <li>Nach dem Stoß sind alle Räder blockiert: gleichmäßiges Abbremsen durch Gleitreibung (trocken µ = 0,6, nass µ = 0,3). Die Wracks drehen sich nicht und rollen nicht ab. Vor dem Stoß bremst niemand.</li>
   <li>Der Rutschweg ist der Weg des gemeinsamen Schwerpunkts. Die Größe der Autos im Bild hängt nur grob von ihrer Masse ab.</li>
-  <li>Echte Unfallgutachten werten zusätzlich Verformungen, Drehungen, Endlagen und Fahrzeugdaten aus. Die Reibzahl ist die größte Unsicherheit, deshalb steht im Gutachten eine Spanne.</li>
+  <li>Echte Unfallgutachten werten zusätzlich Verformungen, Drehungen, Endlagen und Fahrzeugdaten aus. Die Gleitreibungszahl ist die größte Unsicherheit, deshalb steht im Gutachten eine Spanne.</li>
+  <li>Reiter Reibung: ebene Straße, alle Räder blockieren sofort (kein ABS), kein Luftwiderstand. Die Gleitreibungszahl ist fest und hängt nicht vom Tempo ab. In Wirklichkeit streut sie, und auf nasser Straße wird sie bei hohem Tempo kleiner. Die Normalkraft ist als ein Pfeil gezeichnet, sie verteilt sich auf alle vier Räder. Dass sich das Auto beim Bremsen vorne senkt, fehlt.</li>
   <li>Luftkissentisch (Lehreransicht): reibungsfrei, glatte Scheiben ohne Drehung, also keine Kraft quer zur Stoßlinie. Die Stoßzahl k beschreibt, wie elastisch der Stoß ist.</li>
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
