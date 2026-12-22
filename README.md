@@ -18,6 +18,9 @@ CNAME                         eigene Adresse (simulationen.familiemueller.space)
 datenschutz.html              Datenschutzhinweis
 versionen.html                Ältere Versionen: archivierte Stände und Links zum GitHub-Verlauf
 aenderungen.html              Änderungsliste aller Simulationen (Daten für „Neu seit deinem letzten Besuch“)
+MITMACHEN.md                  Anleitung und Regeln für Gastbeiträge anderer Lehrkräfte
+vorlage/
+  Vorlage_Simulation.html     Vorlage mit allen Pflichtbausteinen (Beispiel: Federpendel), keine eigene Simulation
 mechanik/
   oberstufe/
     Bewegungsdiagramme.html
@@ -68,6 +71,10 @@ archiv/                       eingefrorene ältere Stände, gleiche Ordnerstrukt
 - **Was ist vereinfacht?** In jeder Simulation steht in der grauen KI-Zeile unten rechts der Link „ⓘ Was ist vereinfacht?“ (auf dem Handy nur „ⓘ“). Er öffnet eine kurze Liste der wichtigsten Vereinfachungen des Modells. Der Inhalt steht in jeder Datei im Block `<template id="vereinfachungen">`.
 - **QR-Codes zum Ausdrucken:** Auf der Startseite hat jede Simulation den Knopf „▦ QR-Codes zum Ausdrucken“. Er öffnet `qr-codes.html`: Simulation und gewünschten Reiter wählen, Größe wählen (2,5 cm: 48 Stück, 3,5 cm: 20, 5 cm: 12, 8 cm: 4 pro A4-Blatt), dann „PDF herunterladen“ oder „Direkt drucken“. Ausschneiden entlang der gestrichelten Linien. Die PDF entsteht im Browser, nichts wird ins Netz geschickt. Direktlink, z. B. `qr-codes.html?sim=wurflabor&teil=%23zielwurf&groesse=mittel`. Neue Simulationen und Reiter in `qr-codes.html` (Liste `SIMS`) ergänzen.
 - **Messwerte als Tabelle:** Viele Simulationen speichern notierte Messwerte mit „⤓ Tabelle“ als CSV-Datei (öffnet sich in Excel oder Numbers).
+
+## Mitmachen
+
+Andere Lehrkräfte können mit ihrem eigenen Claude neue Simulationen beitragen. Wie das geht und welche Regeln gelten, steht in [MITMACHEN.md](MITMACHEN.md). Beiträge kommen als Pull Request aus einer eigenen Kopie (Fork) und erscheinen erst nach Prüfung und Freigabe auf der Seite. Bestehende Simulationen werden dabei nicht verändert. Die Vorlage [vorlage/Vorlage_Simulation.html](vorlage/Vorlage_Simulation.html) enthält alle Pflichtbausteine (KI-Zeile, A−/A+, Vollbild, Bedienfeld, Startleiste, Handy-Layout mit Drehhinweis, Direktlinks).
 
 ## Direktlinks zu einzelnen Reitern
 
