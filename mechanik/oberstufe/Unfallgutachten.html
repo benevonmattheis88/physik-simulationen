@@ -107,7 +107,7 @@
     #druck svg { display:block; }
     #druck .klein { font-size:8.5pt; color:#444; }
     .ki-platz::after { display:none !important; }
-    #ki-hinweis { margin-top:2mm; }
+    #ki-hinweis { display:none !important; }
   }
 </style>
 </head>
@@ -457,8 +457,8 @@
   }
   function spuren(KK, t, col) {
     if (t <= 0) return; const d = weg(KK, t);
-    ctx.strokeStyle = col; ctx.lineWidth = Math.max(2, 0.24 * k); ctx.lineCap = "round";
-    for (const w of ["A", "B"]) for (const r of raeder(KK, w)) {
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, 0.16 * k); ctx.lineCap = "round";
+    for (const w of ["A", "B"]) for (const r of raeder(KK, w).slice(0, 2)) {   // nur die Hinterräder, damit die Pfeile lesbar bleiben
       ctx.beginPath(); ctx.moveTo(wx(r.x), wy(r.y)); ctx.lineTo(wx(r.x + KK.u.x * d), wy(r.y + KK.u.y * d)); ctx.stroke();
     }
     ctx.lineCap = "butt";
@@ -541,7 +541,7 @@
   function drawErforschen() {
     weltLayout(); const KK = K, t = S.t;
     strassen(KK);
-    const sp = S.view === "sym" ? "rgba(40,40,40,.75)" : "rgba(18,18,18,.55)";
+    const sp = S.E.arr !== "aus" ? (S.view === "sym" ? "rgba(40,40,40,.2)" : "rgba(18,18,18,.18)") : (S.view === "sym" ? "rgba(40,40,40,.4)" : "rgba(18,18,18,.3)");
     spuren(KK, t, sp); if (t >= 0) splitter(KK);
     if (S.done && t >= 0) {
       ctx.setLineDash([2, 5]); ctx.strokeStyle = COL.P; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(KK.u.x * (KK.s + 6)), wy(KK.u.y * (KK.s + 6))); ctx.stroke(); ctx.setLineDash([]);
@@ -561,8 +561,8 @@
     weltLayout(); const t = S.t, Fa = FAELLE[S.G.fall], aktiv = S.G.geprueft;
     strassen(KP);
     // Spuren der Polizei
-    spuren(KP, KP.tS + 1, S.view === "sym" ? "rgba(40,40,40,.75)" : "rgba(18,18,18,.6)"); splitter(KP);
-    if (aktiv) spuren(KS, t, "rgba(123,63,160,.75)");
+    spuren(KP, KP.tS + 1, S.view === "sym" ? "rgba(40,40,40,.45)" : "rgba(18,18,18,.35)"); splitter(KP);
+    if (aktiv) spuren(KS, t, "rgba(123,63,160,.5)");
     // Fahrtrichtungen laut Zeugen
     const fr = (e, r, lab) => { const t = lab === "A" ? (r.x - XMIN - 1) / e.x : (r.y - YMIN - 1) / e.y;
       const a = { x:r.x - e.x * t, y:r.y - e.y * t }, b = { x:r.x - e.x * (t - 5), y:r.y - e.y * (t - 5) };
@@ -819,7 +819,7 @@
     ctx = o.getContext("2d"); CW = W; CH = H; S.G.geprueft = false; S.fs = 1.4; asphalt = null;
     try { drawGutachten(); } finally { ctx = alt.ctx; CW = alt.CW; CH = alt.CH; S.G.geprueft = alt.gp; S.fs = alt.fs; asphalt = null; draw(); }
     let gitter = ""; for (let i = 0; i <= 15; i++) gitter += `<line x1="${i * 10}" y1="0" x2="${i * 10}" y2="80" stroke="#bbb" stroke-width="0.3"/>`;
-    for (let j = 0; j <= 8; j++) gitter += `<line x1="0" y1="${j * 10}" x2="150" y2="${j * 10 + 5}" stroke="#bbb" stroke-width="0.3"/>`;
+    for (let j = 0; j <= 8; j++) gitter += `<line x1="0" y1="${j * 10}" x2="150" y2="${j * 10}" stroke="#bbb" stroke-width="0.3"/>`;
     $("druck").innerHTML = `<h2>Unfallgutachten · Fall ${S.G.fall + 1}: ${Fa.name}</h2>
       <div class="kopf"><img src="${o.toDataURL("image/png")}" alt="Spurenskizze"><div><table>
       ${tr("Auto A", `${Fa.nA}, ${grp(Fa.mA)} kg`)}${tr("Auto B", `${Fa.nB}, ${grp(Fa.mB)} kg`)}
