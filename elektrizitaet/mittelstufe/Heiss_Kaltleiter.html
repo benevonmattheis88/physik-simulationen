@@ -13,7 +13,7 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
                -webkit-text-size-adjust:100%; }
-  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
   #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#e9edf2; }
   #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
   #panel { flex:0 0 25rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
@@ -32,7 +32,7 @@
   .row label { flex:0 0 6.6rem; }
   .row input[type=range] { flex:1; min-width:0; height:1.9rem; }
   .row output { flex:0 0 4.4rem; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
-  .row .pm { flex:0 0 2.4rem; min-height:2.3rem; padding:0; font-size:1.15rem; }
+  .row .pm { flex:0 0 max(2.6rem,40px); min-height:max(2.4rem,40px); padding:0; font-size:1.15rem; }
   .checks { display:flex; flex-wrap:wrap; gap:.2rem .9rem; font-size:1rem; }
   .checks label { display:flex; align-items:center; gap:7px; min-height:2.2rem; cursor:pointer; }
   .checks input { width:1.5rem; height:1.5rem; margin:0; flex:none; }
@@ -69,7 +69,7 @@
 
   @media (max-height: 800px) {
     h1 { display:none; }
-    button { padding:.3rem .5rem; min-height:2.35rem; }
+    button { padding:.3rem .5rem; min-height:max(2.4rem,40px); position:relative; } #panel button::after { content:""; position:absolute; inset:-2px; } select { min-height:max(2.4rem,40px); }
     .row input[type=range] { height:1.6rem; }
     .checks label { min-height:1.8rem; }
     td, th { padding:.1rem .3rem; }
@@ -89,7 +89,7 @@
     html, body { height:auto; overflow:auto; }
     #app { flex-direction:column; height:auto; min-height:100vh; }
     #stage { flex:none; height:120vw; }
-    body.nopanel #stage { height:100vh; height:100dvh; }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
     #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
@@ -380,7 +380,7 @@
     const val = m.kind === "A" ? fI(I(m.key)) : dez(S.U, 2) + " V";
     let g = c.createLinearGradient(0, y + 18, 0, y + 66); g.addColorStop(0, "#d3dfbd"); g.addColorStop(1, "#aebb95");
     rr(c, x + 17, y + 18, w - 34, 46, 4); c.fillStyle = g; c.fill();
-    text(c, val, x + w - 24, y + 42, val.length > 8 ? 21 : 24, "#1b2412", "right", "700");
+    text(c, val, x + w - 24, y + 42, val.length > 8 ? 17 : val.length > 6 ? 20 : 24, "#1b2412", "right", "700");
     const t = "Strommesser";
     text(c, t, x + w / 2, y + 78, 14, "#e8edf2", "center", "600");
     const cx = x + w / 2, cy = y + 122;
@@ -530,7 +530,7 @@
     g.posts.forEach(p => { c.fillStyle = "rgba(0,0,0,.25)"; c.beginPath(); c.arc(p[0], p[1], 6, 0, 7); c.fill(); });
     if (water) thermoLabel(c, g.thermoX);
     charges(c, g.wires, 3.8);
-    potLegend(c, 410, 32);
+    potLegend(c, 410, 44);
   }
   function potLegend(c, x, y) {
     const w = 220;
@@ -590,7 +590,7 @@
       text(c, "I = " + fI(I(m.key)), m.x, m.y - 42, 20, "#1d2733", "center", "700");
     });
     charges(c, g.wires, 4);
-    potLegend(c, S.mode === "ptc" ? 350 : 30, 32);
+    potLegend(c, S.mode === "ptc" ? 350 : 30, 44);
   }
 
   // ---------- Diagramm ----------
@@ -745,7 +745,7 @@
     else { const p = pPass(); s1 = T < 55 ? "Elektronen kommen leicht über die Korngrenzen." : "Korngrenzen sperren (rot): nur " + (p > 0.1 ? Math.round(p * 100) + " %" : p > 0.001 ? dez(p * 100, 1) + " %" : "fast keine") + " kommen durch."; s2 = "Ab ca. 60 °C: Sperren wachsen → R steigt stark"; }
     fitText(c, s1, bx, by + bh + 11 * f, 12 * f, bw, "#1d2733", "600");
     fitText(c, s2, bx, by + bh + 26 * f, 12 * f, bw, "#5b6675", "400");
-    if (bw > 180 && S.U > 0.05) text(c, "Elektronen → zum Pluspol", bx + bw - 22, by + 10 * f, 11 * f, "#1565c0", "right", "600");
+    if (bw > 290 * f && S.U > 0.05) text(c, "Elektronen → zum Pluspol", bx + bw - 2, b.y + 6 * f, 11.5 * f, "#1565c0", "right", "600");
   }
 
   // ---------- Aufteilung der Zeichenfläche ----------
@@ -1078,6 +1078,45 @@
 })();
 
 </script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#heat,#cool,#stop,#mark";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
 <!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
 <template id="vereinfachungen"><ul>
   <li>Ausgedachte, aber typische Bauteile: Heißleiter mit 1 kΩ bei 25 °C (B = 3950 K), Kaltleiter mit 100 Ω und Schalttemperatur 60 °C.</li>
@@ -1089,14 +1128,16 @@
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
-#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
-  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
-  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
-.ki-platz::after{content:"";display:block;height:20px;flex:none}
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
-#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
-@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
 #vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
 #vf-dialog.offen{display:flex}
 #vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
@@ -1128,7 +1169,7 @@
       var oy=getComputedStyle(el).overflowY;
       if(oy!=='auto'&&oy!=='scroll')continue;
       var r=el.getBoundingClientRect();
-      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
       if(passt(el))el.classList.add('ki-platz');
     }
     var se=document.scrollingElement||document.documentElement;

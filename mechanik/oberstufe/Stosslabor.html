@@ -58,9 +58,9 @@ h2 { font-family: var(--display); font-weight: 700; font-size: 0.8rem; text-tran
 button:focus-visible, input:focus-visible { outline: 2px solid var(--accent); outline-offset: 2px; }
 .run { display: flex; gap: 8px; flex-wrap: wrap; }
 .bil { position: relative; }
-.bil h2 { padding-right: 9.5rem; }
+.bil h2 { padding-right: 9.5rem; min-height: 30px; }
 .bil .mess { position: absolute; top: 8px; right: 10px; display: inline-flex; gap: 6px; }
-.bil .mess button { font: 600 0.85rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 10px; min-height: 1.9rem; cursor: pointer; }
+.bil .mess button { font: 600 0.85rem var(--body); color: var(--ink); background: transparent; border: 1px solid var(--line); border-radius: 6px; padding: 4px 12px; min-height: 40px; min-width: 40px; cursor: pointer; }
 .bil .mess button:disabled { opacity: .45; cursor: default; }
 .run .go { background: var(--accent); border-color: var(--accent); color: var(--panel); }
 .grid { display: grid; grid-template-columns: minmax(0, 340px) minmax(0, 1fr); gap: 16px; }
@@ -91,7 +91,7 @@ body.nopanel .grid { grid-template-columns: minmax(0, 1fr); }
 .check { display: flex; gap: 8px; align-items: center; font-size: 0.95rem; min-height: 2.2rem; }
 .check input { width: 1.4rem; height: 1.4rem; margin: 0; flex: 0 0 auto; }
 .dias { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 14px; }
-.dias h2 { margin-bottom: 4px; }
+.dias h2 { margin-bottom: 4px; text-transform: none; }
 .right { display: grid; gap: 16px; min-width: 0; }
 table { border-collapse: collapse; width: 100%; font-variant-numeric: tabular-nums; }
 .tablebox { overflow-x: auto; }
@@ -107,6 +107,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 .bar .val { font-family: var(--mono); text-align: right; font-variant-numeric: tabular-nums; }
 .pfill { background: var(--accent); }
 .efill { background: var(--warn); }
+.wfill { background: repeating-linear-gradient(45deg, var(--muted) 0 4px, transparent 4px 7px); }
 .summary { display: flex; flex-wrap: wrap; align-items: center; gap: 8px 18px; margin-top: 12px; font-size: 0.95rem; }
 .summary b { font-family: var(--mono); }
 .vt canvas { width: 100%; height: 13rem; display: block; }
@@ -116,7 +117,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 /* iPad und Beamer im Querformat: alles auf einen Bildschirm */
 @media (min-width: 900px) and (orientation: landscape) {
   body { padding-block: 8px 16px; }
-  .wrap { max-width: 1400px; grid-template-columns: 330px minmax(0, 1fr); grid-template-areas: "head head" "pre stage" "ctrl right"; gap: 12px; align-items: start; }
+  .wrap { max-width: 1400px; grid-template-columns: 330px minmax(0, 1fr); grid-template-areas: "head head" "pre stage" "pre right" "ctrl right"; grid-template-rows: auto auto auto 1fr; gap: 12px; align-items: start; }
   header { grid-area: head; }
   h1 { font-size: 1.5rem; }
   header p { font-size: 0.9rem; max-width: none; }
@@ -146,10 +147,10 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   header { flex-wrap: nowrap; align-items: center; }
   header p { flex: 1 1 auto; }
   .tools { flex: 0 0 auto; flex-wrap: nowrap; }
-  body.nopanel .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "right"; }
+  body.nopanel .wrap { grid-template-columns: minmax(0, 1fr); grid-template-areas: "head" "stage" "right"; grid-template-rows: none; }
   body.nopanel .right { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
   body.nopanel .stage canvas { height: 13rem; }
-  body.nopanel .vt canvas { height: 15rem; }
+  body.nopanel .vt canvas { height: max(15rem, calc(100dvh - 28.5rem)); }
   body.nopanel .right { grid-template-columns: minmax(0, 2fr) minmax(0, 3fr); }
 }
 /* iPad hochkant: kompakter, damit alles ohne Scrollen passt */
@@ -214,7 +215,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
 
   <section class="panel stage" aria-label="Fahrbahn">
     <canvas id="track" role="img" aria-label="Fahrbahn mit Wagen 1 (gelb) und Wagen 2 (blau)"></canvas>
-    <p class="note">Jede graue Scheibe auf einem Wagen wiegt 0,25 kg. Vereinfachung: Am Ende der Fahrbahn bleiben die Wagen schlagartig stehen.</p>
+    <p class="note">Jede graue Scheibe auf einem Wagen wiegt 0,25 kg. Die Messung endet, sobald ein Wagen das Ende der Fahrbahn erreicht.</p>
   </section>
 
   <section class="panel pre">
@@ -262,10 +263,11 @@ td { font-family: var(--mono); font-size: 0.9rem; }
           <div class="bar"><span>Gesamtimpuls nachher</span><div class="track"><div class="zero"></div><div class="fill pfill" id="bp1"></div></div><span class="val" id="vp1">–</span></div>
           <div class="bar"><span>E<sub>kin</sub> vorher</span><div class="track"><div class="fill efill" id="be0"></div></div><span class="val" id="ve0">–</span></div>
           <div class="bar"><span>E<sub>kin</sub> nachher</span><div class="track"><div class="fill efill" id="be1"></div></div><span class="val" id="ve1">–</span></div>
+          <div class="bar"><span>Wärme, Verformung</span><div class="track"><div class="fill wfill" id="bw1"></div></div><span class="val" id="vw1">–</span></div>
         </div>
         <div class="summary">
           <span>Impulsänderung: <b id="sp">–</b></span>
-          <span>Energieverlust: <b id="se">–</b></span>
+          <span>Abnahme von E<sub>kin</sub>: <b id="se">–</b></span>
         </div>
       </section>
 
@@ -319,13 +321,13 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     running = false; cancelAnimationFrame(raf);
     const p = params();
     const x2 = p.v2 < 0 ? L - 0.3 - CART : 0.85;
-    state = { t: 0, x1: 0.2, x2, u1: 0, u2: 0, p, hit: false, before: null, after: null, samples: [], stuck: false };
+    state = { t: 0, x1: 0.2, x2, u1: 0, u2: 0, p, hit: false, before: null, after: null, samples: [], stuck: false, ende: false };
     clearBilanz(); draw(); plot();
   }
 
   function clearBilanz() {
-    ["t1v", "t1vn", "t1p", "t1pn", "t2v", "t2vn", "t2p", "t2pn", "vp0", "vp1", "ve0", "ve1", "sp", "se"].forEach(id => $(id).textContent = "–");
-    ["bp0", "bp1", "be0", "be1"].forEach(id => { $(id).style.left = "50%"; $(id).style.width = "0"; });
+    ["t1v", "t1vn", "t1p", "t1pn", "t2v", "t2vn", "t2p", "t2pn", "vp0", "vp1", "ve0", "ve1", "vw1", "sp", "se"].forEach(id => $(id).textContent = "–");
+    ["bp0", "bp1", "be0", "be1", "bw1"].forEach(id => { $(id).style.left = "50%"; $(id).style.width = "0"; });
   }
 
   function start() {
@@ -357,21 +359,20 @@ td { font-family: var(--mono); font-size: 0.9rem; }
       bilanz(); merke();
     }
     if (s.stuck) { const u = (s.p.m1 * s.u1 + s.p.m2 * s.u2) / (s.p.m1 + s.p.m2); s.u1 = s.u2 = u; s.x1 = s.x2 - CART; }
-    // Endanschläge: Wagen bleibt stehen
-    if (s.x1 < 0) { s.x1 = 0; s.u1 = 0; }
-    if (s.x2 + CART > L) { s.x2 = L - CART; s.u2 = 0; if (s.stuck) s.u1 = 0; }
     if (s.x1 + CART > s.x2) s.x1 = s.x2 - CART;
     s.t += dt;
+    // Bahnende erreicht: Messung endet. Ein Aufprall am Ende gäbe Impuls an die Erde ab und gehört nicht zum Stoß der Wagen.
+    if (s.x1 <= 0 && s.u1 < 0 || s.x2 + CART >= L && s.u2 > 0) s.ende = true;
   }
 
   function loop(now) {
     const dt = Math.min(0.05, (now - last) / 1000); last = now;
     const sub = 8;
-    for (let i = 0; i < sub; i++) step(dt / sub);
+    for (let i = 0; i < sub && !state.ende; i++) step(dt / sub);
     state.samples.push([state.t, state.u1, state.u2]);
     draw(); plot();
     const still = state.u1 === 0 && state.u2 === 0;
-    if (state.t < TMAX && !(still && state.hit)) raf = requestAnimationFrame(loop);
+    if (!state.ende && state.t < TMAX && !(still && state.hit)) raf = requestAnimationFrame(loop);
     else running = false;
   }
 
@@ -390,8 +391,12 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     const emax = Math.max(e0, 0.08);
     $("be0").style.left = "0"; $("be0").style.width = (e0 / emax * 100) + "%";
     $("be1").style.left = "0"; $("be1").style.width = (e1 / emax * 100) + "%";
-    $("sp").textContent = Math.abs(p0) < 1e-9 ? fmt(p1 - p0, 3) + " Ns" : fmt((p1 - p0) / Math.abs(p0) * 100, 1) + " %";
-    $("se").textContent = e0 > 0 ? fmt((e0 - e1) / e0 * 100, 1) + " %" : "–";
+    // Energie bleibt erhalten: Was an Bewegungsenergie fehlt, steckt in Wärme und Verformung (Balken setzt dort an, wo E_kin endet)
+    const ew = nz(e0 - e1);
+    $("vw1").textContent = fmt(ew, 4) + " J";
+    $("bw1").style.left = (e1 / emax * 100) + "%"; $("bw1").style.width = (ew / emax * 100) + "%";
+    $("sp").textContent = Math.abs(p0) < 1e-9 ? fmt(nz(p1 - p0), 3) + " Ns" : fmt(nz((p1 - p0) / Math.abs(p0) * 100), 1) + " %";
+    $("se").textContent = e0 > 0 ? fmt(nz((e0 - e1) / e0 * 100), 1) + " %" : "–";
   }
   // Messliste: jeder Stoß wird automatisch notiert, "⤓ Tabelle" speichert alle als CSV
   const liste = [];
@@ -417,6 +422,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" }));
     a.download = "Messreihe_Stosslabor.csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1000);
   }
+  function nz(x) { return Math.abs(x) < 1e-9 ? 0 : x; }   // keine „−0,0“ durch Rundungsreste
   function setSigned(id, f) {
     const el = $(id), w = Math.abs(f) * 50;
     el.style.width = w + "%";
@@ -434,12 +440,12 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   function draw() {
     const [g, W, H] = fit($("track"));
     g.clearRect(0, 0, W, H);
-    const f = rem(), pad = 14, sx = (W - 2 * pad) / L, y = H - 34 - 12 * f;
+    const f = rem(), pad = 38, sx = (W - 2 * pad) / L, y = H - 39 - 12 * f;
     g.fillStyle = css("--rail"); g.fillRect(pad, y + 22, W - 2 * pad, 6);
     g.fillStyle = css("--muted"); g.font = Math.round(12 * f) + "px " + css("--mono"); g.textAlign = "center";
     for (let m = 0; m <= L + 1e-9; m += 0.2) {
       const x = pad + m * sx; g.fillRect(x, y + 30, 1, 6);
-      g.fillText(fmt(m, 1), x, y + 34 + 12 * f);
+      g.fillText(fmt(m, 1) + (m > L - 0.1 ? " m" : ""), x, y + 34 + 12 * f);
     }
     const pa = $("parr").checked;
     cart(g, pad + state.x1 * sx, y, CART * sx, css("--cart1"), "1", state.p.m1, state.u1, f, pa);
@@ -469,7 +475,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     g.font = "700 " + Math.round(12 * f) + "px " + css("--display"); g.textAlign = "center";
     const lab = n + " · " + fmt(m) + " kg";
     g.fillStyle = css("--panel");
-    g.fillText(g.measureText(lab).width < w - 6 ? lab : n, x + w / 2, base - hb / 2 + 4 * f);
+    g.fillText(g.measureText(lab).width < w - 2 ? lab : n, x + w / 2, base - hb / 2 + 4 * f);
     g.fillStyle = css("--ink");
     [0.22, 0.78].forEach(q => { g.beginPath(); g.arc(x + w * q, y + 24, 4, 0, 7); g.fill(); });
     const cx = x + w / 2;
@@ -525,6 +531,12 @@ td { font-family: var(--mono); font-size: 0.9rem; }
       g.stroke();
     });
     g.restore();
+    if (state.ende) {   // Ende der Messung kennzeichnen
+      const xe = X(state.t), re = xe > l + pw * 0.6;
+      g.strokeStyle = css("--muted"); g.lineWidth = 1; g.setLineDash([2, 3]); g.beginPath(); g.moveTo(xe, t); g.lineTo(xe, t + ph); g.stroke(); g.setLineDash([]);
+      g.fillStyle = css("--muted"); g.font = Math.round(11 * f) + "px " + css("--body"); g.textAlign = re ? "right" : "left";
+      g.fillText("Bahnende", xe + (re ? -5 : 5), t + ph - 5);
+    }
   }
   function plot() {
     const p = state.p, e = expected(p);
@@ -602,19 +614,22 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   <li>Der Stoß dauert unendlich kurz: Die Geschwindigkeiten springen. In Wirklichkeit dauert ein Stoß einige Millisekunden.</li>
   <li>Die Stoßzahl k ist fest eingestellt und hängt nicht von der Geschwindigkeit ab.</li>
   <li>Ohne „Rollreibung“ rollen die Wagen reibungsfrei, Luftwiderstand gibt es nicht.</li>
-  <li>Am Ende der Fahrbahn bleiben die Wagen schlagartig stehen.</li>
+  <li>Die Messung endet, sobald ein Wagen das Ende der Fahrbahn erreicht. Dort würde der Aufprall Impuls an die Erde abgeben.</li>
+  <li>Beim nicht elastischen Stoß geht die fehlende Bewegungsenergie in Wärme und Verformung über. Sie wird nicht weiter aufgeteilt.</li>
   <li>Jede graue Scheibe wiegt genau 0,25 kg.</li>
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
-#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
-  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
-  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
-.ki-platz::after{content:"";display:block;height:20px;flex:none}
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
-#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
-@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
 #vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
 #vf-dialog.offen{display:flex}
 #vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
@@ -646,7 +661,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
       var oy=getComputedStyle(el).overflowY;
       if(oy!=='auto'&&oy!=='scroll')continue;
       var r=el.getBoundingClientRect();
-      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
       if(passt(el))el.classList.add('ki-platz');
     }
     var se=document.scrollingElement||document.documentElement;

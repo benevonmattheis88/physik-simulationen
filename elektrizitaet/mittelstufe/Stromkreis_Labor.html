@@ -10,22 +10,22 @@
 *{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
 html,body{margin:0;height:100%;overflow:hidden;background:var(--bg);color:var(--ink);font:14px/1.3 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}
 button{font:inherit;color:inherit;cursor:pointer}
-#app{display:grid;grid-template-columns:112px minmax(0,1fr);height:100vh;height:100dvh}
+#app{display:grid;grid-template-columns:112px minmax(0,1fr);height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px))}
 #rail{background:#1f2a3d;color:#fff;display:flex;flex-direction:column;padding:8px 6px;gap:5px;overflow:hidden}
 #rail .logo{font-weight:700;font-size:13px;padding:2px 4px 6px;line-height:1.15;color:#cfe0ff}
 .scene{border:0;border-radius:9px;background:#2d3b54;color:#e8eefb;padding:7px 6px;text-align:left;font-size:12.5px;line-height:1.15;min-height:46px;display:flex;align-items:center;gap:6px}
 .scene svg{flex:0 0 26px}
 .scene.on{background:#3b82f6;color:#fff}
 #rail .spacer{flex:1}
-#main{display:grid;grid-template-rows:44px minmax(0,1fr) auto;min-width:0;min-height:0}
+#main{display:grid;grid-template-rows:48px minmax(0,1fr) auto;min-width:0;min-height:0}
 #topbar{display:flex;align-items:center;gap:8px;padding:5px 8px;background:var(--panel);border-bottom:1px solid var(--line);min-width:0}
 #title{font-weight:650;font-size:15px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto;min-width:60px}
 .seg{display:inline-flex;border:1px solid var(--line);border-radius:9px;overflow:hidden;flex:0 0 auto;background:#f6f8fb}
-.seg button{border:0;background:transparent;padding:6px 10px;font-size:13px;min-height:32px;white-space:nowrap}
+.seg button{border:0;background:transparent;padding:6px 10px;font-size:13px;min-height:38px;white-space:nowrap}
 .seg button+button{border-left:1px solid var(--line)}
 .seg button.on{background:var(--accent);color:#fff}
 #btnAC.on,#btn50.on{background:var(--accent);color:#fff;border-color:var(--accent)}
-.tbtn{border:1px solid var(--line);background:#f6f8fb;border-radius:9px;padding:6px 10px;min-height:32px;font-size:13px;white-space:nowrap}
+.tbtn{border:1px solid var(--line);background:#f6f8fb;border-radius:9px;padding:6px 10px;min-height:38px;min-width:38px;font-size:13px;white-space:nowrap}
 .tbtn.on{background:var(--accent);color:#fff;border-color:var(--accent)}
 #stage{position:relative;display:flex;min-height:0;min-width:0;background:#fff}
 #cv{flex:1 1 auto;min-width:0;display:block;touch-action:none}
@@ -35,7 +35,7 @@ button{font:inherit;color:inherit;cursor:pointer}
 .warn{pointer-events:auto;background:var(--warn-bg);color:var(--warn);border:1px solid #f4b4ae;border-radius:10px;padding:5px 10px;font-size:12.5px;font-weight:600;display:flex;gap:8px;align-items:center;box-shadow:0 2px 6px rgba(0,0,0,.08)}
 .warn button{border:1px solid var(--warn);background:#fff;color:var(--warn);border-radius:7px;padding:3px 8px;font-size:12.5px}
 .info{background:#eef4ff;color:#1e40af;border-color:#bfd2fb}
-#bottom{display:grid;grid-template-columns:250px 140px minmax(0,1fr) 370px;gap:0;background:var(--panel);border-top:1px solid var(--line);height:130px}
+#bottom{display:grid;grid-template-columns:250px 140px minmax(0,1fr) 370px;gap:0;background:var(--panel);border-top:1px solid var(--line);height:150px}
 .blk{padding:7px 10px;border-right:1px solid var(--line);min-width:0;overflow:hidden}
 .blk:last-child{border-right:0}
 .bh{font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--muted);font-weight:700;margin-bottom:3px;display:flex;justify-content:space-between;align-items:center}
@@ -63,10 +63,12 @@ input[type=range]::-moz-range-thumb{width:22px;height:22px;border-radius:50%;bac
 .sel{border:1px solid var(--line);border-radius:8px;background:#f6f8fb;min-height:30px;font:inherit;font-size:12.5px;padding:2px 4px;color:inherit;max-width:100%;min-width:0}
 #measBar{position:absolute;right:8px;bottom:8px;width:calc(41% - 16px);display:none;flex-wrap:wrap;gap:5px;justify-content:flex-end;align-items:center;z-index:4}
 #stage.withmeas #measBar{display:flex}
-#measBar .chip{background:#fff;min-height:34px;font-size:13px}
+#measBar .chip{background:#fff;min-height:40px;min-width:40px;font-size:13px}
 #measBar .chip.go{background:var(--accent);color:#fff;border-color:var(--accent);font-weight:600}
-#measMode{flex:0 0 100%}
-#measMode button{padding:4px 8px;font-size:12px;min-height:30px;flex:1 1 0}
+#measMode{flex:1 1 auto}
+#mRange{flex:1 1 118px}
+#measMode:not([style*="none"])+#mRange{flex:0 0 auto}
+#measMode button{padding:4px 8px;font-size:12px;min-height:38px;flex:1 1 0}
 #meshBox{position:absolute;right:10px;top:8px;z-index:6;background:rgba(255,255,255,.95);border:1px solid #c4b5fd;border-radius:12px;padding:6px 12px;display:none;box-shadow:0 2px 8px rgba(0,0,0,.1);max-width:55%}
 #stage.withside #meshBox{right:calc(41% + 10px)}
 body.nopanel #stage.withside #meshBox{right:auto}
@@ -172,7 +174,7 @@ body.big #title{font-size:17px}
 }
 @media (max-width:1100px){#bottom{grid-template-columns:210px 96px minmax(0,1fr) 320px}.tool{font-size:8.5px;letter-spacing:-.2px;padding:2px 0}#tools{gap:3px}#selRead{min-width:0;font-size:12px}#selBody{gap:8px}.seg button,.tbtn{padding:6px 8px;font-size:12.5px}}
 @media (orientation:portrait) and (max-width:900px){.seg button,.tbtn{padding:6px 5px;font-size:11.5px}#topbar{gap:5px}} /* iPad hochkant: alle Knöpfe in einer Zeile */
-@media (orientation:portrait) and (min-width:641px) and (max-width:900px){#segSide{display:inline-flex}#btnSide{display:none}} /* iPad hochkant wie bisher */
+@media (orientation:portrait) and (min-width:641px) and (max-width:900px){#segSide{display:inline-flex}#btnSide{display:none}#btnView .lang{display:none}#rail{overflow:hidden;padding:6px 4px;gap:3px}.scene,#btnReset,#btnHelp{flex:1 1 0;min-width:0!important;padding:4px 1px;font-size:9.5px;overflow:hidden}} /* iPad hochkant wie bisher */
 @media (orientation:portrait) and (max-width:640px){ /* Handy hochkant: obere Leiste bricht um statt seitlich auszulaufen */
   #topbar{flex-wrap:wrap;height:auto;overflow:visible;row-gap:6px}
   .seg button,.tbtn{padding:6px 9px;font-size:13px;min-height:36px}
@@ -210,7 +212,7 @@ body.big #title{font-size:17px}
       <div class="seg" id="segView"><button data-v="sym" class="on">Symbole</button><button data-v="icon">Bauteile</button></div>
       <div class="seg" id="segSide"><button data-v="off" class="on">Schaltung</button><button data-v="water">+ Wasser</button><button data-v="height">+ Höhe</button><button data-v="energy">+ Energie</button><button data-v="kpk">+ KPK-Energie</button><button data-v="meas">+ Messreihe</button></div>
       <button class="tbtn" id="btnSide" title="Zusatzansicht wählen">▣ <span id="sideLbl">Schaltung</span> ▾</button>
-      <button class="tbtn" id="btnView">⚙ Einstellungen</button>
+      <button class="tbtn" id="btnView" title="Einstellungen" aria-label="Einstellungen">⚙<span class="lang"> Einstellungen</span></button>
       <button class="tbtn" id="btnSmall" title="Schrift kleiner">A−</button><button class="tbtn" id="btnBig" title="Schrift größer (Fernseher, Beamer)">A+</button>
       <button class="tbtn" id="btnPanel" title="Bedienfeld ein- oder ausblenden">▤</button>
       <button class="tbtn" id="btnFull" title="Vollbild"><svg class="ico" viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
@@ -219,7 +221,7 @@ body.big #title{font-size:17px}
       <canvas id="cv"></canvas>
       <canvas id="side"></canvas>
       <div id="banner"></div>
-      <div id="measBar"><div class="seg" id="measMode"><button data-v="IU" class="on">I über U</button><button data-v="Rl">R über l</button><button data-v="RA">R über A</button></div><button class="chip go" id="mAdd">＋ Messpunkt</button><button class="chip" id="mUndo" title="Letzten Messpunkt löschen">↶</button><button class="chip" id="mClr">✕ alle</button><button class="chip" id="mCsv" title="Messwerte als Tabelle für Excel und Numbers speichern">⤓ Tabelle</button></div>
+      <div id="measBar"><div class="seg" id="measMode"><button data-v="IU" class="on">I über U</button><button data-v="Rl">R über l</button><button data-v="RA">R über A</button></div><select class="chip" id="mRange" aria-label="Messbereich der senkrechten Achse" title="Messbereich der senkrechten Achse"></select><button class="chip go" id="mAdd">＋ Messpunkt</button><button class="chip" id="mUndo" title="Letzten Messpunkt löschen">↶</button><button class="chip" id="mClr">✕ alle</button><button class="chip" id="mCsv" title="Messwerte als Tabelle für Excel und Numbers speichern">⤓ Tabelle</button></div>
       <div id="meshBox"></div>
       <div id="taskBox"></div>
       <div id="miniU"><b style="white-space:nowrap">U<sub>0</sub> = <span id="miniUVal">6,0 V</span></b><input type="range" id="miniUSlider" min="0" max="120" value="60" aria-label="Spannung"></div>
@@ -236,7 +238,7 @@ body.big #title{font-size:17px}
     </div>
     <div id="bottom">
       <div class="blk">
-        <div class="bh" style="flex-wrap:wrap;row-gap:3px"><span>Netzgerät</span><span id="srcState" class="small"></span><span style="display:flex;gap:4px;align-items:center;margin-left:auto;flex:0 0 auto"><button class="chip" id="btn50" style="display:none;min-height:0;height:28px;padding:0 6px;font-size:12px;white-space:nowrap" title="echte Netzfrequenz">50 Hz</button><button class="chip" id="btnAC" style="min-height:0;height:28px;width:34px;padding:0;font-size:19px;font-weight:700;line-height:1" aria-label="Wechselspannung ein oder aus" title="Wechselspannung ein/aus">~</button><button class="chip" id="btnPol" style="min-height:28px;padding:2px 6px;font-size:12px;white-space:nowrap" aria-label="Netzgerät umpolen">⇄ umpolen</button></span></div>
+        <div class="bh" style="flex-wrap:wrap;row-gap:3px"><span>Netzgerät</span><span id="srcState" class="small"></span><span style="display:flex;gap:4px;align-items:center;margin-left:auto;flex:0 0 auto"><button class="chip" id="btn50" style="display:none;min-height:0;height:34px;padding:0 6px;font-size:12px;white-space:nowrap" title="echte Netzfrequenz">50 Hz</button><button class="chip" id="btnAC" style="min-height:0;height:34px;width:38px;padding:0;font-size:19px;font-weight:700;line-height:1" aria-label="Wechselspannung ein oder aus" title="Wechselspannung ein/aus">~</button><button class="chip" id="btnPol" style="min-height:34px;padding:2px 8px;font-size:12px;white-space:nowrap" aria-label="Netzgerät umpolen">⇄ umpolen</button></span></div>
         <div class="row"><span class="big" id="uVal">6,0 V</span><span class="small" id="uInfo"></span></div>
         <div class="row" style="gap:6px;flex-wrap:nowrap"><button class="ustep" id="uMinus" aria-label="Spannung 0,1 V kleiner">−</button><input type="range" id="uSlider" min="0" max="120" value="60" aria-label="Spannung" style="flex:1 1 auto;min-width:0"><button class="ustep" id="uPlus" aria-label="Spannung 0,1 V größer">+</button></div>
         <div class="row small" id="fRow" style="display:none;gap:6px;flex-wrap:nowrap"><span style="white-space:nowrap">f = <b id="fVal">0,5 Hz</b></span><input type="range" id="fSlider" min="0" max="10" value="4" style="height:22px;flex:1 1 auto;min-width:0" aria-label="Frequenz (Zeitlupe)"></div>
@@ -250,7 +252,7 @@ body.big #title{font-size:17px}
       </div>
       <div class="blk"><div id="selBox"></div></div>
       <div class="blk">
-        <div class="bh"><span>Messgeräte</span><button class="chip" id="btnClear" style="min-height:24px;padding:2px 7px;font-size:11px">alle entfernen</button></div>
+        <div class="bh"><span>Messgeräte</span><button class="chip" id="btnClear" style="min-height:34px;padding:2px 10px;font-size:12px">alle entfernen</button></div>
         <div id="tools">
           <button class="tool on" data-t="select"><b>☝︎</b>Auswahl</button>
           <button class="tool" data-t="A"><b>A</b>Strom</button>
@@ -446,7 +448,7 @@ const TASKS={
 /* ===================== Zustand ===================== */
 const st = {fs:1, scene:'R', view:'sym', side:'off', dir:'t', lampReal:true, colors:true, particles:true,
   energyOverlay:false, phiLabels:false, tempo:1, U:6, Ri:0, cableR:0, tool:'select', sel:null, fuse:false, time:0,
-  Umax:12, fuseI:FUSE, pmax:PMAX_R, reveal:false, task:'T1', taskOpen:false,
+  Umax:12, iRange:0.6, rRange:50, fuseI:FUSE, pmax:PMAX_R, reveal:false, task:'T1', taskOpen:false,
   ac:false, f:0.5, acTh:0};
 function acFast(){ return st.ac&&st.f>=50; }   // 50 Hz: zu schnell fürs Auge
 function showCol(){ return st.colors&&!acFast(); }
@@ -1405,6 +1407,14 @@ function meterReading(m){
   if(m.type==='V') return fU(S.phi[m.edge.a]-S.phi[m.edge.b]);
   return fP(powerOf(m.edge));
 }
+/* Mitte des Messwertschilds: so weit neben dem Messgerät, dass das Symbol A bzw. V frei bleibt */
+function meterPill(c,m,F){
+  if(m.mode==='attach') return {x:F.x,y:F.y+(F.ny>=0?32:-32)};
+  c.font=`600 ${15*FK}px -apple-system,Segoe UI,Roboto,Arial`;
+  const w=c.measureText(meterReading(m)).width+12*FK, h=24*FK, icon=st.view==='icon', hx=icon?29:20, hy=icon?38:20;
+  if(F.nx>0.5&&F.x+hx+w+4>(cv.clientWidth-VT.ox)/VT.sc) return {x:Math.min(F.x,(cv.clientWidth-VT.ox)/VT.sc-w/2-4),y:F.y+hy+h/2+2}; // rechts kein Platz: unter das Gerät
+  return {x:F.x+F.nx*(Math.abs(F.nx)>0.5?hx+w/2+2:46), y:F.y+F.ny*(Math.abs(F.ny)>0.5?Math.max(40,hy+h/2+2):40)};
+}
 function drawMeter(c,m){
   const F=meterFrame(m), icon=st.view==='icon';
   const col=m.type==='A'?'#b42318':m.type==='V'?'#1d4ed8':'#7e22ce';
@@ -1420,7 +1430,7 @@ function drawMeter(c,m){
     c.fillStyle='#333'; c.beginPath(); c.arc(F.x,F.y+8,9,0,7); c.fill(); c.fillStyle='#fff'; c.font=fnt('700',10,'Arial'); c.textAlign='center'; c.textBaseline='middle'; c.fillText(m.type,F.x,F.y+8.5);
     c.fillStyle='#222'; c.font=fnt('700',9,'Menlo,monospace'); c.fillText(m.type==='A'?'A':'V',F.x,F.y-14);
   }
-  const tx=F.x+F.nx*(m.mode==='attach'?0:46), ty=F.y+F.ny*(m.mode==='attach'?0:40)+(m.mode==='attach'?(F.ny>=0?32:-32):0);
+  const P=meterPill(c,m,F), tx=P.x, ty=P.y;
   const txt=meterReading(m);
   const sel=st.sel&&st.sel.kind==='meter'&&st.sel.m===m;
   pill(c,txt,tx,ty,{size:15,border:col,lw:sel?3:1.8,color:'#111'});
@@ -1897,10 +1907,17 @@ function drawHeightPanel(){
 function measDut(){ const e=S.dut; return (e&&S.edges.includes(e)&&e.type==='comp')?e:S.edges.find(x=>x.type==='comp'); }
 function updateMeasBar(){ if(!S) return; const e=measDut(), draht=!!e&&e.comp.kind==='D';
   $('measMode').style.display=draht?'':'none'; if(!draht) st.measMode='IU';
-  $('measMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.measMode)); }
+  $('measMode').querySelectorAll('button').forEach(b=>b.classList.toggle('on',b.dataset.v===st.measMode));
+  const sel=$('mRange'), key=st.measMode==='IU'?'I':'R';
+  if(sel.dataset.k!==key){ sel.dataset.k=key; sel.innerHTML=(key==='I'?IRANGES:RRANGES).map(v=>`<option value="${v}">${key} bis ${rangeTxt(v)}</option>`).join(''); }
+  if(document.activeElement!==sel||+sel.value!==measRange()) sel.value=String(measRange()); }
 function addPoint(){ const e=measDut(); if(!e) return; const c=e.comp;
   if(c.open||c.burned){ flash('Das Bauteil ist ausgebaut oder kaputt.'); return; }
   const sg=c.rev?-1:1; c.pts.push({U:sg*uOf(e), I:sg*e.I, mat:c.mat, l:c.l, A:c.kind==='D'?drahtA(c):0}); }
+/* Messbereiche der Diagramme: feste Achsen, von Hand umschaltbar wie am Messgerät (keine automatische Skalierung) */
+const IRANGES=[0.02,0.1,0.6,2,10], RRANGES=[0.5,5,50,200];
+function measRange(){ return st.measMode==='IU'?st.iRange:st.rRange; }
+function rangeTxt(v){ return st.measMode==='IU'?(v<1?nf(v*1000,0)+' mA':nf(v,0)+' A'):nf(v,v<1?1:0)+' Ω'; }
 function niceStep(r,n){ const raw=r/n, p=Math.pow(10,Math.floor(Math.log10(raw))), m=raw/p; return (m<1.5?1:m<3?2:m<7?5:10)*p; }
 function drawMeasPanel(){
   const c=sctx, W=side._w, H=side._h; c.setTransform(DPR,0,0,DPR,0,0); FK=st.fs; c.clearRect(0,0,W,H);
@@ -1910,16 +1927,18 @@ function drawMeasPanel(){
   const sg=comp.rev?-1:1, live={U:sg*uOf(e),I:sg*e.I,mat:comp.mat,l:comp.l,A:draht?drahtA(comp):0,live:true};
   const Rof=p=>Math.abs(p.I)>1e-9?p.U/p.I:NaN;
   const all=comp.pts.concat(comp.open||comp.burned?[]:[live]);
-  const maxI=Math.max(1e-6,...all.map(p=>Math.abs(p.I))), iSc=maxI<1?1000:1, iU=iSc>1?'mA':'A';
+  const iSc=st.iRange<1?1000:1, iU=iSc>1?'mA':'A';
   let fx,fy,xLab,yLab,xr,yr;
   if(mode==='IU'){ fx=p=>p.U; fy=p=>p.I*iSc; xLab='U in V'; yLab='I in '+iU; }
   else { fx=mode==='Rl'?(p=>p.l):(p=>p.A); fy=Rof; xLab=mode==='Rl'?'l in m':'A in mm²'; yLab='R in Ω'; }
   const xs=all.map(fx).filter(isFinite), ys=all.map(fy).filter(isFinite);
-  if(mode==='IU'){ xr=[Math.min(0,...xs),Math.max(0.001,...xs)]; yr=[Math.min(0,...ys),Math.max(0.001,...ys)]; }
-  else { xr=[0,mode==='Rl'?2:0.8]; yr=[0,Math.max(0.01,...ys)]; }
-  for(const r of [xr,yr]){ if(r[1]-r[0]<1e-9) r[1]=r[0]+1; const st2=niceStep(r[1]-r[0],5); r[0]=Math.floor(r[0]/st2+1e-9)*st2; r[1]=Math.ceil(r[1]*1.08/st2)*st2; r.push(st2); }
+  // Feste Achsen: U bis zur Höchstspannung, I bzw. R bis zum gewählten Messbereich; negative Hälfte nur bei umgepolten Werten
+  const xMax=mode==='IU'?st.Umax:mode==='Rl'?2:0.8, yMax=mode==='IU'?st.iRange*iSc:st.rRange, neg=mode==='IU'&&(xs.some(v=>v<-0.005)||ys.some(v=>v<-0.005*iSc));
+  const mk=(m,n)=>{ const s=niceStep(m,n), hi=Math.ceil(m/s-1e-9)*s; return [neg?-hi:0,hi,neg?s*2:s]; };
+  xr=mk(xMax,6); yr=mk(yMax,6);
+  if(neg) for(const r of [xr,yr]){ r[1]=Math.ceil(r[1]/r[2]-1e-9)*r[2]; r[0]=-r[1]; }
   // Platz: Diagramm oben, Tabelle unten, Knöpfe ganz unten
-  const barH=draht?84:48, rowH=17*FK, nRows=Math.min(comp.pts.length,Math.max(2,Math.floor((H*0.34)/rowH)-1));
+  const barH=Math.max(48,$('measBar').offsetHeight+12), rowH=17*FK, nRows=Math.min(comp.pts.length,Math.max(2,Math.floor((H*0.34)/rowH)-1));
   const tabH=comp.pts.length?(nRows+1)*rowH+10:0;
   const L=56, R=W-16, T=66, B=H-barH-tabH-44; if(B-T<60) return;
   const X=v=>L+(v-xr[0])/(xr[1]-xr[0])*(R-L), Y=v=>B-(v-yr[0])/(yr[1]-yr[0])*(B-T);
@@ -1934,13 +1953,16 @@ function drawMeasPanel(){
   c.fillStyle='#1d2433'; c.font=fnt('700',11.5,'Arial'); c.textAlign='right'; c.textBaseline='top'; c.fillText(xLab,R,B+18*FK);
   c.textAlign='left'; c.textBaseline='bottom'; c.fillText(yLab,L+4,T-3);
   const col=p=>draht&&mode!=='IU'?MATS[p.mat].col:'#2563eb';
-  comp.pts.forEach(p=>{ const x=fx(p), y=fy(p); if(!isFinite(x)||!isFinite(y)) return; c.fillStyle=col(p); c.beginPath(); c.arc(X(x),Y(y),4.5,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=1.2; c.stroke(); });
-  if(!(comp.open||comp.burned)){ const x=fx(live), y=fy(live); if(isFinite(x)&&isFinite(y)){ const px=X(x), py=Y(y); c.strokeStyle='#b42318'; c.lineWidth=2; c.beginPath(); c.arc(px,py,7,0,7); c.stroke();
+  const drin=(x,y)=>x<=xr[1]*1.001&&x>=xr[0]-1e-9-(neg?xr[1]*0.001:0)&&y<=yr[1]*1.001&&y>=yr[0]-1e-9-(neg?yr[1]*0.001:0); let raus=false;
+  comp.pts.forEach(p=>{ const x=fx(p), y=fy(p); if(!isFinite(x)||!isFinite(y)) return; if(!drin(x,y)){ raus=true; return; } c.fillStyle=col(p); c.beginPath(); c.arc(X(x),Y(y),4.5,0,7); c.fill(); c.strokeStyle='#fff'; c.lineWidth=1.2; c.stroke(); });
+  if(!(comp.open||comp.burned)){ const x=fx(live), y=fy(live); if(isFinite(x)&&isFinite(y)&&!drin(x,y)) raus=true; else if(isFinite(x)&&isFinite(y)){ const px=X(x), py=Y(y); c.strokeStyle='#b42318'; c.lineWidth=2; c.beginPath(); c.arc(px,py,7,0,7); c.stroke();
     c.fillStyle='#b42318'; c.font=fnt('600',10.5,'Arial'); c.textAlign=px>R-50?'right':'left'; c.textBaseline='bottom'; c.fillText('jetzt',px+(px>R-50?-9:9),py-5); } }
+  if(raus){ c.fillStyle='#b42318'; c.font=fnt('700',11.5,'Arial'); c.textAlign='center'; c.textBaseline='top'; const my=T+(draht&&mode!=='IU'?22:6);
+    c.fillText('Wert außerhalb des Messbereichs:',(L+R)/2,my); c.fillText('unten größeren Bereich wählen',(L+R)/2,my+15*FK); }
   if(draht&&mode!=='IU'){ let lx=L+8; c.font=fnt('600',10.5,'Arial'); c.textBaseline='middle'; c.textAlign='left';
     for(const m of MATS){ c.fillStyle=m.col; c.beginPath(); c.arc(lx+4,T+10,4,0,7); c.fill(); c.fillStyle='#1d2433'; c.fillText(m.n,lx+11,T+10); lx+=c.measureText(m.n).width+24; } }
   if(!comp.pts.length){ c.fillStyle='#5d6779'; c.font=fnt('500',12,'Arial'); c.textAlign='center'; c.textBaseline='middle';
-    c.fillText(draht?'Länge, Querschnitt oder Material ändern':'Spannung einstellen',(L+R)/2,(T+B)/2-10); c.fillText('und „＋ Messpunkt“ antippen.',(L+R)/2,(T+B)/2+8); return; }
+    c.fillText(draht?'Länge, Querschnitt oder Material ändern':'Spannung einstellen',(L+R)/2,B-38); c.fillText('und „＋ Messpunkt“ antippen.',(L+R)/2,B-20); return; }
   // Tabelle der letzten Messpunkte
   const cols=draht?[['Nr.'],['Mat.'],['l in m'],['A in mm²'],['U in V'],['I in '+iU],['R in Ω']]:[['Nr.'],['U in V'],['I in '+iU],['R = U/I in Ω']];
   const ty=B+46*FK, cw=(W-24)/cols.length; c.font=fnt('700',10.5,'Arial'); c.fillStyle='#1d2433'; c.textAlign='center'; c.textBaseline='middle';
@@ -1957,7 +1979,7 @@ function drawMeasPanel(){
 function toLogical(ev){ const r=cv.getBoundingClientRect(); return {x:(ev.clientX-r.left-VT.ox)/VT.sc, y:(ev.clientY-r.top-VT.oy)/VT.sc}; }
 function tol(){ return Math.max(14,22/VT.sc*0.6); }
 function hitMeter(x,y){ for(const m of S.meters){ const F=meterFrame(m); if(Math.hypot(x-F.x,y-F.y)<26) return m;
-  const tx=F.x+F.nx*(m.mode==='attach'?0:46), ty=F.y+F.ny*(m.mode==='attach'?0:40)+(m.mode==='attach'?(F.ny>=0?32:-32):0); if(Math.abs(x-tx)<44&&Math.abs(y-ty)<14) return m; } return null; }
+  const P=meterPill(ctx,m,F), tx=P.x, ty=P.y; if(Math.abs(x-tx)<44&&Math.abs(y-ty)<14) return m; } return null; }
 function hitComp(x,y){ for(const e of S.edges){ if(e.type!=='comp'&&e.type!=='src') continue; const f=edgeFrame(e);
   if(e.type==='comp'&&e.comp.kind==='D'){ const q=nearestOnPath(e.path,x,y); if(q.d<30&&Math.abs(q.s-f.L/2)<compHalf(e,st.view==='icon')+12) return e; continue; }
   const r=e.type==='src'?(st.view==='icon'?62:44):34; if(Math.hypot(x-f.cx,y-f.cy)<r) return e; } return null; }
@@ -2169,7 +2191,7 @@ $('btnSide').onclick=ev=>{ ev.stopPropagation(); const p=$('sidePop'), r=$('btnS
 document.addEventListener('pointerdown',ev=>{ const p=$('sidePop'); if(p.classList.contains('open')&&!p.contains(ev.target)&&!$('btnSide').contains(ev.target)) p.classList.remove('open'); });
 $('rotGo').onclick=()=>{ document.body.classList.add('quer'); setTimeout(resize,0); };
 $('btnView').onclick=ev=>{ ev.stopPropagation(); $('viewPop').classList.toggle('open'); $('btnView').classList.toggle('on'); };
-document.addEventListener('pointerdown',ev=>{ const p=$('viewPop'); if(p.classList.contains('open')&&!p.contains(ev.target)&&ev.target.id!=='btnView'){ p.classList.remove('open'); $('btnView').classList.remove('on'); } });
+document.addEventListener('pointerdown',ev=>{ const p=$('viewPop'); if(p.classList.contains('open')&&!p.contains(ev.target)&&!$('btnView').contains(ev.target)){ p.classList.remove('open'); $('btnView').classList.remove('on'); } });
 document.querySelectorAll('.sw').forEach(b=>b.addEventListener('click',()=>{ const k=b.dataset.k; st[k]=!st[k]; b.classList.toggle('on',st[k]); }));
 $('tempo').addEventListener('input',()=>{ const v=+$('tempo').value; st.tempo=+Math.pow(10,(v-40)/40).toPrecision(2); $('tempoVal').textContent='× '+nf(st.tempo,st.tempo<1?2:st.tempo<10?1:0); });
 $('btnPol').onclick=flipSource;
@@ -2192,6 +2214,7 @@ function setTool(t){ st.tool=t; document.querySelectorAll('.tool').forEach(x=>x.
   if(st.tool==='M'){ st.meshI=0; findMeshes(); } else S.meshes=null; renderSel(); }
 document.querySelectorAll('.tool').forEach(b=>b.addEventListener('click',()=>setTool(b.dataset.t)));
 $('mAdd').onclick=addPoint;
+$('mRange').onchange=ev=>{ const v=+ev.target.value; if(st.measMode==='IU') st.iRange=v; else st.rRange=v; };
 $('mUndo').onclick=()=>{ const e=measDut(); if(e) e.comp.pts.pop(); };
 $('mClr').onclick=()=>{ const e=measDut(); if(e) e.comp.pts=[]; };
 /* Messreihe als CSV (Semikolon, Dezimalkomma, UTF-8 mit BOM) – öffnet in Excel und Numbers als Tabelle */
@@ -2216,7 +2239,7 @@ document.addEventListener('keydown',ev=>{
   if(ev.key!=='ArrowLeft'&&ev.key!=='ArrowRight') return;
   const t=ev.target; if(t&&(t.tagName==='INPUT'||t.tagName==='SELECT'||t.tagName==='TEXTAREA')) return;
   ev.preventDefault(); stepU(ev.key==='ArrowRight'?0.1:-0.1); });
-segBind('measMode',v=>{ st.measMode=v; });
+segBind('measMode',v=>{ st.measMode=v; updateMeasBar(); });
 $('btnClear').onclick=()=>{ while(S.meters.length) removeMeter(S.meters[0]); };
 const FS=[0.9,1,1.15,1.3,1.5]; // Schriftstufen (Faktor)
 function setFs(f){ st.fs=Math.max(FS[0],Math.min(FS[FS.length-1],f)); st.big=st.fs>1.05; document.body.classList.toggle('big',st.big);
@@ -2305,19 +2328,22 @@ window.__setKind=setKind; window.__lab={st,get S(){return S;},solve,countParticl
   <li>Strommesser haben fast keinen Widerstand, Spannungsmesser 10 MΩ. Sie verändern den Stromkreis deshalb kaum.</li>
   <li>Widerstände folgen dem ohmschen Gesetz, ihr Wert hängt nicht von der Temperatur ab. Glühlampen nur mit „Lampen realistisch“: Kalt haben sie etwa ein Zwölftel ihres Betriebswiderstands.</li>
   <li>Die Ladungsträger sind in Wirklichkeit viel langsamer (Bruchteile eines Millimeters pro Sekunde). Ihr Tempo in der Animation zeigt nur, wie groß die Stromstärke ist.</li>
+  <li>Diagramme der Messreihe haben feste Achsen: Spannung bis zur Höchstspannung, Stromstärke bzw. Widerstand bis zum gewählten Messbereich.</li>
   <li>Potenzialfarben mit fester Skala: 0 V (Erdung) ist grün, 12 V rot. In den Aufgaben reicht die Skala bis 30 V bzw. 240 V.</li>
   <li>Wechselspannung: Das Pendeln der Ladungsträger ist stark vergrößert und verlangsamt (echt bei 50 Hz und 1 A in 1 mm² Kupfer nur etwa 0,3 µm). Es gibt keine Spulen und Kondensatoren, Strom und Spannung sind deshalb nicht phasenverschoben.</li>
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
-#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
-  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
-  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
-.ki-platz::after{content:"";display:block;height:20px;flex:none}
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
-#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
-@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
 #vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
 #vf-dialog.offen{display:flex}
 #vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
@@ -2349,7 +2375,7 @@ window.__setKind=setKind; window.__lab={st,get S(){return S;},solve,countParticl
       var oy=getComputedStyle(el).overflowY;
       if(oy!=='auto'&&oy!=='scroll')continue;
       var r=el.getBoundingClientRect();
-      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
       if(passt(el))el.classList.add('ki-platz');
     }
     var se=document.scrollingElement||document.documentElement;

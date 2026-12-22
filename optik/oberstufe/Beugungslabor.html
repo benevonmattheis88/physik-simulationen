@@ -13,7 +13,7 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
                -webkit-text-size-adjust:100%; }
-  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
   #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; background:#161a20; }
   .view { position:relative; min-height:0; }
   .view canvas { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
@@ -38,7 +38,7 @@
   .row input[type=range] { flex:1; min-width:0; height:1.9rem; }
   .row output { flex:0 0 4.9rem; text-align:right; font-variant-numeric:tabular-nums; }
   .row .kb { flex:1; display:flex; gap:6px; }
-  .row .kb button { flex:1; min-height:2.2rem; padding:.2rem; min-width:0; }
+  .row .kb button { flex:1; min-height:2.2rem; padding:.2rem; min-width:28px; }
   .row .kb select { flex:0 0 4.2rem; padding:.2rem; font-size:.95rem; }
   .row .kb select.on { background:var(--blue); color:#fff; }
   #lam { background:linear-gradient(90deg,#5a0070 0%,#7a00c8 5%,#2a3bff 18%,#00b4ff 30%,#00e070 40%,#c8ff00 50%,#ffd000 55%,#ff7000 64%,#ff0000 75%,#7a0000 100%);
@@ -101,11 +101,11 @@
 
   @media (max-height: 800px) {
     h1 { display:none; }
-    button { padding:.35rem .6rem; min-height:2.4rem; }
+    button { padding:.35rem .6rem; min-height:max(2.4rem,40px); position:relative; } #panel button::after { content:""; position:absolute; inset:-2px; } select { min-height:max(2.4rem,40px); }
     td, th { padding:.12rem .25rem; }
     .row input[type=range] { height:1.6rem; }
     .checks label { min-height:1.85rem; }
-    .tabs.sub button { min-height:2rem; }
+    .tabs.sub button { min-height:38px; }
     td, th { padding:.08rem .25rem; }
     details.simpl summary { padding:0; min-height:1.5rem; }
     .checks { row-gap:0; }
@@ -131,7 +131,7 @@
     html, body { height:auto; overflow:auto; }
     #app { flex-direction:column; height:auto; min-height:100vh; }
     #stage { flex:none; height:min(175vw, 80vh); }
-    body.nopanel #stage { height:100vh; height:100dvh; }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
     #vScr { flex-basis:5.4rem; }
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
@@ -488,12 +488,13 @@
     const tw = $("tools").getBoundingClientRect().width, ly = nctx.measureText(lab).width + 26 > W - tw - 8 ? 62 + fz * 0.8 : 8 + fz * 0.8;
     tag(nctx, lab, 8, ly, fz, ink, three ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.85)", "left");
     tag(nctx, "Licht", 8, H / 2 - fz * 1.6, fz * 0.9, ink, three ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.8)", "left");
-    arrow(nctx, 12, H / 2, Math.min(G.x0 - 14, 70), H / 2, ink, 2);
+    arrow(nctx, 12, H / 2, Math.min(G.x0 - 32, 70), H / 2, ink, 2);
     const barUm = p.mode === "gitter" ? 5 : p.mode === "doppel" ? 200 : 100, bl = barUm * G.k, bx = 12, by = H - 16;
     nctx.strokeStyle = ink; nctx.lineWidth = 2;
     nctx.beginPath(); nctx.moveTo(bx, by - 5); nctx.lineTo(bx, by); nctx.lineTo(bx + bl, by); nctx.lineTo(bx + bl, by - 5); nctx.stroke();
     tag(nctx, barUm + " µm", bx + bl + 4, by - 4, fz * 0.85, ink, three ? "rgba(0,0,0,.35)" : "rgba(255,255,255,.8)", "left");
-    if (p.mode !== "gitter") tag(nctx, "gezeichnete Wellenlänge: " + fmt(G.lamM, 0) + " µm (echt: " + fmt(p.lam / 1000, 3) + " µm)", W - 10, H - 14, fz * 0.8, ink, three ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.85)", "right");
+    const lTxt = W < 500 ? "λ im Bild: " + fmt(G.lamM, 0) + " µm" : "gezeichnete Wellenlänge: " + fmt(G.lamM, 0) + " µm (echt: " + fmt(p.lam / 1000, 3) + " µm)";
+    if (p.mode !== "gitter") tag(nctx, lTxt, W - 10, H - 14, fz * 0.8, ink, three ? "rgba(0,0,0,.45)" : "rgba(255,255,255,.85)", "right");
   }
   function drawGang(p, G, X, Y, W, H, fz, ink, acc, three, tNow) {
     const d = p.mode === "einzel" ? p.bS : p.mode === "doppel" ? p.gD : p.gG;
@@ -537,8 +538,10 @@
     nctx.strokeStyle = acc; nctx.lineWidth = 2;
     nctx.beginPath(); nctx.moveTo(X(0), Y(y2)); nctx.lineTo(X(0) + rA * 1.25, Y(y2)); nctx.stroke();
     if (p.k > 0) nctx.beginPath(), nctx.arc(X(0), Y(y2), rA, -al, 0), nctx.stroke();
-    if (p.k > 0) tag(nctx, "α_" + p.k, X(0) + (rA + 6) * Math.cos(al / 2), Y(y2) + 2 - (rA + 6) * Math.sin(al / 2) + fz * 0.6, fz, acc, bgc, "left");
-    tag(nctx, p.k === 0 ? "Δs = 0" : "Δs = " + p.k + " · λ", (X(0) + px) / 2 + 8, (Y(y2) + py) / 2 + fz * 1.1, fz, acc, bgc, "left");
+    const sTxt = p.k === 0 ? "Δs = 0" : "Δs = " + p.k + " · λ", sx = (X(0) + px) / 2 + 8;
+    nctx.font = fz + "px -apple-system, 'Segoe UI', Roboto, Arial, sans-serif";
+    if (p.k > 0) tag(nctx, "α_" + p.k, Math.max(X(0) + (rA + 6) * Math.cos(al / 2), sx + nctx.measureText(sTxt).width + 12), Y(y2) + 2 - (rA + 6) * Math.sin(al / 2) + fz * 0.6, fz, acc, bgc, "left");   // rechts neben Δs, nie darüber
+    tag(nctx, sTxt, sx, (Y(y2) + py) / 2 + fz * 1.1, fz, acc, bgc, "left");
     const zLab = p.k === 0 ? (p.mode === "einzel" ? "Hauptmaximum" : "0. Maximum") : (p.mode === "einzel" ? p.k + ". Minimum" : p.k + ". Maximum");
     const lx = 0.7 * (W - G.x0) / G.k;
     const lyy = Y(y2 + lx * Math.tan(al)) + fz * 1.1;
@@ -1035,6 +1038,45 @@
   requestAnimationFrame(loop);
 })();
 </script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#mNote";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
 <!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
 <template id="vereinfachungen"><ul>
   <li>Der Schirm ist weit entfernt (Fraunhofer-Näherung). Der Winkel α wird exakt aus tan α = d / a berechnet.</li>
@@ -1045,14 +1087,16 @@
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
-#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
-  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
-  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
-.ki-platz::after{content:"";display:block;height:20px;flex:none}
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
-#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
-@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
 #vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
 #vf-dialog.offen{display:flex}
 #vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
@@ -1084,7 +1128,7 @@
       var oy=getComputedStyle(el).overflowY;
       if(oy!=='auto'&&oy!=='scroll')continue;
       var r=el.getBoundingClientRect();
-      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
       if(passt(el))el.classList.add('ki-platz');
     }
     var se=document.scrollingElement||document.documentElement;
