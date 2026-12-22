@@ -52,7 +52,7 @@
   .antw { display:flex; flex-direction:column; gap:5px; }
   .antw button { text-align:left; background:#fff; min-height:44px; }
   .antw button.falsch { background:#fbe3dc; border-color:#d98a78; }
-  #startzeile { position:sticky; bottom:-.6rem; background:var(--panel); padding:.3rem 0 .6rem; z-index:2; }
+  #startzeile { position:sticky; bottom:-.6rem; background:var(--panel); padding:.1rem 0 .6rem; margin-bottom:-.5rem; z-index:2; }
   #formelKlapp { width:100%; text-align:left; background:#fbf7ee; border-color:#ecdcb5; color:#7a4a00; }
   #expl .weiter { margin-top:.4rem; width:100%; background:#fff; }
   #expl.ok { background:#eaf6ec; border-color:#b9dfc0; }
@@ -63,7 +63,7 @@
   .fall { font-size:.9rem; }
   .fall td { white-space:normal; }
   .fall td:first-child { color:var(--muted); width:52%; }
-  .fall td { padding:.2rem .3rem; }
+  .fall td { padding:.12rem .3rem; }
   .hidden { display:none !important; }
   .nurL { display:none; }
   body.lehrer .nurL { display:block; }
@@ -97,7 +97,7 @@
     body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
-    #startzeile { position:static; padding:0; }
+    #startzeile { position:static; padding:0; margin:0; }
     .row label { flex-basis:6.6rem; }
     #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
   }
