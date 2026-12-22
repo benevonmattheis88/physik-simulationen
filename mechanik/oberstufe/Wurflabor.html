@@ -84,6 +84,24 @@
   #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
   #tools button:active { background:#dde5ef; }
 
+  /* Einfachansicht (#<reiter>-einfach): nur Auftrag, ein bis zwei Regler, Werfen und die eigenen Würfe */
+  #auftrag, #easyList, #easyReset { display:none; }
+  body.einfach .tabs, body.einfach .row, body.einfach .checks, body.einfach .par:not(.easy), body.einfach #newTarget, body.einfach #clearOld,
+  body.einfach #info > :not(#easyList), body.einfach #view, body.einfach h1 { display:none !important; }
+  body.einfach #auftrag, body.einfach #easyList, body.einfach #easyReset { display:block; }
+  body.einfach #ctrl { gap:.8rem; }
+  #auftrag { font-size:1.08rem; line-height:1.4; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.6rem .75rem; }
+  #auftrag h2 { margin:0 0 .35rem; font-size:1.25rem; line-height:1.25; color:var(--blue); }
+  #auftrag ol { margin:0; padding-left:1.3rem; } #auftrag li { margin:.3rem 0; }
+  #auftrag .fest { margin:.45rem 0 0; font-size:.9rem; color:var(--muted); }
+  body.einfach .par .head { font-size:1.12rem; } body.einfach #throwBtn { flex:2 1 0; font-size:1.12rem; }
+  #easyList { margin-top:.4rem; }
+  #easyList table { border-collapse:collapse; width:100%; font-size:1.05rem; font-variant-numeric:tabular-nums; }
+  #easyList caption { text-align:left; font-weight:600; padding-bottom:.2rem; }
+  #easyList th, #easyList td { border-bottom:1px solid var(--line); padding:.25rem .3rem; text-align:right; } #easyList td { white-space:nowrap; }
+  #easyList th { color:var(--muted); font-size:.9rem; font-weight:600; vertical-align:bottom; } #easyList th:first-child, #easyList td:first-child { text-align:left; color:var(--muted); }
+  #easyList .empty { color:var(--muted); font-size:.98rem; }
+
   @media (max-height: 800px) {
     h1 { display:none; }
     button { padding:.35rem .6rem; min-height:max(2.4rem,40px); position:relative; } #panel button::after { content:""; position:absolute; inset:-2px; } select { min-height:max(2.4rem,40px); }
@@ -109,6 +127,8 @@
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
     #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+    body.einfach:not(.nopanel) #stage { height:min(92vw, 46vh); }   /* Regler und Knopf sind ohne Scrollen zu sehen */
+    body.einfach #auftrag { order:2; }
   }
 
   #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
@@ -144,6 +164,7 @@
         <button data-tab="frueher">Früher gedacht</button>
         <button data-tab="ziel">Zielwurf</button>
       </div>
+      <div id="auftrag"></div>
       <div class="row"><label for="bodySel">Körper</label><select id="bodySel"></select></div>
       <div class="par hidden" data-k="me" id="eigenM"><div class="head"><span>Masse</span><output></output></div>
         <div class="line"><button class="minus">−</button><input type="range"><button class="plus">+</button></div></div>
@@ -189,6 +210,7 @@
 
       <div class="btns">
         <button id="throwBtn" class="go">Werfen</button>
+        <button id="easyReset">Von vorn</button>
         <button id="newTarget" data-sc="ziel">Neues Ziel</button>
         <button id="clearOld" data-sc="senk waag schraeg">Bahnen löschen</button>
       </div>
@@ -207,6 +229,7 @@
       <div class="row"><label for="spdSel">Tempo</label><select id="spdSel"></select></div>
     </div>
     <div id="info">
+      <div id="easyList"></div>
       <div id="out"></div>
       <div id="dgBox" class="hidden"><div class="t">Diagramme (Lehreransicht)</div><canvas id="dg"></canvas></div>
       <details class="formel hidden" id="formelBox" open><summary>Formeln</summary><div id="formel"></div></details>
@@ -290,6 +313,56 @@
     ziel:{ x:8, y:3.05, hits:0, tries:0, msg:"", cross:null }, lastT:0, raf:0
   };
   Object.keys(PARS).forEach(k => S.val[k] = PARS[k].def);
+
+  /* Einfachansicht für Lernende (#<reiter>-einfach): ein Zusammenhang, ein bis zwei Regler, ein Auftrag. Alles andere ist fest eingestellt.
+     lim: Bereich und Schrittweite der Regler, val: Startwerte, cols: Spalten der Tabelle „Deine Würfe“ (Werte aus der Bahn tr und dem Wurf sh).
+     Die Lösung steht bewusst nirgends. */
+  const EASY = {
+    schraeg:{ lim:{ aq:[0, 90, 1] }, val:{ aq:20, v0q:15, hq:0 }, stage:25,
+      q:"Bei welchem Winkel fliegt der Ball am weitesten?",
+      todo:["Schätze zuerst und schreib deine Vermutung auf.", "Wirf mit mindestens sechs verschiedenen Winkeln.", "Zeichne ein Diagramm: Winkel nach rechts, Weite nach oben.", "Formuliere dein Ergebnis in einem Satz. Welche Winkel führen zur gleichen Weite?"],
+      fest:"Fußball, Abwurf am Boden mit 15 m/s, ohne Luftwiderstand",
+      cols:[["Winkel", tr => Math.round(tr.a) + "°"], ["Weite", tr => de(tr.R, 1) + " m"]] },
+    senk:{ lim:{ v0s:[2, 20, 1] }, val:{ v0s:5, hs:0 }, stage:25,
+      q:"Doppelt so schnell geworfen: Wie hoch fliegt der Ball?",
+      todo:["Vermute: Wie ändert sich die größte Höhe, wenn du doppelt so schnell wirfst?", "Prüfe mit 5 m/s und 10 m/s, dann mit 10 m/s und 20 m/s.", "Ergänze im Heft: „Bei doppelter Abwurfgeschwindigkeit ist die größte Höhe …“"],
+      fest:"Fußball, Wurf senkrecht nach oben, ohne Luftwiderstand",
+      cols:[["Abwurf&shy;geschwindigkeit", tr => de(tr.v0, 0) + " m/s"], ["größte Höhe", tr => de(tr.H, 1) + " m"]] },
+    waag:{ lim:{ v0w:[0, 20, 1] }, val:{ v0w:10, hw:20 }, stage:50,
+      q:"Welcher Ball ist zuerst unten: der geworfene oder der fallen gelassene?",
+      todo:["Beide Bälle starten gleichzeitig in gleicher Höhe. Schreib deine Vermutung auf.", "Wirf mit mindestens vier verschiedenen Geschwindigkeiten.", "Vergleiche die Zeiten und formuliere dein Ergebnis in einem Satz.", "Erkläre: Was ändert die Abwurfgeschwindigkeit, was nicht?"],
+      fest:"zwei Fußbälle, Höhe 20 m, ohne Luftwiderstand",
+      cols:[["Abwurf&shy;geschwin&shy;digkeit", tr => de(tr.v0, 0) + " m/s"], ["Zeit geworfen", tr => de(tr.T, 2) + " s"], ["Zeit fallen gelassen", (tr, sh) => sh.drop.length ? de(sh.drop[0].T, 2) + " s" : "–"], ["Weite", tr => de(tr.R, 1) + " m"]] },
+    ziel:{ lim:{ v0z:[5, 20, 0.1], az:[10, 85, 1] }, val:{ v0z:9, az:50 }, stage:25,
+      q:"Triff den Korb: einmal flach, einmal steil!",
+      todo:["Finde einen flachen Wurf, der von oben in den Korb fällt.", "Finde einen steilen Wurf, der auch trifft.", "Vergleiche beide Treffer: Winkel, Geschwindigkeit und Bahn. Welchen Wurf würdest du im Spiel nehmen? Begründe."],
+      fest:"Fußball, Abwurf 1 m über dem Boden, Korb 8 m entfernt und 3,05 m hoch, ohne Luftwiderstand",
+      cols:[["Winkel", tr => Math.round(tr.a) + "°"], ["Geschwin&shy;digkeit", tr => de(tr.v0, 1) + " m/s"], ["Ergebnis", () => S.ziel.msg === "Treffer!" ? "<b>Treffer</b>" : S.ziel.cross === null ? "zu niedrig" : S.ziel.cross < S.ziel.x ? "zu kurz" : "zu weit"]] }
+  };
+  function easyStart() {   // Startwerte der Einfachansicht; auch für „Von vorn“
+    const E = EASY[S.scene];
+    Object.keys(E.lim).forEach(k => { const l = E.lim[k]; PARS[k].min = l[0]; PARS[k].max = l[1]; PARS[k].step = l[2]; });
+    Object.assign(S.val, E.val); S.air[S.scene] = "ohne"; S.stage[S.scene] = E.stage;
+    S.easyRows = []; S.shot = null; S.series = null; if (S.old[S.scene]) S.old[S.scene] = [];
+    S.ziel = { x:8, y:3.05, hits:0, tries:0, msg:"", cross:null };
+  }
+  function easyUi() {
+    const E = EASY[S.scene];
+    document.querySelectorAll(".par").forEach(p => p.classList.toggle("easy", p.dataset.k in E.lim));
+    $("auftrag").innerHTML = "<h2>" + E.q + "</h2><ol>" + E.todo.map(t => "<li>" + t + "</li>").join("") + "</ol><p class='fest'>Fest eingestellt: " + E.fest + ".</p>";
+    easyShow();
+  }
+  function easyNote(sh) {   // jeder fertige Wurf kommt von selbst in die Tabelle, gleiche Würfe nur einmal
+    const row = EASY[S.scene].cols.map(c => c[1](sh.trs[0], sh)).join("</td><td>");
+    if (!S.easyRows.includes(row)) S.easyRows.push(row);
+    easyShow();
+  }
+  function easyShow() {   // neuester Wurf oben, damit er auch bei großer Schrift und auf dem Handy zu sehen ist
+    const E = EASY[S.scene], n = S.easyRows.length;
+    $("easyList").innerHTML = !n ? "<div class='empty'>Deine Würfe erscheinen hier als Tabelle.</div>" :
+      "<table><caption>Deine Würfe</caption><tr><th>Nr</th>" + E.cols.map(c => "<th>" + c[0] + "</th>").join("") + "</tr>" +
+      S.easyRows.map((r, i) => "<tr><td>" + (i + 1) + "</td><td>" + r + "</td></tr>").reverse().join("") + "</table>";
+  }
 
   // ---------- Zahlen ----------
   const de = (v, d) => (Math.round(v * Math.pow(10, d)) / Math.pow(10, d)).toFixed(d).replace(".", ",").replace(/^-(0,?0*)$/, "$1");
@@ -393,7 +466,7 @@
   function throwNow() {
     const sc = S.scene, P = params(sc);
     if (S.shot && S.old[sc] && $("cbKeep").checked && S.shot.scene === sc && !S.shot.run) {
-      S.old[sc].push(S.shot); if (S.old[sc].length > 5) S.old[sc].shift();
+      S.old[sc].push(S.shot); if (S.old[sc].length > (S.easy ? 9 : 5)) S.old[sc].shift();
     }
     S.series = null;
     const sh = { scene:sc, t:0, run:true, trs:[], drop:[] };
@@ -408,7 +481,7 @@
       sh.T = Math.max.apply(null, sh.trs.concat(sh.drop).map(q => q.T));
     }
     if (sc === "ziel") { S.ziel.msg = ""; S.ziel.cross = null; }
-    if (sh.T <= 0) { sh.run = false; }
+    if (sh.T <= 0) { sh.run = false; if (S.easy) easyNote(sh); }
     S.shot = sh; S.lastT = 0; startLoop(); showOut();
   }
   function zielCheck() {
@@ -452,7 +525,7 @@
     const sh = S.shot;
     if (sh && sh.run) {
       sh.t += dt * SPEEDS[S.spd].v;
-      if (sh.t >= sh.T) { sh.t = sh.T; sh.run = false; if (sh.scene === "ziel") zielCheck(); }
+      if (sh.t >= sh.T) { sh.t = sh.T; sh.run = false; if (sh.scene === "ziel") zielCheck(); if (S.easy) easyNote(sh); }
       draw(); showOut(true);
       if (sh.run) S.raf = requestAnimationFrame(step);
     }
@@ -849,7 +922,7 @@
         if (!sh.run && tr.tH > 0) {
           const hy = G.y0 - tr.H * G.k;
           ctx.strokeStyle = col; ctx.lineWidth = 1.5; ctx.setLineDash([5, 4]); ctx.beginPath(); ctx.moveTo(cx - 30, hy); ctx.lineTo(cx + 30, hy); ctx.stroke(); ctx.setLineDash([]);
-          label(ctx, "größte Höhe " + de(tr.H, 2) + " m", cx + 34, hy, fz * 0.75, col, "left");
+          label(ctx, "größte Höhe " + de(tr.H, 2) + " m", cx + (W < 500 ? -14 : 34), hy, fz * 0.75, col, W < 500 ? "right" : "left");   // Handy: links, rechts steht die Zeit
         }
       });
       if (sh.trs.some(tr => tr.H > G.Ly * 1.02)) notice(W, fz, "Der Körper fliegt aus dem Bild: größeren Ausschnitt wählen.");
@@ -882,7 +955,7 @@
     if (S.old[sc]) S.old[sc].forEach(o => o.trs.forEach(tr => {
       trace(tr, tr.T, map, tr.air ? C_M : C_O, !tr.air, 2, 0.3, false);
       const e = tr.pts[tr.pts.length - 1];
-      label(ctx, de(tr.v0, 1) + " m/s" + (sc === "schraeg" ? " · " + Math.round(tr.a) + "°" : ""), X(tr.J ? tr.jump : e.x), Y(0) - fz * 0.9, fz * 0.62, tr.air ? C_M : C_O, "center");
+      label(ctx, S.easy && sc === "schraeg" ? Math.round(tr.a) + "°" : de(tr.v0, 1) + " m/s" + (sc === "schraeg" ? " · " + Math.round(tr.a) + "°" : ""), X(tr.J ? tr.jump : e.x), Y(0) - fz * 0.9, fz * 0.62, tr.air ? C_M : C_O, "center");
     }));
     // Winkelreihe
     if (sc === "schraeg" && S.series) {
@@ -1198,7 +1271,7 @@
     const sc = S.scene; updEigen();
     if (S.body === "eigen") fillBodies();
     if (S.shot && S.shot.scene === sc) {
-      if (S.old[sc] && $("cbKeep").checked && !S.shot.run) { S.old[sc].push(S.shot); if (S.old[sc].length > 5) S.old[sc].shift(); }
+      if (S.old[sc] && $("cbKeep").checked && !S.shot.run) { S.old[sc].push(S.shot); if (S.old[sc].length > (S.easy ? 9 : 5)) S.old[sc].shift(); }
       S.shot = null;
     }
     S.series = null; syncInputs(); draw(); showOut();
@@ -1245,6 +1318,7 @@
   $("dirDown").onclick = () => { S.dir = "down"; if (S.val.hs < 5) S.val.hs = 20; changed(); };
   $("throwBtn").onclick = throwNow;
   $("newTarget").onclick = newTarget;
+  $("easyReset").onclick = () => { if (S.easyRows.length && !confirm("Alle Würfe löschen und von vorn beginnen?")) return; easyStart(); easyUi(); syncInputs(); draw(); };
   $("clearOld").onclick = () => { if (S.old[S.scene]) S.old[S.scene] = []; S.series = null; draw(); };
   $("series").onclick = runSeries;
   ["cbKeep", "cbDrop", "cbShadow", "cbV", "cbF", "cbGrid", "cbAri", "cbImp", "cbGal"].forEach(id => $(id).addEventListener("change", draw));
@@ -1267,16 +1341,18 @@
   /* Direktlink: Wurflabor.html#schraeg öffnet diesen Reiter; Lehreransicht über #lehrer oder #<reiter>-lehrer.
      #weitsprung öffnet „Schräg“ mit dem Weitspringer und den Weitsprung-Werten. */
   const LINKS = { senk:"senkrecht", waag:"waagerecht", schraeg:"schraeg", frueher:"frueher-gedacht", ziel:"zielwurf" };
+  // Einfachansicht für Lernende: #<reiter>-einfach. Feste Einstellungen, deshalb lädt der Wechsel zur vollen Ansicht die Seite neu.
   function linkParse() {
     let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {}
     let t = false; if (h === "lehrer") return { k:null, t:true };
+    if (h.endsWith("-einfach")) { const k = Object.keys(EASY).find(k => LINKS[k] === h.slice(0, -8)); if (k) return { k, t:false, easy:true }; h = h.slice(0, -8); }
     if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); }
     if (h === "weitsprung") return { k:"schraeg", t, jump:true };
     return { k:Object.keys(LINKS).find(k => LINKS[k] === h), t };
   }
-  function linkSet(k) { const want = "#" + (k === "schraeg" && S.body === "mensch" ? "weitsprung" : LINKS[k]) + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  function linkSet(k) { const want = "#" + (k === "schraeg" && S.body === "mensch" ? "weitsprung" : LINKS[k]) + (S.easy ? "-einfach" : S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
   function linkJump(L) { if (L.jump && S.body !== "mensch") { S.body = "mensch"; applyJump(); S.shot = null; S.series = null; S.old.schraeg = []; } }
-  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene) || (L.jump && S.body !== "mensch")) { S.teach = L.t; if (L.jump) { S.scene = "schraeg"; linkJump(L); } setScene(L.k || S.scene); } });
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (!!L.easy !== !!S.easy || (L.easy && L.k !== S.scene)) { location.reload(); return; } if (L.t !== S.teach || (L.k && L.k !== S.scene) || (L.jump && S.body !== "mensch")) { S.teach = L.t; if (L.jump) { S.scene = "schraeg"; linkJump(L); } setScene(L.k || S.scene); } });
   function setScene(s) {
     if (BODIES[S.body].only && BODIES[S.body].only !== s) { S.body = "fuss"; S.old = { senk:[], waag:[], schraeg:[] }; S.shot = null; S.series = null; S.stage.schraeg = STAGE_DEF.schraeg; }
     S.scene = s; linkSet(s); fillBodies();
@@ -1286,6 +1362,7 @@
     $("formelBox").classList.toggle("hidden", !S.teach); $("dgBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
     $("seriesRow").classList.toggle("hidden", s !== "schraeg" || !S.teach); if (!S.teach) S.series = null;   // Winkelanalyse nur in der Lehreransicht
     jumpUi();
+    if (S.easy) { easyStart(); easyUi(); }
     syncInputs(); resize(); showOut();
     if (S.shot && S.shot.run && S.shot.scene === s) startLoop();
   }
@@ -1315,7 +1392,7 @@
   window.addEventListener("resize", resize);
   if (window.ResizeObserver) { new ResizeObserver(resize).observe(cv); new ResizeObserver(resize).observe(dg); }
   S.view = store.get("wurf_view") === "sym" ? "sym" : "3d"; $("view").textContent = S.view === "3d" ? "Symbol" : "3D";
-  { const L = linkParse(); S.teach = L.t; if (L.jump) { S.scene = "schraeg"; linkJump(L); } setScene(L.k || "senk"); }
+  { const L = linkParse(); S.teach = L.t; S.easy = !!L.easy; if (S.easy) { S.view = "3d"; document.body.classList.add("einfach"); } if (L.jump) { S.scene = "schraeg"; linkJump(L); } setScene(L.k || "senk"); }
   setFs(+store.get("wurf_fs") || 1);
 })();
 </script>
