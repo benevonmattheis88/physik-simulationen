@@ -31,6 +31,7 @@
   .haken input { width:22px; height:22px; }
   .knopf.haupt { background:var(--accent); border-color:var(--accent); color:#fff; font-weight:600; width:100%; margin:8px 0 8px; font-size:1.05em; }
   .knopf.zweit { width:100%; }
+  #kopieren { margin:-4px 0 14px; }
   .info { color:var(--muted); font-size:.88em; margin:10px 0 0; }
   .ziel { font-size:.85em; color:var(--muted); word-break:break-all; margin:-6px 0 14px; }
   .vorschau { display:flex; justify-content:center; }
@@ -60,6 +61,7 @@
       <label class="feld" for="teil">Öffnen mit</label>
       <select id="teil"></select>
       <div class="ziel" id="ziel"></div>
+      <button class="knopf zweit" id="kopieren" title="z. B. zum Einfügen in Moodle (Aktivität „Link/URL“)">Link kopieren</button>
       <span class="feld" style="display:block;font-weight:600;margin-bottom:4px">Größe der QR-Codes</span>
       <div class="groessen" id="groessen"></div>
       <label class="haken"><input type="checkbox" id="mitTitel" checked> Name unter jeden Code</label>
@@ -86,7 +88,7 @@
     {"k": "kreisbewegung", "titel": "Kreisbewegung", "pfad": "mechanik/oberstufe/Kreisbewegung.html", "reiter": [["beschreiben", "Beschreiben"], ["kraft", "Kraft"]]},
     {"k": "kurvenlabor", "titel": "Kurvenlabor", "pfad": "mechanik/oberstufe/Kurvenlabor.html", "reiter": [["kurve", "Kurve"], ["kettenkarussell", "Kettenkarussell"], ["looping", "Looping"]]},
     {"k": "stosslabor", "titel": "Stoßlabor", "pfad": "mechanik/oberstufe/Stosslabor.html", "reiter": [["fall-c", "Demo C: elastisch m/m"], ["fall-a", "A: plastisch m/m"], ["fall-b", "B: plastisch 2m/m"], ["fall-d", "D: elastisch 2m/m"], ["fall-e", "E: elastisch m/2m"], ["fall-f", "F: Gegenstoß"], ["fall-g", "G: plastischer Gegenstoß"], ["hausaufgabe", "H: teilelastisch m/2m"]]},
-    {"k": "wurflabor", "titel": "Wurflabor", "pfad": "mechanik/oberstufe/Wurflabor.html", "reiter": [["senkrecht", "Senkrecht"], ["waagerecht", "Waagerecht"], ["schraeg", "Schräg"], ["weitsprung", "Schräg: Weitsprung"], ["frueher-gedacht", "Früher gedacht"], ["zielwurf", "Zielwurf"]]},
+    {"k": "wurflabor", "titel": "Wurflabor", "pfad": "mechanik/oberstufe/Wurflabor.html", "reiter": [["senkrecht", "Senkrecht"], ["waagerecht", "Waagerecht"], ["schraeg", "Schräg"], ["weitsprung", "Schräg: Weitsprung"], ["frueher-gedacht", "Früher gedacht"], ["zielwurf", "Zielwurf"], ["senkrecht-einfach", "Senkrecht einfach (nur Geschwindigkeit)"], ["waagerecht-einfach", "Waagerecht einfach (nur Geschwindigkeit)"], ["schraeg-einfach", "Schräg einfach (nur Winkel)"], ["zielwurf-einfach", "Zielwurf einfach (Geschwindigkeit und Winkel)"]]},
     {"k": "stromkreis-labor", "titel": "Stromkreis-Labor", "pfad": "elektrizitaet/mittelstufe/Stromkreis_Labor.html", "reiter": [["widerstand", "Widerstand"], ["reihe-widerstaende", "Reihe (Widerstände)"], ["parallel-widerstaende", "Parallel (Widerstände)"], ["lampe", "Lampe"], ["reihe-lampen", "Reihe (Lampen)"], ["parallel-lampen", "Parallel (Lampen)"], ["gemischt", "Gemischt"], ["kennlinie", "Kennlinie"], ["draht", "Draht"], ["aufgabe-1", "Aufgabe 1"], ["aufgabe-2", "Aufgabe 2"], ["aufgabe-3", "Aufgabe 3"], ["aufgabe-4", "Aufgabe 4"]]},
     {"k": "heiss-kaltleiter", "titel": "Heißleiter und Kaltleiter", "pfad": "elektrizitaet/mittelstufe/Heiss_Kaltleiter.html", "reiter": [["heissleiter", "Heißleiter"], ["kaltleiter", "Kaltleiter"], ["vergleich", "Vergleich"], ["bauteile", "Bauteile"]]},
     {"k": "feldlabor", "titel": "Feldlabor", "pfad": "elektrizitaet/oberstufe/Feldlabor.html", "reiter": [["ladungen", "Ladungen"], ["kondensator", "Plattenkondensator"]]},
@@ -345,6 +347,12 @@
     const p = new URLSearchParams(); p.set("sim", zustand.sim.k); if (zustand.teil) p.set("teil", zustand.teil); if (zustand.groesse !== GROESSEN[0]) p.set("groesse", zustand.groesse.k);
     try { history.replaceState(null, "", "?" + p.toString()); } catch (e) {}
   }
+  $("kopieren").onclick = () => {
+    const k = $("kopieren"), t = $("ziel").textContent.trim();
+    const fertig = ok => { k.textContent = ok ? "✓ Link kopiert" : "Bitte den Link oben markieren und kopieren"; setTimeout(() => { k.textContent = "Link kopieren"; }, 2500); };
+    const alt = () => { const f = document.createElement("textarea"); f.value = t; document.body.appendChild(f); f.select(); let ok = false; try { ok = document.execCommand("copy"); } catch (e) {} f.remove(); fertig(ok); };
+    if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(t).then(() => fertig(true), alt); else alt();
+  };
   $("sim").onchange = () => { zustand.sim = SIMS.find(s => s.k === $("sim").value); zustand.teil = ""; teileFuellen(); adresse(); zeichne(); };
   $("teil").onchange = () => { zustand.teil = $("teil").value; adresse(); zeichne(); };
   $("mitTitel").onchange = $("mitAdresse").onchange = () => { knoepfe(); zeichne(); };
