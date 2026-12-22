@@ -1,0 +1,612 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Induktion entdecken: Magnet, Spule, Generator</title>
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3;
+          --blue:#1F4E79; --red:#C0392B; --green:#2E7D32; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#eef1f5; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.45rem; overflow-y:auto; }
+  body.nopanel #panel { display:none; }
+  #ctrl, #info { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .tabs { display:flex; gap:5px; flex-wrap:wrap; }
+  .tabs button { flex:1 1 auto; }
+  button { font:inherit; font-size:1rem; padding:.5rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:2.6rem; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:var(--green); color:#fff; border-color:var(--green); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  .par { display:flex; flex-direction:column; gap:.15rem; }
+  .par .head { display:flex; justify-content:space-between; align-items:baseline; font-size:1rem; gap:.5rem; }
+  .par .head output { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .par .line { display:flex; align-items:center; gap:6px; }
+  .par .line button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .par input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row { display:flex; align-items:center; gap:8px; font-size:1rem; }
+  .row label { flex:0 0 auto; }
+  select { font:inherit; font-size:1rem; padding:.3rem; flex:1; min-width:0; min-height:2.4rem; }
+  .checks { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:1rem; }
+  .checks label { display:flex; align-items:center; gap:5px; min-height:1.9rem; }
+  .checks input { width:1.3rem; height:1.3rem; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 0; white-space:nowrap; padding-left:.3rem; padding-right:.3rem; }
+  .btns button.klein { flex:0 0 auto; }
+  .seg { display:flex; gap:0; flex:1; }
+  .seg button { flex:1; border-radius:0; padding-left:.2rem; padding-right:.2rem; }
+  .seg button:first-child { border-radius:8px 0 0 8px; }
+  .seg button:last-child { border-radius:0 8px 8px 0; }
+  #out table { border-collapse:collapse; width:100%; font-size:.98rem; font-variant-numeric:tabular-nums; }
+  #out td { padding:.12rem .25rem; border-bottom:1px solid #eef1f5; vertical-align:baseline; }
+  #out td:last-child { text-align:right; font-weight:600; white-space:nowrap; }
+  #out .hint { font-size:.9rem; color:var(--muted); }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.4rem .55rem; line-height:1.35; }
+  #expl p { margin:.25rem 0; }
+  #expl ol { margin:.2rem 0; padding-left:1.3rem; }
+  #expl .nb { font-size:.86rem; color:var(--muted); }
+  #out .urteil { font-size:1rem; font-weight:600; border-radius:8px; padding:.35rem .55rem; margin-bottom:.2rem; background:#fff3d6; border:1px solid #f0d58a; }
+  #out .urteil.gut { background:#e5f4e6; border-color:#a9d6ac; }
+  .stepper { display:flex; align-items:center; gap:6px; flex:1; }
+  .stepper button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .stepper output { flex:1; text-align:center; font-weight:600; }
+  .formel { font-size:.98rem; background:#fbf8ee; border:1px solid #eadfb8; border-radius:8px; padding:.3rem .55rem; line-height:1.7; }
+  .formel summary { cursor:pointer; font-weight:600; min-height:1.8rem; display:flex; align-items:center; }
+  .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.92em; margin:0 .1em; }
+  .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .15em; }
+  .frac > span:last-child { padding:0 .15em; }
+  #notes table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  #notes td, #notes th { border-bottom:1px solid var(--line); padding:.2rem .25rem; text-align:right; white-space:nowrap; }
+  #notes th { color:var(--muted); font-weight:600; font-size:.8rem; white-space:normal; vertical-align:bottom; }
+  #notes .empty { font-size:.9rem; color:var(--muted); }
+  details.small summary { cursor:pointer; min-height:1.9rem; display:flex; align-items:center; }
+  .small { font-size:.86rem; color:var(--muted); line-height:1.35; }
+  .hidden { display:none !important; }
+  #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
+
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; }
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.88); border:1px solid #c3ccd8; border-radius:10px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active { background:#dde5ef; }
+
+  @media (max-height: 800px) {
+    h1 { display:none; }
+    button { padding:.35rem .6rem; min-height:max(2.4rem,40px); position:relative; } #panel button::after { content:""; position:absolute; inset:-2px; } select { min-height:max(2.4rem,40px); }
+    .par input[type=range] { height:1.7rem; }
+    .checks label { min-height:1.6rem; }
+  }
+  @media (max-width: 900px) and (orientation: landscape) { #panel { flex-basis:21rem; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:44vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.4rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:min(108vw, 60vh); }
+    body.mittel #stage { height:min(150vw, 76vh); }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+  }
+
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Magnet, Spule und Spannungsmesser"></canvas>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="ctrl">
+      <h1>Induktion entdecken</h1>
+      <div class="tabs">
+        <button data-tab="mag">Magnet und Spule</button>
+        <button data-tab="gen">Generator</button>
+      </div>
+      <div class="row" data-sc="mag"><label>Magnet bewegen</label></div>
+      <div class="btns" data-sc="mag">
+        <button id="langsam" class="go">▶ langsam</button>
+        <button id="flott" class="go">▶ schnell</button>
+      </div>
+      <div class="btns" data-sc="gen"><button id="kurbel" class="go">▶ Drehen</button></div>
+      <div class="row"><label>Windungen</label>
+        <div class="seg" id="segN"><button data-v="300">300</button><button data-v="600">600</button><button data-v="1200">1200</button></div></div>
+      <div class="par" data-k="f" data-sc="gen"><div class="head"><span>Umdrehungen in 1 Sekunde</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Umdrehungen in einer Sekunde"><button class="plus">+</button></div></div>
+      <div class="btns" data-sc="mag"><button id="umdrehen">Magnet umdrehen</button></div>
+      <div class="checks" data-sc="mag">
+        <label><input id="cbFeld" type="checkbox" checked>Magnetfeld</label>
+        <label><input id="cbVerl" type="checkbox">Verlauf der Spannung</label>
+      </div>
+      <div class="row" data-sc="gen"><label>Unten</label>
+        <div class="seg" id="segUnten"><button data-v="u">Spannung</button><button data-v="e">Energie</button></div></div>
+    </div>
+    <div id="info">
+      <div id="out"></div>
+      <div class="btns" id="noteBox"><button id="noteBtn" class="go">Messwert notieren</button></div>
+      <div id="notes"></div>
+      <div class="btns hidden" id="noteMore">
+        <button id="noteUndo">Letzten löschen</button>
+        <button id="noteClear">Alle löschen</button>
+        <button id="noteCsv" title="Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle</button>
+      </div>
+      <div id="expl"></div>
+      <div class="btns"><button id="reset">Zurücksetzen</button></div>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const FONT = "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif", INK = "#1d2733", MUT = "#5b6675";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v)), G = Math.PI / 180;
+  const de = (v, n) => { const s = Math.abs(v).toFixed(n); return (v < 0 && +s !== 0 ? "−" : "") + s.replace(".", ","); };
+  const V = { w:0, h:0, px:1, cx:0, cy:0, top:58 };
+  const isPhone = () => V.w < 560;
+  const D3 = () => S.view === "3d";
+
+  // ---------- Zeichenhilfen ----------
+  let c = ctx;
+  const sx = x => V.cx + x * V.px, sy = y => V.cy - y * V.px, wx = p => (p - V.cx) / V.px, wy = p => (V.cy - p) / V.px;
+  const F = px => px * S.fs * (isPhone() ? 0.92 : 1);
+  function rr(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  // Text mit echten Indizes: "B_1" → B mit tiefgestellter 1
+  function teile(s, size, weight) {
+    const p = []; let w = 0; String(s).split(/(_[0-9A-Za-z]+)/).forEach(q => { if (!q) return; const t = q[0] === "_", f = (weight || 400) + " " + (t ? size * 0.72 : size) + "px " + FONT, z = t ? q.slice(1) : q; c.font = f; const b = c.measureText(z).width; p.push([z, t, f, b]); w += b; }); return { p, w };
+  }
+  function text(s, x, y, size, col, align, weight) {
+    const q = teile(s, size, weight); let cx = align === "center" ? x - q.w / 2 : align === "right" ? x - q.w : x;
+    c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle"; for (const [z, t, f, b] of q.p) { c.font = f; c.fillText(z, cx, t ? y + size * 0.28 : y); cx += b; } return q.w;
+  }
+  function pill(s, x, y, size, col, align, weight, bg, rand) {
+    const w = teile(s, size, weight || 600).w + size * 0.8; let xx = align === "center" ? x - w / 2 : align === "right" ? x - w : x; xx = clamp(xx, 4, Math.max(4, V.w - w - 4));
+    rr(xx, y - size * 0.8, w, size * 1.6, size * 0.4); c.fillStyle = bg || "rgba(255,255,255,.92)"; c.fill(); if (rand) { c.strokeStyle = rand; c.lineWidth = 1.2; c.stroke(); }
+    text(s, xx + size * 0.4, y, size, col, "left", weight || 600); return w;
+  }
+  const line = p => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
+  function grad(x0, y0, x1, y1, st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => g.addColorStop(Array.isArray(s) ? s[0] : i / (st.length - 1), Array.isArray(s) ? s[1] : s)); return g; }
+  function schatten(fn, b) { c.save(); c.shadowColor = "rgba(20,30,45,.4)"; c.shadowBlur = b || 12; c.shadowOffsetX = 3; c.shadowOffsetY = 6; fn(); c.restore(); }
+  function pfeil(x1, y1, x2, y2, col, w) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, hl = Math.min(w * 2.4 + 6, L * 0.7);
+    c.lineCap = "butt"; for (const [f, z] of [["rgba(255,255,255,.85)", 3], [col, 0]]) {
+      c.strokeStyle = f; c.fillStyle = f; c.lineWidth = w + z; line([[x1, y1], [x2 - ux * hl * 0.9, y2 - uy * hl * 0.9]]); c.stroke();
+      const e = z ? 1.6 : 0; c.beginPath(); c.moveTo(x2 + ux * e, y2 + uy * e); c.lineTo(x2 - ux * (hl + e) - uy * (hl * 0.5 + e), y2 - uy * (hl + e) + ux * (hl * 0.5 + e)); c.lineTo(x2 - ux * (hl + e) + uy * (hl * 0.5 + e), y2 - uy * (hl + e) - ux * (hl * 0.5 + e)); c.closePath(); c.fill();
+    }
+  }
+  function punkt(x, y, col) { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 7, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, 5, 0, 7); c.fill(); }
+  function hintergrund() { if (D3()) { c.fillStyle = grad(0, 0, 0, V.h, ["#eef2f6", "#d9e0e9"]); } else c.fillStyle = "#fbfcfd"; c.fillRect(0, 0, V.w, V.h); }
+  function massstab(cm, x, y) {               // Maßstabsbalken, (x, y) = linke untere Ecke
+    const f = F(12), w = cm * V.px; c.fillStyle = "rgba(255,255,255,.88)"; rr(x, y - f * 1.8 - 6, w + 16, f * 1.8 + 6, 6); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 2.5; c.lineCap = "butt"; const y0 = y - 6; line([[x + 8, y0 - 4], [x + 8, y0 + 3]]); c.stroke(); line([[x + 8, y0], [x + 8 + w, y0]]); c.stroke(); line([[x + 8 + w, y0 - 4], [x + 8 + w, y0 + 3]]); c.stroke(); text(cm + " cm", x + 8 + w / 2, y0 - f * 0.9, f, INK, "center", 600);
+  }
+  function geraet(x, y, w, h, titel, wert, col) {   // Messgerät mit Ziffernanzeige
+    if (D3()) { schatten(() => { rr(x, y, w, h, 9); c.fillStyle = grad(x, y, x, y + h, ["#f3f5f8", "#cfd6de", "#a9b2be"]); c.fill(); }, 8); c.strokeStyle = "#76818f"; c.lineWidth = 1; rr(x, y, w, h, 9); c.stroke(); } else { rr(x, y, w, h, 9); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.6; c.stroke(); }
+    text(titel, x + 8, y + 9.5, 11, "#3c4754", "left", 600); rr(x + 6, y + 18, w - 12, h - 24, 4); c.fillStyle = D3() ? "#0b120d" : "#eef2f7"; c.fill(); text(wert, x + w - 12, y + 18 + (h - 24) / 2 + 1, 16, D3() ? col : INK, "right", 700);
+  }
+
+  // ---------- Diagramm mit fester Skala ----------
+  // b: Kasten {x, y, w, h}; o: titel, x0, x1, xs, y0, y1, ys, xl (Beschriftung der waagerechten Achse, fehlt beim oberen von zwei Diagrammen)
+  function plot(b, o) {
+    const f = F(11.5), l = F(42), t = F(28), u = o.xl ? F(19) : F(7), p = { x:b.x + l, y:b.y + t, w:b.w - l - F(14), h:b.h - t - u };
+    c.save(); if (D3()) { c.shadowColor = "rgba(20,30,45,.18)"; c.shadowBlur = 6; c.shadowOffsetY = 2; } rr(b.x, b.y, b.w, b.h, 8); c.fillStyle = "#fff"; c.fill(); c.restore(); c.strokeStyle = "#d5dbe3"; c.lineWidth = 1; rr(b.x, b.y, b.w, b.h, 8); c.stroke();
+    const X = x => p.x + (x - o.x0) / (o.x1 - o.x0) * p.w, Y = v => p.y + p.h - (v - o.y0) / (o.y1 - o.y0) * p.h;
+    text(o.titel, b.x + 10, b.y + F(12), F(12.5), o.col || "#1F4E79", "left", 700);
+    let ys = o.ys; while (ys / (o.y1 - o.y0) * p.h < f * 1.25) ys *= 2; const n = ys < 0.1 ? 2 : ys % 1 ? 1 : 0; c.lineCap = "butt"; c.lineWidth = 1;
+    for (let i = 0; o.x0 + i * o.xs <= o.x1 * 1.0001; i++) { const x = o.x0 + i * o.xs; c.strokeStyle = "#e6eaf0"; line([[X(x), p.y], [X(x), p.y + p.h]]); c.stroke(); if (o.xl && X(x) < p.x + p.w - teile(o.xl, f, 600).w - f * 0.4) text(de(x, o.xs % 1 ? 1 : 0), X(x), p.y + p.h + f * 0.95, f, MUT, "center"); }
+    for (let i = Math.ceil(o.y0 / ys - 1e-9); i * ys <= o.y1 * 1.0001; i++) { const v = i * ys; c.strokeStyle = "#e6eaf0"; line([[p.x, Y(v)], [p.x + p.w, Y(v)]]); c.stroke(); text(de(v, n), p.x - 6, Y(v), f, MUT, "right"); }
+    c.strokeStyle = "#4a5563"; c.lineWidth = 1.6; line([[p.x, Y(0)], [p.x + p.w, Y(0)]]); c.stroke(); line([[p.x, p.y], [p.x, p.y + p.h]]); c.stroke(); if (o.xl) text(o.xl, p.x + p.w + 8, p.y + p.h + f * 0.95, f, INK, "right", 600);
+    return { b, p, X, Y, o };
+  }
+  function imPlot(q, fn) { const p = q.p; c.save(); c.beginPath(); c.rect(p.x - 1, p.y - 2, p.w + 2, p.h + 4); c.clip(); fn(); c.restore(); }
+  function kurve(q, pts, st, w) { if (pts.length < 2) return; c.strokeStyle = st.c; c.lineWidth = w; c.lineJoin = "round"; c.lineCap = "round"; c.setLineDash(st.d || []); line(pts.map(([x, v]) => [q.X(x), q.Y(v)])); c.stroke(); c.setLineDash([]); }
+  function legende(q, eintr) {                // Legende rechts oben neben dem Titel
+    let x = q.b.x + q.b.w - 10; const y = q.b.y + F(12), f = F(11), tw = teile(q.o.titel, F(12.5), 700).w; for (const e of eintr.slice().reverse()) {
+      const w = teile(e.t, f, 600).w; if (x - w - 30 < q.b.x + 14 + tw) break; text(e.t, x, y, f, INK, "right", 600); c.strokeStyle = e.c; c.lineWidth = 3; c.lineCap = "butt"; c.setLineDash(e.d || []); line([[x - w - 26, y], [x - w - 5, y]]); c.stroke(); c.setLineDash([]); x -= w + 38;
+    }
+  }
+  const evPos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, inBox = (b, x, y) => !!b && x > b.x && x < b.x + b.w && y > b.y && y < b.y + b.h;
+  function laden(url, name) { const a = document.createElement("a"); a.href = url; a.download = name; document.body.appendChild(a); a.click(); a.remove(); setTimeout(() => URL.revokeObjectURL(url), 4000); }
+  const sub = s => s.replace(/_([0-9A-Za-z]+)/g, "<sub>$1</sub>");
+
+  // ---------- Festwerte ----------
+  const DT = 0.005, T_M = 8, T_G = 4;        // Rechenschritt und Zeitachsen in s
+  const ML = 4, MB = 1, PHIM = 0.16;         // Stabmagnet 8 cm × 2 cm (halbe Maße), Fluss im Magneten in mWb
+  const SL = 3, SR = 2;                      // Spule 6 cm lang, mittlerer Radius 2 cm
+  const XM = 14, X_AUS = -12;                // Bewegungsbereich und Startort des Magneten in cm
+  const V1 = 30, V2 = 60, VMAX = 80;         // langsam, schnell, größte Geschwindigkeit der Hand in cm/s
+  const U1 = 2, U2 = 6;                      // Skala des Spannungsmessers in V
+  const PHIG = 0.25;                         // Generator: größter Fluss durch die Spulen in mWb (mit Eisenkern)
+  const ULED = 1.8, RLED = 100;              // Leuchtdiode leuchtet ab 1,8 V, Vorwiderstand 100 Ω
+  const CU = "#b4531a", ROT = "#e53528", GELB = "#ffc21a", C_LINE = "#33506e";
+  const PARS = { f:{ min:0.5, max:3, step:0.5, f:v => de(v, 1) } };
+  const S = { scene:"mag", teach:false, view:"3d", fs:1, val:{ f:1 }, notes:{}, N:600, pol:1, peak:0, art:null, u:0, unten:"u", phi:0, om:0, mot:false, P:0, lauf:0, zeig:0, zv:0 };
+  const MA = { x:X_AUS, v:0, xt:X_AUS }, SP = { x:0, v:0, xt:0 };   // Magnet und Spule
+  const REC = { mag:{ p:[], alt:null }, gen:{ p:[], alt:null } };   // aufgezeichnete Spannung
+  let FAHRT = null;                          // automatische Bewegung { ziel, v }
+
+  // ---------- Physik ----------
+  // Fluss des Stabmagneten durch einen Ring (Radius SR) im Abstand u von der Magnetmitte; der Magnet wirkt durch seine beiden Pole
+  const ring = u => { const a = u - ML, b = u + ML; return PHIM / 2 * (b / Math.hypot(b, SR) - a / Math.hypot(a, SR)); };
+  // Spannung in V: Windungen gleichmäßig über die Spulenlänge verteilt; x = Magnet − Spule in cm, v in cm/s
+  const spg = (x, v, N, pol) => pol * N * (ring(SL - x) - ring(-SL - x)) / (2 * SL) * v / 1000;
+  const genU = (om, phi) => S.N * PHIG / 1000 * om * Math.sin(phi);
+  const pLed = u => { const a = Math.abs(u); return a > ULED ? a * (a - ULED) / RLED : 0; };     // W, einschließlich Vorwiderstand
+  const uJetzt = () => S.u;
+
+  // ---------- Bildaufteilung ----------
+  let P1 = null, SZ = null, GE = null, Q = null;
+  function layout() {
+    const ph = isPhone(), nop = document.body.classList.contains("nopanel"), g = S.scene === "gen", dia = g || $("cbVerl").checked, y = ph ? (nop ? 106 : 52) : nop && V.w < 900 ? 58 : 7;
+    const gw = ph ? Math.min(200, V.w * 0.52) : Math.min(230, V.w * 0.33) , gh = gw * 0.6; GE = { x:8, y, w:gw, h:gh }; V.top = y + gh + 6; const h = V.h - V.top, hd = dia ? Math.max(150, h * 0.36) : 0;
+    SZ = { x:0, y:V.top, w:V.w, h:h - hd }; P1 = dia ? { x:6, y:V.h - hd + 2, w:V.w - 12, h:hd - 8 } : null; V.cx = V.w / 2;
+    if (g) { V.px = Math.min(V.w / 27, SZ.h / 13.6); V.cy = SZ.y + SZ.h * 0.44; } else { V.px = Math.min(V.w / 38, SZ.h / 10); V.cy = SZ.y + SZ.h * 0.47; }
+  }
+
+  // ---------- Geräte ----------
+  function messer(u, max, peak) {             // Zeigerinstrument mit der Null in der Mitte
+    const b = GE, cx = b.x + b.w / 2, r = b.h * 0.56, cy = b.y + b.h * 0.86, w = v => clamp(v / max, -1.06, 1.06) * 52 * G, P = (v, k) => [cx + Math.sin(w(v)) * r * k, cy - Math.cos(w(v)) * r * k];
+    if (D3()) { schatten(() => { rr(b.x, b.y, b.w, b.h, 12); c.fillStyle = grad(b.x, b.y, b.x, b.y + b.h, ["#5d6c7f", "#36424f", "#1f2832"]); c.fill(); }, 12); rr(b.x + 7, b.y + 7, b.w - 14, b.h * 0.76, 7); c.fillStyle = grad(0, b.y, 0, b.y + b.h, ["#fffef8", "#f3edda"]); c.fill(); } else { rr(b.x, b.y, b.w, b.h, 12); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+    const fs = Math.max(11, b.h * 0.105); c.save(); rr(b.x + 7, b.y + 7, b.w - 14, b.h * 0.76, 7); c.clip(); c.strokeStyle = INK; const n = max === 2 ? 4 : 6; c.lineWidth = 1.4; c.beginPath(); c.arc(cx, cy, r, -Math.PI / 2 - 52 * G, -Math.PI / 2 + 52 * G); c.stroke();
+    for (let i = -n; i <= n; i++) { const v = i / n * max, g = i % 2 === 0; c.lineWidth = g ? 2 : 1; line([P(v, 1), P(v, g ? 1.1 : 1.06)]); c.stroke(); if (g) { const q = P(v, 1.25); text(de(v, 0), q[0], q[1], fs, INK, "center", 600); } }
+    if (peak) { const q = P(peak, 0.99), a = w(peak); c.fillStyle = "#1f5fbf"; c.beginPath(); c.moveTo(q[0], q[1]); c.lineTo(q[0] + Math.sin(a - 2.7) * fs * 1.1, q[1] - Math.cos(a - 2.7) * fs * 1.1); c.lineTo(q[0] + Math.sin(a + 2.7) * fs * 1.1, q[1] - Math.cos(a + 2.7) * fs * 1.1); c.closePath(); c.fill(); }
+    text("V", cx - r * 0.42, cy - r * 0.42, fs * 1.5, INK, "center", 700); const z = P(u, 0.97), z0 = P(u, 0.1); if (D3()) { c.strokeStyle = "rgba(0,0,0,.22)"; c.lineWidth = 3; line([[z0[0] + 3, z0[1] + 3], [z[0] + 3, z[1] + 4]]); c.stroke(); } c.strokeStyle = "#c41c16"; c.lineWidth = 2.6; c.lineCap = "round"; line([z0, z]); c.stroke(); c.restore();
+    c.fillStyle = D3() ? "#141a21" : INK; c.beginPath(); c.arc(cx, cy, b.h * 0.075, 0, 7); c.fill(); text("Spannung", b.x + 10, b.y + b.h * 0.92, fs, D3() ? "#e8edf3" : INK, "left", 600);
+  }
+  function draht(p, col) { c.lineCap = "round"; c.lineJoin = "round"; c.strokeStyle = col; c.lineWidth = D3() ? 3.2 : 1.8; c.beginPath(); c.moveTo(p[0], p[1]); if (p.length > 6) c.bezierCurveTo(p[2], p[3], p[4], p[5], p[6], p[7]); else c.quadraticCurveTo(p[2], p[3], p[4], p[5]); c.stroke(); }
+  function stab(X, Y, l, b, winkel, pol) {     // Stabmagnet, Nordpol bei pol = 1 rechts
+    c.save(); c.translate(X, Y); if (D3()) { schatten(() => { c.rotate(winkel); rr(-l, -b, 2 * l, 2 * b, 4); c.fillStyle = "#777"; c.fill(); }, 12); } c.rotate(winkel); c.scale(pol, 1);
+    if (D3()) { rr(-l, -b, 2 * l, 2 * b, 4); c.save(); c.clip(); c.fillStyle = grad(0, -b, 0, b, ["#ff8a78", [0.18, "#e23a2e"], [0.75, "#c02019"], "#7d110d"]); c.fillRect(0, -b, l, 2 * b); c.fillStyle = grad(0, -b, 0, b, ["#ffffff", [0.18, "#eef1f5"], [0.75, "#c6ced8"], "#87919d"]); c.fillRect(-l, -b, l, 2 * b); c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(-l, -b * 0.78, 2 * l, b * 0.22); c.restore(); c.strokeStyle = "rgba(40,20,20,.6)"; c.lineWidth = 1; rr(-l, -b, 2 * l, 2 * b, 4); c.stroke(); }
+    else { c.fillStyle = "#e4564b"; c.fillRect(0, -b, l, 2 * b); c.fillStyle = "#fff"; c.fillRect(-l, -b, l, 2 * b); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-l, -b, 2 * l, 2 * b); line([[0, -b], [0, b]]); c.stroke(); }
+    c.restore(); const k = 0.7 * l * pol, f = b * 1.3; text("N", X + Math.cos(winkel) * k, Y + Math.sin(winkel) * k, f, D3() ? "#fff" : INK, "center", 700); text("S", X - Math.cos(winkel) * k, Y - Math.sin(winkel) * k, f, INK, "center", 700);
+  }
+  let LIN = null; function linien() {         // Feldlinien zweier Pole, relativ zur Magnetmitte
+    if (LIN) return LIN; LIN = []; const q = 3.4, B = (x, y) => { const a = x - q, b = x + q, r1 = Math.pow(a * a + y * y, 1.5), r2 = Math.pow(b * b + y * y, 1.5); return [a / r1 - b / r2, y / r1 - y / r2]; };
+    for (const g of [12, 38, 65, 95, 125, 152]) { let x = q + 0.5 * Math.cos(g * G), y = 0.5 * Math.sin(g * G); const p = [[x, y]]; for (let i = 0; i < 1500; i++) { let b = B(x, y), m = Math.hypot(...b); b = B(x + b[0] / m * 0.05, y + b[1] / m * 0.05); m = Math.hypot(...b); x += b[0] / m * 0.1; y += b[1] / m * 0.1; p.push([x, y]); if (Math.hypot(x + q, y) < 0.4 || Math.abs(x) > 40 || y > 30) break; } LIN.push(p); LIN.push(p.map(([a, b]) => [a, -b])); } return LIN;
+  }
+  function feld(x0, pol) {
+    c.strokeStyle = c.fillStyle = "rgba(51,80,110,.5)"; c.lineWidth = 1.5; for (const l of linien()) {
+      line(l.map(([x, y]) => [sx(x0 + x * pol), sy(y)])); c.stroke(); let s = 0, nx = 2.2; for (let i = 1; i < l.length; i++) { const dx = (l[i][0] - l[i - 1][0]) * pol, dy = l[i][1] - l[i - 1][1], d = Math.hypot(dx, dy); s += d; if (s < nx) continue; nx += 6; const X = sx(x0 + l[i][0] * pol), Y = sy(l[i][1]), ux = dx / d, uy = -dy / d, h = 6; c.beginPath(); c.moveTo(X + ux * h, Y + uy * h); c.lineTo(X - ux * h - uy * h * .6, Y - uy * h + ux * h * .6); c.lineTo(X - ux * h + uy * h * .6, Y - uy * h - ux * h * .6); c.closePath(); c.fill(); } }
+  }
+  const DICK = () => 0.25 + 0.3 * S.N / 300;   // Dicke der Wicklung in cm
+  function spule(x0, vorn) {                  // liegende Spule; erst die hintere Hälfte, nach dem Magneten die vordere
+    const p = V.px, X = sx(x0), Y = sy(0), l = SL * p, R = (SR + DICK()) * p, e = 0.5 * p, n = 16, fl = q => { if (D3()) { c.fillStyle = grad(q - e, Y - R, q + e, Y + R, ["#5a6b80", "#2c3743"]); } else c.fillStyle = "#fff"; c.strokeStyle = D3() ? "#1d2733" : INK; c.lineWidth = 1.4; };
+    const rand = q => { fl(q); c.beginPath(); c.ellipse(q, Y, e * 1.25, R + 0.5 * p, 0, 0, 7); c.ellipse(q, Y, e * 0.75, (SR - 0.45) * p, 0, 0, 7); c.fill("evenodd"); c.stroke(); };
+    if (!vorn) { if (D3()) { c.fillStyle = "rgba(120,70,30,.28)"; c.fillRect(X - l, Y - R, 2 * l, 2 * R); } for (let i = 0; i < n; i++) { const q = X - l + 2 * l * (i + 0.5) / n; c.strokeStyle = D3() ? "#7a4116" : "#c9956c"; c.lineWidth = D3() ? 2 * l / n * 0.8 : 2; c.beginPath(); c.ellipse(q, Y, e, R - c.lineWidth / 2, 0, -Math.PI / 2, Math.PI / 2, true); c.stroke(); } rand(X - l - 0.1 * p); return; }
+    c.save(); c.globalAlpha = D3() ? 0.62 : 0.8; for (let i = 0; i < n; i++) { const q = X - l + 2 * l * (i + 0.5) / n, w = D3() ? 2 * l / n * 0.86 : 2.4; if (D3()) { c.strokeStyle = grad(0, Y - R, 0, Y + R, ["#f7c193", [0.25, "#e29a5f"], [0.6, "#b8682c"], "#6d3410"]); } else c.strokeStyle = "#a4511a"; c.lineWidth = w; c.beginPath(); c.ellipse(q, Y, e, R - w / 2, 0, -Math.PI / 2, Math.PI / 2); c.stroke(); } c.restore(); rand(X + l + 0.1 * p);
+  }
+  function verlauf(max, T, r, titel) {
+    Q = plot(P1, { titel, x0:0, x1:T, xs:T / 8, y0:-max, y1:max, ys:max === 2 ? 1 : 2, xl:"Zeit in s" }); imPlot(Q, () => { if (r.alt) kurve(Q, r.alt, { c:"rgba(91,102,117,.4)" }, 2); kurve(Q, r.p, { c:CU }, 3); }); if (r.alt) legende(Q, [{ t:"Durchgang davor", c:"rgba(91,102,117,.5)" }]); const q = r.p[r.p.length - 1]; if (q) punkt(Q.X(q[0]), Q.Y(clamp(q[1], -max, max)), CU);
+  }
+
+  // ---------- Reiter 1: Magnet und Spule ----------
+  function drawMag() {
+    const p = V.px, Y = sy(0), R = (SR + DICK() + 0.5) * p, tief = Y + R + 0.9 * p, xs = sx(SP.x), b = GE;
+    c.save(); c.beginPath(); c.rect(0, SZ.y - 4, V.w, SZ.h + 4); c.clip(); if ($("cbFeld").checked) feld(MA.x, S.pol); c.restore();
+    if (D3()) { c.fillStyle = grad(0, tief - 0.9 * p, 0, tief, ["#c9a473", "#8f6a3c"]); rr(xs - 3.9 * p, tief - 0.95 * p, 7.8 * p, 0.95 * p, 5); schatten(() => c.fill(), 8); }
+    for (const [o, col, k] of [[-2.2, "#3a4350", 0.42], [2.2, "#8a94a1", 0.58]]) draht([b.x + b.w * k, b.y + b.h - 2, b.x + b.w * k, SZ.y + 1.6 * p, xs + o * p, SZ.y - 0.5 * p, xs + o * p, Y - (SR + DICK()) * p], col);
+    spule(SP.x, false); stab(sx(MA.x), Y, ML * p, MB * p, 0, S.pol); spule(SP.x, true); messer(S.zeig, U1, S.peak);
+    pill(S.N + " Windungen", xs, tief + F(13), F(13), INK, "center", 700); const ruhe = !FAHRT && !drag && !S.art; if (ruhe) pill("⟷ Magnet ziehen", sx(MA.x), Y - 2.1 * p, F(13), "#fff", "center", 700, "rgba(31,78,121,.92)");
+    const sc = SZ.y + SZ.h - 4; massstab(5, 8, sc); if (S.peak) pill("größter Ausschlag: " + de(Math.abs(S.peak), 2) + " V", b.x + b.w + 8, b.y + b.h - F(12), F(12.5), "#1f5fbf", "left", 700);
+    if (P1) verlauf(U1, T_M, REC.mag, "Spannung in V");
+  }
+
+  // ---------- Reiter 2: Generator ----------
+  function led(x, y, r, col, hell, an) {       // Leuchtdiode
+    if (hell > 0) { const g = c.createRadialGradient(x, y, r * 0.3, x, y, r * (2 + 2.2 * hell)); g.addColorStop(0, an); g.addColorStop(1, "rgba(255,255,255,0)"); c.globalAlpha = 0.35 + 0.6 * hell; c.fillStyle = g; c.beginPath(); c.arc(x, y, r * (2 + 2.2 * hell), 0, 7); c.fill(); c.globalAlpha = 1; }
+    c.fillStyle = D3() ? grad(x - r, y - r, x + r, y + r, hell > 0 ? ["#fff", an, an] : ["#f1f1f1", col, "#4b3a34"]) : hell > 0 ? an : "#fff"; c.beginPath(); c.arc(x, y, r, 0, 7); c.fill(); c.strokeStyle = D3() ? "rgba(30,30,30,.55)" : an; c.lineWidth = D3() ? 1.4 : 3; c.stroke(); if (D3()) { c.fillStyle = "rgba(255,255,255,.6)"; c.beginPath(); c.ellipse(x - r * 0.35, y - r * 0.4, r * 0.28, r * 0.18, -0.6, 0, 7); c.fill(); }
+  }
+  function drawGen() {
+    const p = V.px, X = sx(0), Y = sy(0), b = GE, u = uJetzt(), lb = { x:b.x + b.w + 10, y:b.y, w:Math.min(b.w * 0.5, V.w - b.w - 26), h:b.h }, D = 1.3 + 0.35 * S.N / 300, eis = D3() ? ["#99a4b1", "#dfe5eb", "#7b8592"] : ["#d6dce4", "#d6dce4"];
+    // Eisenkern: zwei Arme mit Polschuhen, unten verbunden
+    const arm = () => { c.beginPath(); for (const s of [-1, 1]) { c.moveTo(X + s * 12.4 * p, Y - 1.1 * p); c.lineTo(X + s * 6.2 * p, Y - 1.1 * p); c.lineTo(X + s * 6.2 * p, Y - 3.05 * p); c.lineTo(X + s * 3.38 * p, Y - 3.05 * p); s > 0 ? c.arc(X, Y, 4.55 * p, -42 * G, 42 * G) : c.arc(X, Y, 4.55 * p, 222 * G, 138 * G, true); c.lineTo(X + s * 6.2 * p, Y + 3.05 * p); c.lineTo(X + s * 6.2 * p, Y + 1.1 * p); c.lineTo(X + s * 10.6 * p, Y + 1.1 * p); c.lineTo(X + s * 10.6 * p, Y + 5.1 * p); c.lineTo(X, Y + 5.1 * p); c.lineTo(X, Y + 6.9 * p); c.lineTo(X + s * 12.4 * p, Y + 6.9 * p); c.closePath(); } };
+    if (D3()) schatten(() => { arm(); c.fillStyle = "#8b96a3"; c.fill(); }, 12); arm(); c.fillStyle = grad(0, Y - 3 * p, 0, Y + 7 * p, eis); c.fill(); if (!D3()) { c.strokeStyle = INK; c.lineWidth = 1.6; c.stroke(); c.fillRect(X - 2, Y + 5.1 * p + 1, 4, 1.8 * p - 2); }
+    // Kabel zum Spannungsmesser und zu den Leuchtdioden
+    draht([b.x + b.w * 0.42, b.y + b.h - 2, X - 9.6 * p, SZ.y, X - 9.6 * p, Y - 1.4 * p], "#3a4350"); draht([b.x + b.w * 0.58, b.y + b.h - 2, b.x + b.w * 0.58, SZ.y + 1.2 * p, X + 9.6 * p, SZ.y - 1 * p, X + 9.6 * p, Y - 1.4 * p], "#8a94a1"); for (const [k, o, t] of [[0.3, 0.42, 30], [0.7, 0.58, 18]]) draht([lb.x + lb.w * k, lb.y + lb.h - 2, lb.x + lb.w * k, lb.y + lb.h + t, b.x + b.w * o, b.y + b.h + t, b.x + b.w * o, b.y + b.h - 2], o < 0.5 ? "#3a4350" : "#8a94a1");
+    draht([X - 7 * p, Y + 1.6 * p, X - 7 * p, Y + 4.6 * p, X, Y + 4.5 * p], "#6b7684"); draht([X + 7 * p, Y + 1.6 * p, X + 7 * p, Y + 4.6 * p, X, Y + 4.5 * p], "#6b7684");
+    for (const s of [-1, 1]) { const n = 9, x0 = X + s * 8.3 * p, l = 1.9 * p, h = D * p; if (D3()) { schatten(() => { c.fillStyle = "#6d3410"; c.fillRect(x0 - l, Y - h, 2 * l, 2 * h); }, 8); for (let i = 0; i < n; i++) { const q = x0 - l + 2 * l * i / n; c.fillStyle = grad(0, Y - h, 0, Y + h, ["#8a4a1b", [0.25, "#f0b27c"], [0.6, "#c4763a"], "#6d3410"]); rr(q, Y - h, 2 * l / n - 1, 2 * h, l / n * 0.8); c.fill(); } } else { c.fillStyle = "#fff"; c.fillRect(x0 - l, Y - h, 2 * l, 2 * h); c.strokeStyle = "#a4511a"; c.lineWidth = 2; for (let i = 0; i <= n; i++) { const q = x0 - l + 2 * l * i / n; line([[q, Y - h], [q, Y + h]]); c.stroke(); } c.strokeRect(x0 - l, Y - h, 2 * l, 2 * h); } }
+    stab(X, Y, ML * p, MB * 1.15 * p, -S.phi, 1); c.fillStyle = D3() ? grad(X - 0.5 * p, Y - 0.5 * p, X + 0.5 * p, Y + 0.5 * p, ["#fff", "#6d7784"]) : "#fff"; c.beginPath(); c.arc(X, Y, 0.5 * p, 0, 7); c.fill(); c.strokeStyle = INK; c.lineWidth = 1; c.stroke();
+    if (!S.mot && !drag) pill("↻ Magnet drehen", X, Y - 3.9 * p, F(13), "#fff", "center", 700, "rgba(31,78,121,.92)"); pill("zusammen " + S.N + " Windungen", X, Y + 6 * p, F(13), INK, "center", 700);
+    messer(S.zeig, U2, 0); if (D3()) schatten(() => { rr(lb.x, lb.y, lb.w, lb.h, 12); c.fillStyle = grad(lb.x, lb.y, lb.x, lb.y + lb.h, ["#5d6c7f", "#36424f", "#1f2832"]); c.fill(); }, 12); else { rr(lb.x, lb.y, lb.w, lb.h, 12); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = INK; c.lineWidth = 2; c.stroke(); }
+    const hell = v => v > ULED ? clamp(0.25 + (v - ULED) / 4, 0, 1) : 0, r = Math.min(lb.w * 0.15, lb.h * 0.16); led(lb.x + lb.w * 0.29, lb.y + lb.h * 0.42, r, "#8c4a45", hell(u), ROT); led(lb.x + lb.w * 0.71, lb.y + lb.h * 0.42, r, "#8d7a45", hell(-u), GELB); text(lb.w > 95 ? "Leuchtdioden" : "LEDs", lb.x + lb.w / 2, lb.y + lb.h * 0.86, Math.max(11, b.h * 0.1), D3() ? "#e8edf3" : INK, "center", 600);
+    massstab(5, 8, SZ.y + SZ.h - 4); if (S.unten === "u") verlauf(U2, T_G, REC.gen, "Spannung in V"); else energie();
+  }
+  // Energieflussdiagramm: Energie grün, Träger gelb, Umlader rot; Breite der Energiepfeile ∝ Energiestromstärke
+  function energie() {
+    const b = P1, f = F(12); rr(b.x, b.y, b.w, b.h, 8); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = "#d5dbe3"; c.lineWidth = 1; c.stroke(); text("Energiefluss", b.x + 10, b.y + F(12), F(12.5), "#1F4E79", "left", 700);
+    const P = S.P * 1000, an = P > 0.5, h = b.h, bw = b.w * 0.16, bh = h * 0.5, y = b.y + h * 0.54, X = [0.015, 0.345, 0.675].map(k => b.x + b.w * k), gr = P * h * 0.0026, GRUEN = "#2f9e44", GE2 = "#f2c200", ys = y - bh * 0.24, yt = y + bh * 0.25, namen = isPhone() ? ["Hand", "Generator", "LEDs"] : ["Hand", "Generator", "Leuchtdioden"];
+    const breit = (x1, x2, yy, w, col) => { if (w < 0.6) { c.strokeStyle = "#c3ccd6"; c.lineWidth = 1.5; c.setLineDash([4, 5]); line([[x1, yy], [x2, yy]]); c.stroke(); c.setLineDash([]); return; } const k = Math.min(x2 - x1, w * 0.5 + 9), z = w / 2 + 5; c.fillStyle = col; c.beginPath(); c.moveTo(x1, yy - w / 2); c.lineTo(x2 - k, yy - w / 2); c.lineTo(x2 - k, yy - z); c.lineTo(x2, yy); c.lineTo(x2 - k, yy + z); c.lineTo(x2 - k, yy + w / 2); c.lineTo(x1, yy + w / 2); c.closePath(); c.fill(); };
+    const schleife = (i, name, weg) => {      // Träger im Kreislauf zwischen zwei Umladern
+      const x1 = X[i] + bw * 0.8, x2 = X[i + 1] + bw * 0.2, cx = (x1 + x2) / 2, rx = (x2 - x1) / 2, ry = h * 0.11; c.strokeStyle = GE2; c.lineWidth = Math.max(4, h * 0.03); c.beginPath(); c.ellipse(cx, yt, rx, ry, 0, 0, 7); c.stroke(); c.fillStyle = "#8a6d00"; if (an) for (let k = 0; k < 8; k++) { const a = (k / 8) * 2 * Math.PI + weg; c.beginPath(); c.arc(cx + Math.cos(a) * rx, yt + Math.sin(a) * ry, 2.6, 0, 7); c.fill(); } return [name, cx, yt];
+    };
+    const t = [schleife(0, "Drehimpuls", S.wegD || 0), schleife(1, "Elektrizität", S.wegE || 0)];
+    breit(X[0] + bw, X[1], ys, gr, GRUEN); breit(X[1] + bw, X[2], ys, gr, GRUEN); const xr = X[2] + bw, xe = b.x + b.w - 8; breit(xr, xe, ys, gr * 0.2, GRUEN); breit(xr, xe, yt - h * 0.02, gr * 0.8, GRUEN);
+    if (an) for (const [yy, w] of [[ys + gr * 0.1 + h * 0.07, 0], [yt + gr * 0.4 + h * 0.06, 0]]) { c.strokeStyle = c.fillStyle = GE2; c.lineWidth = Math.max(3, h * 0.022); line([[xr, yy], [xe - 9, yy]]); c.stroke(); c.beginPath(); c.moveTo(xe, yy); c.lineTo(xe - 11, yy - 6); c.lineTo(xe - 11, yy + 6); c.closePath(); c.fill(); }
+    X.forEach((x, i) => { if (D3()) schatten(() => { rr(x, y - bh / 2, bw, bh, 8); c.fillStyle = "#c62828"; c.fill(); }, 6); rr(x, y - bh / 2, bw, bh, 8); c.fillStyle = D3() ? grad(0, y - bh / 2, 0, y + bh / 2, ["#ef6a62", "#c62828", "#9b1b1b"]) : "#d9443c"; c.fill(); let s = f; while (teile(namen[i], s, 700).w > bw - 6) s -= 0.5; text(namen[i], x + bw / 2, y, s, "#fff", "center", 700); });
+    for (const [n, x, yy] of t) pill(n, x, yy, f * 0.95, "#6b5200", "center", 700, "rgba(255,250,225,.95)"); text("Licht", (xr + xe) / 2, ys - gr * 0.1 - h * 0.09, f * 0.95, "#6b5200", "center", 700); text("Entropie", (xr + xe) / 2, Math.min(b.y + h - F(8), yt + gr * 0.4 + h * 0.15), f * 0.95, "#6b5200", "center", 700);
+    for (let i = 0; i < 2; i++) pill(an ? de(P, 0) + " mW" : "keine Energie", (X[i] + bw + X[i + 1]) / 2, ys - gr / 2 - F(12), f * 0.95, "#1c6b2c", "center", 700);
+  }
+
+  function draw() { c = ctx; hintergrund(); S.scene === "mag" ? drawMag() : drawGen(); }
+
+  // ---------- Bedienfeld ----------
+  const NOTE = {
+    mag:{ kopf:["Windungen", "Bewegung", "größter Ausschlag in V"], zeile() { return S.peak ? [String(S.peakN), S.art, de(Math.abs(S.peak), 2)] : null; } },
+    gen:{ kopf:["Windungen", "Umdrehungen in 1 s", "größte Spannung in V", "Leuchtdioden"], zeile() { const u = uMax(); return [String(S.N), de(S.val.f, 1), de(u, 1), u > ULED ? "leuchten" : "aus"]; } }
+  }, CSV_NAME = "Messwerte_Induktion.csv", uMax = () => S.N * PHIG / 1000 * 2 * Math.PI * S.val.f;
+  function showOut() {
+    regler(); seg("segN", S.N); seg("segUnten", S.unten); const drin = Math.abs(MA.xt - SP.x) < 6, w = drin ? "heraus" : "hinein"; $("langsam").textContent = "▶ langsam " + w; $("flott").textContent = "▶ schnell " + w; $("langsam").disabled = $("flott").disabled = !!FAHRT; $("kurbel").textContent = S.mot ? "❚❚ Anhalten" : "▶ Drehen"; $("noteBtn").disabled = S.scene === "mag" ? !S.peak || !!FAHRT : !S.mot; if ($("out").innerHTML) $("out").innerHTML = "";
+  }
+  function nachRegler() {}
+  segAn("segN", v => { S.N = +v; if (S.scene === "mag") S.peak = 0; }); segAn("segUnten", v => { S.unten = v; }); $("cbFeld").addEventListener("change", changed); $("cbVerl").addEventListener("change", () => { resize(); changed(); });
+  function neu(art) { S.peak = 0; S.peakN = S.N; S.art = art; }
+  function fahr(v, art) { const drin = Math.abs(MA.x - SP.x) < 6; FAHRT = { ziel:drin ? (SP.x > 4 ? SP.x - 14 : Math.max(-XM, SP.x + X_AUS)) : SP.x, v }; if (!drin && Math.abs(MA.x - SP.x) < 9.5) MA.x = SP.x - 12; neu(art); changed(); }
+  $("langsam").onclick = () => fahr(V1, "langsam"); $("flott").onclick = () => fahr(V2, "schnell"); $("umdrehen").onclick = () => { S.pol = -S.pol; S.peak = 0; changed(); }; $("kurbel").onclick = () => { S.mot = !S.mot; changed(); };
+  $("reset").onclick = () => { S.N = 600; S.pol = 1; S.peak = 0; S.art = null; FAHRT = null; Object.assign(MA, { x:X_AUS, v:0, xt:X_AUS }); Object.assign(SP, { x:0, v:0, xt:0 }); S.val.f = 1; S.mot = false; S.phi = S.om = S.u = S.P = 0; S.unten = "u"; const r = REC[S.scene]; r.p = []; r.alt = null; $("cbFeld").checked = true; $("cbVerl").checked = false; S.notes[S.scene] = []; showNotes(); resize(); changed(); };
+  function szeneStart(s) { FAHRT = null; S.mot = false; S.u = S.zeig = S.zv = S.P = 0; S.om = 0; document.body.classList.toggle("mittel", true); MA.v = SP.v = 0; MA.xt = MA.x; SP.xt = SP.x; }
+
+  let rest = 0;
+  function folge(p, w, vm) { p.v = clamp(p.v + (w * w * (p.xt - p.x) - 2 * w * p.v) * DT, -vm, vm); p.x += p.v * DT; }
+  function merke(r, T, u) { const n = r.p.length; if (n && r.p[n - 1][0] + DT > T) { r.alt = r.p; r.p = []; } r.p.push([r.p.length * DT, u]); }
+  function tick(dt) {
+    rest += dt; let neuB = false; while (rest >= DT) {
+      rest -= DT; if (S.scene === "mag") {
+        if (FAHRT) { const d = FAHRT.ziel - MA.x; if (Math.abs(d) <= FAHRT.v * DT) { MA.v = 0; MA.x = MA.xt = FAHRT.ziel; FAHRT = null; } else { MA.v = Math.sign(d) * FAHRT.v; MA.x += MA.v * DT; MA.xt = MA.x; } } else folge(MA, 22, VMAX); folge(SP, 22, VMAX);
+        const v = MA.v - SP.v; S.u = Math.abs(v) < 0.02 ? 0 : spg(MA.x - SP.x, v, S.N, S.pol); if (Math.abs(S.u) > Math.abs(S.peak) && Math.abs(S.u) > 0.005) S.peak = S.u; S.lauf = Math.abs(v) > 0.05 || drag ? 1 : Math.max(0, S.lauf - DT * 2); if (S.lauf > 0) { merke(REC.mag, T_M, S.u); neuB = true; }
+      } else {
+        const hand = drag && drag.k === "dreh"; if (hand) { const w = 18; S.om = clamp(S.om + (w * w * (drag.ziel - S.phi) - 2 * w * S.om) * DT, -21, 21); } else S.om = S.mot ? 2 * Math.PI * S.val.f : 0; S.phi += S.om * DT; S.u = genU(S.om, S.phi);
+        const pw = pLed(S.u); S.P += (pw - S.P) * DT / 0.5; S.wegD = (S.wegD || 0) + S.P * 25 * DT; S.wegE = (S.wegE || 0) + (pw ? Math.sign(S.u) * (Math.abs(S.u) - ULED) * 1.6 * DT : 0); if (S.om || S.P > 1e-4) neuB = true; if (S.om) merke(REC.gen, T_G, S.u);
+      }
+      const w = 70; S.zv += (w * w * (S.u - S.zeig) - 1.6 * w * S.zv) * DT; S.zeig += S.zv * DT; if (Math.abs(S.zv) > 0.01) neuB = true; else if (!S.u && Math.abs(S.zeig) < 0.002) S.zeig = 0;
+    } return neuB;
+  }
+  function greif(x, y) {
+    if (P1 && y > P1.y) return null; if (S.scene === "gen") { if (y < SZ.y) return null; S.mot = false; return { k:"dreh", w:Math.atan2(V.cy - y, x - V.cx), ziel:S.phi }; }
+    const X = wx(x), Y = wy(y), hm = Math.abs(X - MA.x) < ML + 0.8 && Math.abs(Y) < 2.4, hs = Math.abs(X - SP.x) < SL + 1 && Math.abs(Y) < 4.5; if (!hm && !hs) return null; FAHRT = null; MA.xt = MA.x; const an = hm && !(hs && Math.abs(Y) > 1.8); neu(an ? "Hand: Magnet" : "Hand: Spule"); return an ? { k:"mag", o:MA.x - X } : { k:"spule", o:SP.x - X };
+  }
+  function zieh(x, y) {
+    if (drag.k === "mag") MA.xt = clamp(wx(x) + drag.o, -XM, XM); else if (drag.k === "spule") SP.xt = clamp(wx(x) + drag.o, -10, 10);
+    else { const w = Math.atan2(V.cy - y, x - V.cx); let d = w - drag.w; d = Math.atan2(Math.sin(d), Math.cos(d)); drag.w = w; if (Math.hypot(x - V.cx, y - V.cy) > 12) drag.ziel += d; }
+  }
+  const losgelassen = null;
+
+  // ---------- Texte ----------
+  const EXPL = {
+    mag:() => "<p><b>Auftrag:</b> Finde heraus, wie du mit einem Magneten und einer Spule eine Spannung erzeugst.</p><ol><li>Ziehe den Magneten mit dem Finger. Wann schlägt der Zeiger aus? Wann bleibt er auf 0?</li><li>Vergleiche langsam und schnell.</li><li>Ändere die Zahl der Windungen.</li><li>Drehe den Magneten um.</li><li>Halte den Magneten fest und bewege die Spule.</li></ol><p>Schreibe deine Regel auf: „Eine Spannung entsteht, wenn … Sie wird größer, wenn …“</p>",
+    gen:() => S.unten === "e" ? "<p><b>Auftrag:</b> Beschreibe den Weg der Energie von der Hand bis zu den Leuchtdioden.</p><ol><li>Auf welchem Träger kommt die Energie im Generator an? Auf welchem geht sie weiter?</li><li>Wann fließt keine Energie, obwohl sich der Magnet dreht?</li></ol><p class='nb'>Rot: Energie-Umlader. Grün: Energie, je breiter der Pfeil, desto mehr Energie in jeder Sekunde. Gelb: Träger. Die Elektrizität strömt hier hin und her.</p>" : "<p><b>Auftrag:</b> Bringe die Leuchtdioden zum Leuchten. Finde zwei verschiedene Möglichkeiten.</p><ol><li>Drehe den Magneten mit dem Finger oder drücke „Drehen“.</li><li>Ändere die Umdrehungen und die Windungen.</li><li>Warum leuchten die beiden Dioden abwechselnd? Schau auf den Zeiger und auf die Kurve.</li></ol><p>Erkläre einem Mitschüler oder einer Mitschülerin, wie ein Generator eine Spannung erzeugt.</p><p class='nb'>Eine Leuchtdiode leuchtet erst ab etwa 1,8 V und nur in einer Richtung.</p>"
+  };
+  const FORM = {}, LINKS = { mag:"magnet-und-spule", gen:"generator" }, NUR_T = [], KEY = "induktion_entdecken";
+
+  // ---------- Regler ----------
+  let dirty = true;
+  function changed() { dirty = true; showOut(); texte(); }
+  function setPar(k, v) { const P = PARS[k]; S.val[k] = +clamp(Math.round(v / P.step) * P.step, P.min, P.max).toFixed(4); nachRegler(k); changed(); }
+  document.querySelectorAll(".par[data-k]").forEach(p => {
+    const k = p.dataset.k, P = PARS[k], inp = p.querySelector("input"); inp.min = P.min; inp.max = P.max; inp.step = P.step; inp.addEventListener("input", () => setPar(k, +inp.value));
+    [[".minus", -1], [".plus", 1]].forEach(([s, d]) => { p.querySelector(s).onclick = () => setPar(k, S.val[k] + d * P.step); });
+  });
+  function regler() { document.querySelectorAll(".par[data-k]").forEach(p => { const k = p.dataset.k, v = S.val[k]; p.querySelector("input").value = v; p.querySelector("output").textContent = PARS[k].f(v); }); }
+  function seg(id, v) { document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === String(v))); }
+  function segAn(id, fn) { document.querySelectorAll("#" + id + " button").forEach(b => { b.onclick = () => { fn(b.dataset.v); changed(); }; }); }
+
+  // ---------- Messwertliste ----------
+  function showNotes() {
+    const N = S.notes[S.scene] || [], D = NOTE[S.scene]; $("noteBox").classList.toggle("hidden", !D); $("noteMore").classList.toggle("hidden", !N.length);
+    $("notes").innerHTML = !N.length ? "" : "<table><tr>" + D.kopf.map(k => "<th>" + sub(k) + "</th>").join("") + "</tr>" + N.map(n => "<tr>" + n.map(v => "<td>" + v + "</td>").join("") + "</tr>").join("") + "</table>";
+  }
+  $("noteBtn").onclick = () => { const z = NOTE[S.scene].zeile(); if (z) (S.notes[S.scene] = S.notes[S.scene] || []).push(z); showNotes(); };
+  $("noteUndo").onclick = () => { S.notes[S.scene].pop(); showNotes(); }; $("noteClear").onclick = () => { S.notes[S.scene] = []; showNotes(); };
+  $("noteCsv").onclick = () => {
+    const N = S.notes[S.scene]; if (!N.length) return; const rows = [["Nr"].concat(NOTE[S.scene].kopf.map(k => k.replace("_", "")))].concat(N.map((n, i) => [String(i + 1)].concat(n.map(v => v.replace("−", "-")))));
+    laden(URL.createObjectURL(new Blob(["\ufeff" + rows.map(r => r.map(v => /^-?\d+(,\d+)?$/.test(v) ? v : '"' + v.replace(/"/g, '""') + '"').join(";")).join("\r\n")], { type:"text/csv;charset=utf-8" })), CSV_NAME);
+  };
+
+  // ---------- Reiter, Direktlinks, Schrift, Ansicht ----------
+  function texte() { const h = EXPL[S.scene](); if (h !== texte.last) { $("expl").innerHTML = h; texte.last = h; } }
+  function linkParse() {
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {} let t = false; if (h === "lehrer") return { k:null, t:true };
+    if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); } const k = Object.keys(LINKS).find(q => LINKS[q] === h); return { k, t:t || NUR_T.includes(k) };
+  }
+  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene)) { S.teach = L.t; setScene(L.k || S.scene); } });
+  function setScene(s) {
+    if (!S.teach && NUR_T.includes(s)) s = Object.keys(LINKS)[0]; S.scene = s; drag = null; linkSet(s);
+    document.querySelectorAll(".tabs button").forEach(b => { b.classList.toggle("on", b.dataset.tab === s); b.classList.toggle("hidden", b.classList.contains("nurT") && !S.teach); });
+    document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
+    if ($("formelBox")) { $("formel").innerHTML = FORM[s]; $("formelBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach); }
+    szeneStart(s); resize(); changed(); showNotes(); $("panel").scrollTop = 0;
+  }
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); V.w = w; V.h = h; layout(); dirty = false; draw();
+  }
+  function setFs(v) { S.fs = clamp(Math.round(v * 10) / 10, 0.8, 1.6); document.documentElement.style.fontSize = (14 * S.fs) + "px"; store.set(KEY + "_fs", S.fs); resize(); }
+  function setView(v) { S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D"; $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln"; store.set(KEY + "_view", v); dirty = true; }
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1); $("fsPlus").onclick = () => setFs(S.fs + 0.1); $("view").onclick = () => { setView(S.view === "3d" ? "sym" : "3d"); changed(); }; $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  const docEl = document.documentElement, reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen; if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => { const cur = document.fullscreenElement || document.webkitFullscreenElement; if (cur) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(docEl); };
+  $("rotGo").onclick = () => document.body.classList.add("quer"); document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => setScene(b.dataset.tab); });
+  window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+
+  // ---------- Finger ----------
+  let drag = null;
+  cv.addEventListener("pointerdown", e => { const [x, y] = evPos(e); if (drag) return; drag = greif(x, y); if (!drag) return; drag.id = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); zieh(x, y); changed(); });
+  cv.addEventListener("pointermove", e => { if (drag && drag.id === e.pointerId) { const [x, y] = evPos(e); zieh(x, y); changed(); } });
+  const los = e => { if (drag && drag.id === e.pointerId) { const d = drag; drag = null; if (losgelassen) losgelassen(d); changed(); } }; cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
+
+  let last = 0; function frame(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (tick(dt)) { dirty = true; showOut(); } if (dirty) { dirty = false; draw(); } requestAnimationFrame(frame); }
+  setView(store.get(KEY + "_view") === "sym" ? "sym" : "3d"); S.fs = +store.get(KEY + "_fs") || 1; { const L = linkParse(); S.teach = L.t; setScene(L.k || Object.keys(LINKS)[0]); } setFs(S.fs); requestAnimationFrame(frame);
+  window.indTest = { S, V, MA, SP, spg, genU, pLed, uMax, REC, setScene, changed, sx, sy };
+})();
+</script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#langsam,#flott,#kurbel";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Der Magnet wirkt nur durch seine beiden Pole. Alle Windungen der Spule haben denselben Radius von 2 cm, auch wenn die Wicklung dicker gezeichnet wird.</li>
+  <li>Hand und Magnet: Die Bewegung folgt dem Finger leicht geglättet und höchstens mit 80 cm in einer Sekunde. Der Zeiger folgt der Spannung fast ohne Verzögerung, ein echter ist träger. Der größte Ausschlag wird deshalb zusätzlich als blaue Marke gezeigt.</li>
+  <li>Generator: Der zeitliche Verlauf ist genau sinusförmig gerechnet. Ein echter Fahrraddynamo hat mehr Pole, dreht viel schneller und liefert eine eckigere Kurve.</li>
+  <li>Leuchten die Dioden, dreht sich ein echter Generator schwerer, und seine Spannung sinkt etwas. Hier bleibt die Spannung gleich.</li>
+  <li>Energiefluss: Vor den Leuchtdioden sitzt ein Widerstand (100 Ω), er zählt mit zum Kästchen. Wie sich die Energie auf Licht und Entropie aufteilt, ist nur ungefähr gezeichnet. Reibung fehlt.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>

@@ -36,8 +36,11 @@ elektrizitaet/
     Feldlabor.html             elektrisches Feld: Ladungen, Feldlinien, Äquipotentiallinien, Plattenkondensator
     Teilchen_in_Feldern.html   Elektronen im E-Feld, Fadenstrahlrohr (e/m), Wien-Filter
 magnetismus/
+  mittelstufe/
+    Induktion_entdecken.html   Magnet und Spule, Generator, Energiefluss (Klasse 8 bis 10)
   oberstufe/
     Magnetfeldlabor.html       Stabmagnete und Kompassnadeln, versteckter Magnet, Felder addieren
+    Induktionslabor.html       Spule im Magnetfeld, Fluss und Spannung, Spannungskurven nachfahren
 energie/
   mittelstufe/
     Energiefluss_Baukasten.html
@@ -255,6 +258,20 @@ Lehreransicht mit Formeln: `-lehrer` anhängen, z. B. `Teilchen_in_Feldern.html#
 |---|---|
 | Zwei Magnete | https://simulationen.familiemueller.space/magnetismus/oberstufe/Magnetfeldlabor.html#zwei-magnete |
 | Versteckter Magnet | https://simulationen.familiemueller.space/magnetismus/oberstufe/Magnetfeldlabor.html#versteckter-magnet |
+
+### Induktionslabor
+
+| Reiter | Direktlink |
+|---|---|
+| Erforschen | https://simulationen.familiemueller.space/magnetismus/oberstufe/Induktionslabor.html#erforschen |
+| Nachfahren | https://simulationen.familiemueller.space/magnetismus/oberstufe/Induktionslabor.html#nachfahren |
+
+### Induktion entdecken
+
+| Reiter | Direktlink |
+|---|---|
+| Magnet und Spule | https://simulationen.familiemueller.space/magnetismus/mittelstufe/Induktion_entdecken.html#magnet-und-spule |
+| Generator | https://simulationen.familiemueller.space/magnetismus/mittelstufe/Induktion_entdecken.html#generator |
 
 ### Prisma-Labor
 
