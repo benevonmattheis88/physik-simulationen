@@ -37,6 +37,7 @@ elektrizitaet/
     Heiss_Kaltleiter.html      Heißleiter (NTC) und Kaltleiter (PTC): R-ϑ- und U-I-Diagramm
   oberstufe/
     Feldlabor.html             elektrisches Feld: Ladungen, Feldlinien, Äquipotentiallinien, Plattenkondensator
+    Speicherlabor.html         Kondensator laden und entladen, Treppenhauslicht mit 30 s Leuchtdauer
     Teilchen_in_Feldern.html   Elektronen im E-Feld, Fadenstrahlrohr (e/m), Wien-Filter
 energie/
   mittelstufe/
@@ -242,6 +243,13 @@ Der Baukasten startet im **Standardmodus** (weniger Träger und Umlader, Ausschn
 | Plattenkondensator | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Feldlabor.html#kondensator |
 
 Lehreransicht mit Formeln: `-lehrer` anhängen, z. B. `Feldlabor.html#kondensator-lehrer`.
+
+### Speicherlabor
+
+| Reiter | Direktlink |
+|---|---|
+| Erforschen | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Speicherlabor.html#erforschen |
+| Treppenhauslicht | https://simulationen.familiemueller.space/elektrizitaet/oberstufe/Speicherlabor.html#treppenhauslicht |
 
 ### Teilchen in Feldern
 
