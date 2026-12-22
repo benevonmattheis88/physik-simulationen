@@ -29,7 +29,7 @@ mechanik/
     Kreisbewegung.html
     Kurvenlabor.html
     Stosslabor.html
-    Unfallgutachten.html       Stöße in der Ebene: Kreuzungsunfall, Impulspfeile, Gutachten aus der Rutschspur
+    Unfallgutachten.html       Stöße in der Ebene: Kreuzungsunfall, Impulspfeile, Reibung und Rutschweg, Gutachten aus der Rutschspur
     Wurflabor.html             Würfe senkrecht, waagerecht, schräg (auch Weitsprung), mit und ohne Luft, früher gedacht (Aristoteles, Impetus), Zielwurf
 elektrizitaet/
   mittelstufe/
@@ -238,6 +238,8 @@ Der Baukasten startet im **Standardmodus** (weniger Träger und Umlader, Ausschn
 | Reiter | Direktlink |
 |---|---|
 | Erforschen | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#erforschen |
+| Reibung (Versuch) | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#reibung |
+| Reibung (Herleitung) | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#herleitung |
 | Gutachten | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#gutachten |
 
 Lehreransicht mit Formeln und Luftkissentisch: `-lehrer` anhängen, z. B. `Unfallgutachten.html#gutachten-lehrer`.
