@@ -253,6 +253,15 @@ Lehreransicht mit Formeln und Luftkissentisch: `-lehrer` anhängen, z. B. `Unfal
 | Früher gedacht | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#frueher-gedacht |
 | Zielwurf | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#zielwurf |
 
+**Einfachansicht für Lernende** (Probe im Wurflabor): nur Bild, ein bis zwei Regler, Arbeitsauftrag und die Tabelle der eigenen Würfe. Alles andere ist fest eingestellt und ausgeblendet. Muster: `#<reiter>-einfach`.
+
+| Einfachansicht | Regler | Direktlink |
+|---|---|---|
+| Senkrecht: Wie hoch bei doppelter Geschwindigkeit? | Abwurfgeschwindigkeit | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#senkrecht-einfach |
+| Waagerecht: Welcher Ball ist zuerst unten? | Abwurfgeschwindigkeit | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#waagerecht-einfach |
+| Schräg: Bei welchem Winkel am weitesten? | Abwurfwinkel | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#schraeg-einfach |
+| Zielwurf: einmal flach, einmal steil treffen | Geschwindigkeit und Winkel | https://simulationen.familiemueller.space/mechanik/oberstufe/Wurflabor.html#zielwurf-einfach |
+
 ### Feldlabor
 
 | Reiter | Direktlink |
