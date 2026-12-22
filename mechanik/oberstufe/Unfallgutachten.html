@@ -43,6 +43,7 @@
   #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.45rem .6rem; line-height:1.4; }
   #expl .wahl { display:flex; gap:5px; margin-top:.35rem; flex-wrap:wrap; align-items:center; }
   #expl .wahl button { flex:1 1 auto; background:#fff; padding:.3rem .4rem; }
+  #expl .wahl button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
   #expl .wahl button.richtig { background:#2E7D32; border-color:#2E7D32; color:#fff; }
   #expl .wahl button.falsch { background:#fbe3dc; border-color:#d98a78; }
   #expl .wahl b { flex:0 0 1.2rem; }
@@ -877,7 +878,7 @@
     kraftText("Normalkraft F", "N", cx + .28 * q + 10, g0 + 18 * S.fs, FCOL.N, "left");
     if (rutscht) { const xr = cx - .31 * L0 * q - .1 * q; halo(xr, g0 - 3, xr - B.FR * kF, g0 - 3, FCOL.R, 6); ctx.font = F(13, "bold"); const zuEng = xr - B.FR * kF - 6 < ctx.measureText("Reibungskraft FR").width + 3;   // wenig Platz: Text über den Pfeil
       kraftText("Reibungskraft F", "R", xr - B.FR * kF - 6, g0 + (zuEng ? -13 * S.fs : 3), FCOL.R, "right"); }
-    const v = reibV(B, t) * 3.6; if (v > 0.5) { const y = g0 - 1.62 * q; halo(cx, y, cx + v * CW * .0042, y, FCOL.v, 4.5); label(fmt(v, 0) + " km/h", cx + v * CW * .0042 + 8, y + 5, 14, FCOL.v); }
+    const v = reibV(B, t) * 3.6; if (v > 0.5) { const y = g0 - 1.62 * q; const x0 = cx + .5 * q, x1 = x0 + v * CW * .0033; halo(x0, y, x1, y, FCOL.v, 4.5); label(fmt(v, 0) + " km/h", x1 + 8, y + 5, 14, FCOL.v); }
     const s = S.R.teil === "herleitung" ? "Das Auto rutscht, die Räder sind blockiert" : t < 0 ? "Räder rollen, noch keine Bremsung" : rutscht ? `rutscht seit ${fmt(t, 1)} s, Weg ${fmt(x, 1)} m` : `steht nach ${fmt(B.tS, 1)} s und ${fmt(B.s, 1)} m`;
     ctx.font = F(14, "600"); const bw = ctx.measureText(s).width, yk = eng ? 50 : 8; kasten(10, yk, bw + 20, 22 * S.fs + 8); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(s, 20, yk + 18 * S.fs);
     ctx.restore();
