@@ -587,6 +587,7 @@
     if (sum) { const q = Q(g); pfeil(X, Y, q[0], q[1], CB, 6); }
     if (pf) [0, 1].forEach(i => { if (on[i]) { const q = Q(b[i]), z = vz(i); pfeil(X + z[0], Y + z[1], q[0] + z[0], q[1] + z[1], i ? C2 : C1, 4); } });
     if (S.pred.on) { const L = 5.2 * V.px, q = [X + Math.cos(S.pred.a) * L, Y - Math.sin(S.pred.a) * L]; pfeil(X, Y, q[0], q[1], CV, 4, true); if (vor) { c.fillStyle = "#fff"; c.strokeStyle = CV; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 12, 0, 7); c.fill(); c.stroke(); c.fillStyle = CV; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); } }
+    if (!vor && (pf || sum || S.pred.on)) { const r = Math.max(17, R_KOMP * V.px); c.save(); c.translate(X, Y); c.rotate(-ND.a); nadel(r * 0.74, r * 0.17); c.restore(); }   // Nadel über den Pfeilen, damit sie sichtbar bleibt
     if (pf) [0, 1].forEach(i => { if (on[i]) { const q = Q(b[i]), z = vz(i); schild(String(i + 1), [q[0] + z[0] * 1.3, q[1] + z[1] * 1.3], i ? C2 : C1); } }); if (sum) schild(S.teach ? "B" : "beide", Q(g), CB);
     if (S.pred.on && S.pred.shown) { const L = 6.6 * V.px; pill("Vermutung", clamp(X + Math.cos(S.pred.a) * L, 50, V.w - 50), clamp(Y - Math.sin(S.pred.a) * L, 14, V.h - 14), F(12), CV, "center", 700); }
     if (vor) pill(isPhone() ? "Drehe den violetten Pfeil" : "Drehe den violetten Pfeil: Wohin zeigt der Nordpol der Nadel?", V.w / 2, V.h - F(isPhone() ? 84 : 16), F(13.5), "#fff", "center", 700, CV);
