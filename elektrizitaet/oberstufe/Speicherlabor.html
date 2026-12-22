@@ -13,7 +13,7 @@
   html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
                font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
                -webkit-text-size-adjust:100%; }
-  #app { display:flex; height:100vh; height:100dvh; width:100vw; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
   #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#e6ebf1; }
   #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; -webkit-user-select:none; user-select:none; }
   #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
@@ -27,7 +27,6 @@
            background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:2.6rem; }
   button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
   button.go { background:var(--green); color:#fff; border-color:var(--green); font-weight:600; }
-  #vf-knopf { min-height:0; }
   button:disabled { opacity:.45; cursor:default; }
   .par { display:flex; flex-direction:column; gap:.15rem; }
   .par .head { display:flex; justify-content:space-between; align-items:baseline; font-size:1rem; gap:.5rem; }
@@ -69,19 +68,16 @@
   #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
 
   #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; }
-  #tools button, #mini button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
                   background:rgba(255,255,255,.92); border:1px solid #c3ccd8; border-radius:10px; color:var(--ink);
                   box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; white-space:nowrap; }
   #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
-  #tools button:active, #mini button:active { background:#dde5ef; }
-  #mini { position:absolute; top:8px; left:200px; display:none; gap:6px; z-index:5; }
-  #mini button.go { background:var(--green); border-color:var(--green); color:#fff; min-width:92px; }
-  #mini button.on { background:var(--blue); border-color:var(--blue); color:#fff; }
-  body.nopanel #mini { display:flex; }
+  #tools button:active { background:#dde5ef; }
 
   @media (max-height: 800px) {
     h1 { display:none; }
-    button { padding:.35rem .6rem; min-height:2.4rem; }
+    button { padding:.35rem .6rem; min-height:max(2.4rem, 40px); position:relative; }
+    #panel button::after { content:""; position:absolute; inset:-2px; }
     .par input[type=range] { height:1.7rem; }
     .checks label { min-height:1.6rem; }
   }
@@ -102,13 +98,12 @@
     #stage { flex:none; height:min(135vw, 66vh); }
     body.hoch #stage { height:235vw; }
     body.mittel #stage { height:175vw; }
-    body.nopanel:not(.hoch):not(.mittel) #stage { height:100vh; height:100dvh; }
+    body.nopanel:not(.hoch):not(.mittel) #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
     #cv { touch-action:pan-y; }
     #cv.malen { touch-action:none; }
     #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
     h1 { display:block; }
-    #tools button, #mini button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
-    #mini { top:54px; left:8px; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
   }
 
   #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
@@ -125,11 +120,6 @@
 <div id="app">
   <div id="stage">
     <canvas id="cv" aria-label="Schaltung mit Kondensator und Diagramm der Spannung über der Zeit"></canvas>
-    <div id="mini">
-      <button id="miniGo" class="go">▶ Start</button>
-      <button id="miniNeu" title="Versuch neu vorbereiten">↺ Neu</button>
-      <button id="miniWin" title="Zeitfenster ein- oder ausblenden">⇔ Fenster</button>
-    </div>
     <div id="tools">
       <button id="fsMinus" title="Schrift kleiner">A−</button>
       <button id="fsPlus" title="Schrift größer">A+</button>
@@ -684,7 +674,7 @@
     });
     return { x, y, w, h };
   }
-  const hinweis = (p, s) => text(s, p.x + p.w / 2, p.y + p.h / 2, F(13), MUT, "center", 500);
+  const hinweis = (p, s) => pill(s, p.x + p.w / 2, p.y + p.h * 0.42, F(13), MUT, "center", 500, "#fff");
 
   // Zeitfenster: vergleicht Anfangs- und Endwert in einer verschiebbaren Zeitspanne
   function winRun() { const rs = ENG.rc.runs.filter(r => r.mode === S.mode); return rs.includes(S.win.run) ? S.win.run : rs[rs.length - 1] || null; }
@@ -836,13 +826,13 @@
 
   // ---------- Bild zusammensetzen ----------
   function uhr() {
-    if (S.scene === "platten") return; const e = eng(), rl = e.kind === "rl", f = isPhone() ? 17 : 21, s = "t = " + (rl ? de(e.t * 1000, 0) + " ms" : de(e.t, 1) + " s");
-    c.save(); rr(10, 8, isPhone() ? 104 : 178, isPhone() ? 40 : 44, 10); c.fillStyle = "rgba(255,255,255,.92)"; c.fill(); c.strokeStyle = "#c3ccd8"; c.lineWidth = 1; c.stroke(); c.restore();
-    text(s, 20, isPhone() ? 28 : 31, f, INK, "left", 700); if (!isPhone()) text(rl ? "1 : " + Math.round(1 / S.slow) : S.speed + "×", 180, 31, 14, MUT, "right", 600);
+    if (S.scene === "platten") return; const e = eng(), rl = e.kind === "rl", f = isPhone() ? 17 : 21, schmal = isPhone() || (V.w < 900 && document.body.classList.contains("nopanel")), s = "t = " + (rl ? de(e.t * 1000, 0) + " ms" : de(e.t, 1) + " s");
+    c.save(); rr(10, 8, isPhone() ? 104 : schmal ? 134 : 178, isPhone() ? 40 : 44, 10); c.fillStyle = "rgba(255,255,255,.92)"; c.fill(); c.strokeStyle = "#c3ccd8"; c.lineWidth = 1; c.stroke(); c.restore();
+    text(s, 20, isPhone() ? 28 : 31, f, INK, "left", 700); if (!schmal) text(rl ? "1 : " + Math.round(1 / S.slow) : S.speed + "×", 180, 31, 14, MUT, "right", 600);
   }
   function draw() {
     if (!V.w) return; c = ctx; HIT = []; PL = null; c.clearRect(0, 0, V.w, V.h);
-    const nop = document.body.classList.contains("nopanel"), ph = isPhone(), top = ph ? (nop ? 100 : 54) : 58, g = 6, H = V.h - top - 20, full = { x:0, y:0, w:V.w, h:V.h };
+    const nop = document.body.classList.contains("nopanel"), ph = isPhone(), top = ph ? (nop ? 100 : 54) : 58, g = 6, H = V.h - top - 6, full = { x:0, y:0, w:V.w, h:V.h };
     if (S.scene === "platten") { drawPlatten(full); drawPlattenTitel(top); return; }
     board(full); const sch = $("cbSchalt").checked, dia = $("cbDia").checked, circ = S.scene === "treppe" ? circuitTreppe : circuitMain;
     const R = (x, y, w, h) => ({ x, y, w, h });
@@ -924,8 +914,8 @@
   function segSync(id, v) { document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === String(v))); }
   function syncButtons() {
     const e = eng(), tr = S.scene === "treppe", s = tr ? "Taster drücken" : e.state === "run" ? "❚❚ Pause" : e.state === "pause" ? "▶ Weiter" : "▶ Start";
-    $("go").textContent = s; $("miniGo").textContent = s; $("miniWin").classList.toggle("hidden", S.scene !== "erf"); $("miniGo").classList.toggle("hidden", S.scene === "platten"); $("miniNeu").classList.toggle("hidden", S.scene === "platten");
-    $("malen").classList.toggle("on", S.malen); $("malen").textContent = S.malen ? "✓ Fertig" : S.pred[S.mode] ? "✎ Neu zeichnen" : "✎ Vermutung zeichnen"; $("fenster").classList.toggle("on", S.win.on); $("miniWin").classList.toggle("on", S.win.on); cv.classList.toggle("malen", S.malen);
+    $("go").textContent = s;
+    $("malen").classList.toggle("on", S.malen); $("malen").textContent = S.malen ? "✓ Fertig" : S.pred[S.mode] ? "✎ Neu zeichnen" : "✎ Vermutung zeichnen"; $("fenster").classList.toggle("on", S.win.on); cv.classList.toggle("malen", S.malen);
   }
   function syncInputs() {
     document.querySelectorAll(".par[data-k]").forEach(p => { const k = p.dataset.k, P = PARS[k], inp = p.querySelector("input"); inp.min = P.min; inp.max = P.max; inp.step = P.step; inp.value = S.val[k]; p.querySelector("output").textContent = P.f(S.val[k]);
@@ -951,7 +941,7 @@
   function go() { const e = eng(); S.malen = false; if (e.kind !== "tr" && e.state === "run") e.state = "pause"; else start(e); changed(); }
   function neu() { prep(eng()); changed(); }
   function toggleWin() { S.win.on = !S.win.on; S.malen = false; changed(); }
-  $("go").onclick = $("miniGo").onclick = go; $("neu").onclick = $("miniNeu").onclick = neu; $("fenster").onclick = $("miniWin").onclick = toggleWin;
+  $("go").onclick = go; $("neu").onclick = neu; $("fenster").onclick = toggleWin;
   $("malen").onclick = () => { S.malen = !S.malen; if (S.malen) { S.pred[S.mode] = null; if (!$("cbDia").checked) $("cbDia").checked = true; } changed(); };
   $("curvClear").onclick = () => { const e = eng(); e.runs = []; if (e.kind === "rc") { S.win.run = null; S.pred[S.mode] = null; } prep(e); changed(); };
   $("reset").onclick = () => {
@@ -1057,6 +1047,45 @@
   window.speicherTest = { S, ENG, val, iRC, uL, energien, platten, step, draw, changed, winCalc, start, ringe, setScene };
 })();
 </script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#go,#neu,#fenster";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
 <!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
 <template id="vereinfachungen"><ul>
   <li>Alle Bauteile sind ideal: Das Netzgerät hält genau 12 V, Kabel und Schalter haben keinen Widerstand, das Voltmeter nimmt keinen Strom auf. Echte Elektrolytkondensatoren weichen oft um ±20 % vom aufgedruckten Wert ab und verlieren langsam Ladung.</li>
@@ -1067,14 +1096,16 @@
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
 <style>
-#ki-hinweis{position:fixed;right:0;bottom:0;z-index:2147483000;pointer-events:none;
-  font:10px/16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
-  color:#5b6270;background:rgba(243,244,246,.92);border-top:1px solid rgba(0,0,0,.08);border-left:1px solid rgba(0,0,0,.08);
-  border-top-left-radius:6px;padding:0 max(7px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
-.ki-platz::after{content:"";display:block;height:20px;flex:none}
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
 @media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
-#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;padding:0 4px;margin:0 -4px 0 0;line-height:16px;text-decoration:underline;cursor:pointer}
-@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:12px;padding:0 6px}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
 #vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
 #vf-dialog.offen{display:flex}
 #vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
@@ -1106,7 +1137,7 @@
       var oy=getComputedStyle(el).overflowY;
       if(oy!=='auto'&&oy!=='scroll')continue;
       var r=el.getBoundingClientRect();
-      if(r.height<40||r.bottom<vh-hb.height-4||r.right<hb.left+20||r.left>vw)continue;
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
       if(passt(el))el.classList.add('ki-platz');
     }
     var se=document.scrollingElement||document.documentElement;
