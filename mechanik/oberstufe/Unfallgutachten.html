@@ -1,0 +1,1068 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Unfallgutachten – Stöße in der Ebene</title>
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3; --blue:#1F4E79; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#e9edf2; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #panel { flex:0 0 23rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.5rem; overflow-y:auto; }
+  #panel > div { display:flex; flex-direction:column; gap:.5rem; min-width:0; }
+  body.nopanel #panel { display:none; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .seg { display:flex; gap:5px; }
+  .seg button { flex:1; padding-left:.3rem; padding-right:.3rem; }
+  .lab { font-size:.9rem; color:var(--muted); margin-bottom:-.25rem; }
+  button { font:inherit; font-size:1rem; padding:.45rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:max(2.6rem,44px); }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:#2E7D32; color:#fff; border-color:#2E7D32; }
+  button:disabled { opacity:.45; cursor:default; }
+  .row { display:flex; align-items:center; gap:7px; font-size:1rem; }
+  .row label { flex:0 0 7.4rem; }
+  .row input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row output { flex:0 0 5rem; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 auto; }
+  table { border-collapse:collapse; width:100%; font-size:1rem; font-variant-numeric:tabular-nums; }
+  td { border-bottom:1px solid var(--line); padding:.25rem .3rem; text-align:right; white-space:nowrap; }
+  td:first-child { text-align:left; white-space:normal; }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.45rem .6rem; line-height:1.4; }
+  #expl.ok { background:#eaf6ec; border-color:#b9dfc0; }
+  #expl.nein { background:#fff4e5; border-color:#f3d19c; }
+  #formelBox { font-size:.95rem; background:#fbf7ee; border:1px solid #ecdcb5; border-radius:8px; padding:.45rem .6rem; line-height:1.55; }
+  #formelBox b { color:#7a4a00; }
+  #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
+  .fall { font-size:.9rem; }
+  .fall td { white-space:normal; }
+  .fall td:first-child { color:var(--muted); width:42%; }
+  .hidden { display:none !important; }
+  .nurL { display:none; }
+  body.lehrer .nurL { display:block; }
+  body.lehrer .seg .nurL, body.lehrer .btns .nurL { display:inline-block; }
+  body.lehrer .row.nurL { display:flex; }
+
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; flex-wrap:wrap; justify-content:flex-end; }
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.9); border:1px solid #c3ccd8; border-radius:10px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.2); display:flex; align-items:center; justify-content:center; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active { background:#dde5ef; }
+
+  @media (max-height: 800px) { h1 { display:none; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:46vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.5rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:75vw; }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    .row label { flex-basis:6.6rem; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+  }
+
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+
+  /* Gutachtenbogen (nur beim Drucken sichtbar) */
+  #druck { display:none; }
+  @media print {
+    @page { size:A4; margin:14mm; }
+    html, body { height:auto; overflow:visible; background:#fff; }
+    #app, #rotate { display:none !important; }
+    #druck { display:block; color:#000; font:10.5pt/1.35 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; }
+    #druck h2 { font-size:15pt; margin:0 0 2mm; }
+    #druck .kopf { display:flex; gap:6mm; align-items:flex-start; }
+    #druck img { width:80mm; border:1px solid #999; }
+    #druck table { font-size:10pt; width:auto; }
+    #druck td { padding:1mm 2mm; border-bottom:1px solid #bbb; }
+    #druck h3 { font-size:11pt; margin:3mm 0 1mm; }
+    #druck .zeilen { height:9mm; border-bottom:1px solid #999; background:none; }
+    #druck svg { display:block; }
+    #druck .klein { font-size:8.5pt; color:#444; }
+    .ki-platz::after { display:none !important; }
+    #ki-hinweis { display:none !important; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Kreuzung mit zwei Autos von oben"></canvas>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div>
+      <h1>Unfallgutachten</h1>
+      <div id="lehrerHinweis" class="hidden">Lehreransicht: mit Formeln</div>
+      <div class="seg" id="tabs">
+        <button data-m="erforschen">Erforschen</button>
+        <button data-m="gutachten">Gutachten</button>
+        <button data-m="luftkissen" class="nurL">Luftkissen</button>
+      </div>
+
+      <!-- Erforschen -->
+      <div id="secE" style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="row"><label for="mA">Masse Auto A</label><input id="mA" type="range" min="800" max="3000" step="50" value="1200"><output id="mAo"></output></div>
+        <div class="row"><label for="vA">Tempo A</label><input id="vA" type="range" min="10" max="80" step="1" value="50"><output id="vAo"></output></div>
+        <div class="row"><label for="mB">Masse Auto B</label><input id="mB" type="range" min="800" max="3000" step="50" value="1800"><output id="mBo"></output></div>
+        <div class="row"><label for="vB">Tempo B</label><input id="vB" type="range" min="10" max="80" step="1" value="50"><output id="vBo"></output></div>
+        <div class="row nurL"><label for="phi">Winkel φ der Straßen</label><input id="phi" type="range" min="60" max="120" step="5" value="90"><output id="phio"></output></div>
+        <div class="lab">Fahrbahn</div>
+        <div class="seg" id="roadSeg"><button data-v="trocken">trocken</button><button data-v="nass">nass</button></div>
+        <div class="lab">Impulspfeile</div>
+        <div class="seg" id="arrSeg"><button data-v="aus">aus</button><button data-v="autos">an den Autos</button><button data-v="kette">aneinander</button></div>
+      </div>
+
+      <!-- Gutachten -->
+      <div id="secG" style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="seg" id="fallSeg"><button data-v="0">Fall 1</button><button data-v="1">Fall 2</button><button data-v="2">Fall 3</button><button data-v="3">Fall 4</button></div>
+        <table class="fall" id="fallTab"></table>
+        <div class="lab">Dein Ergebnis: Tempo vor dem Stoß</div>
+        <div class="row"><label for="uA">Auto A</label><input id="uA" type="range" min="10" max="120" step="1" value="50"><output id="uAo"></output></div>
+        <div class="row"><label for="uB">Auto B</label><input id="uB" type="range" min="10" max="120" step="1" value="50"><output id="uBo"></output></div>
+        <div class="btns"><button id="tipp">💡 Tipp</button><button id="drucken">🖨 Gutachtenbogen</button><button id="loesung" class="nurL">Lösung einsetzen</button></div>
+      </div>
+
+      <!-- Luftkissentisch (nur Lehreransicht) -->
+      <div id="secL" style="display:flex;flex-direction:column;gap:.5rem">
+        <div class="row"><label for="m1">Masse 1</label><input id="m1" type="range" min="0.1" max="0.4" step="0.05" value="0.2"><output id="m1o"></output></div>
+        <div class="row"><label for="v1">Tempo 1</label><input id="v1" type="range" min="0.1" max="0.6" step="0.05" value="0.4"><output id="v1o"></output></div>
+        <div class="row"><label for="m2">Masse 2</label><input id="m2" type="range" min="0.1" max="0.4" step="0.05" value="0.2"><output id="m2o"></output></div>
+        <div class="row"><label for="v2">Tempo 2</label><input id="v2" type="range" min="0" max="0.4" step="0.05" value="0"><output id="v2o"></output></div>
+        <div class="row"><label for="w2">Richtung 2</label><input id="w2" type="range" min="90" max="270" step="15" value="180"><output id="w2o"></output></div>
+        <div class="row"><label for="b">Versatz b</label><input id="b" type="range" min="-10" max="10" step="0.5" value="5"><output id="bo"></output></div>
+        <div class="row"><label for="k">Stoßzahl k</label><input id="k" type="range" min="0" max="1" step="0.05" value="1"><output id="ko"></output></div>
+        <div class="seg" id="haftSeg"><button data-v="0">prallen ab</button><button data-v="1">haften zusammen</button></div>
+        <div class="seg" id="strobSeg"><button data-v="1">Stroboskop an</button><button data-v="0">aus</button></div>
+        <div class="btns"><button id="notieren">Messwert notieren</button><button id="csv">⤓ Tabelle (0)</button></div>
+      </div>
+
+      <div class="btns">
+        <button id="go" class="go" title="Start bzw. im Nachbau prüfen">▶ Start</button>
+        <button id="reset">Zurücksetzen</button>
+        <button id="tempo" title="Zeitlupe ein/aus">Zeitlupe</button>
+      </div>
+    </div>
+    <div>
+      <table id="vals"></table>
+      <div id="expl"></div>
+      <div id="formelBox" class="hidden"></div>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<div id="druck"></div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), stage = $("stage");
+  let ctx = cv.getContext("2d");
+  const store = {
+    get(k) { try { return localStorage.getItem("unfall_" + k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem("unfall_" + k, v); } catch (e) {} }
+  };
+  const fmt = (v, n) => v.toFixed(n).replace(".", ",").replace("-", "−");
+  const grp = v => { const s = String(Math.round(Math.abs(v))); return (v < 0 ? "−" : "") + s.replace(/\B(?=(\d{3})+(?!\d))/g, "\u202f"); };
+  const fmtP = p => grp(Math.round(p / 100) * 100) + " N·s";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+  const RAD = Math.PI / 180, G = 9.81;
+  const COL = { A:"#2563b0", B:"#c0392b", P:"#7b3fa0", V:"#e67e22" };
+
+  // =====================================================================
+  // Modell Kreuzung: vollständig unelastischer Stoß, danach Rutschen mit Gleitreibung
+  // Weltkoordinaten in m: x nach Osten (Fahrtrichtung A), y nach Norden. Ursprung = Schwerpunkt im Stoßmoment.
+  // =====================================================================
+  const ROAD = { trocken:{ mu:0.6, name:"trocken" }, nass:{ mu:0.3, name:"nass" } };
+  // Vorlauf vor dem Stoß: das schnellere Auto startet 7,5 m vor der Stoßstelle, beide sind zu Beginn im Bild
+  const XMIN = -11, XMAX = 26, YMIN = -9, YMAX = 18;    // fester Bildausschnitt 37 m × 27 m
+  const PSKALA = 4000;                                  // Impulspfeile: 1 m im Bild ≙ 4000 N·s
+
+  function carDims(m) { const f = clamp((m - 800) / 2200, 0, 1); return { L:3.8 + 1.3 * f, W:1.66 + 0.32 * f }; }
+  function crash(c) {   // c: mA, mB, vA, vB (m/s), phi (Grad), mu
+    const ph = c.phi * RAD, eA = { x:1, y:0 }, eB = { x:Math.cos(ph), y:Math.sin(ph) };
+    const pA = { x:c.mA * c.vA, y:0 }, pB = { x:c.mB * c.vB * eB.x, y:c.mB * c.vB * eB.y };
+    const p = { x:pA.x + pB.x, y:pA.y + pB.y }, P = Math.hypot(p.x, p.y), M = c.mA + c.mB, V = P / M;
+    const u = P > 0 ? { x:p.x / P, y:p.y / P } : { x:1, y:0 };
+    const a = c.mu * G, tS = V / a, s = V * V / (2 * a);
+    const dA = carDims(c.mA), dB = carDims(c.mB);
+    // Stoßlage: Front von A trifft die linke Seite von B (etwas vor dessen Mitte)
+    const nL = { x:-eB.y, y:eB.x };
+    const rB = { x:-nL.x * (dB.W / 2 - 0.25) - eB.x * 0.45, y:-nL.y * (dB.W / 2 - 0.25) - eB.y * 0.45 };
+    const rA = { x:-dA.L / 2, y:0 };
+    const cm = { x:(c.mA * rA.x + c.mB * rB.x) / M, y:(c.mA * rA.y + c.mB * rB.y) / M };
+    rA.x -= cm.x; rA.y -= cm.y; rB.x -= cm.x; rB.y -= cm.y;
+    const hit = { x:rA.x + dA.L / 2, y:rA.y }, T0 = Math.min(1.3, 7.5 / Math.max(c.vA, c.vB, 0.1));
+    return Object.assign({}, c, { T0, eA, eB, nL, pA, pB, p, P, M, V, u, a, tS, s, dA, dB, rA, rB, hit,
+      angA:0, angB:ph, alpha:Math.atan2(p.y, p.x) / RAD,
+      Evor:0.5 * c.mA * c.vA * c.vA + 0.5 * c.mB * c.vB * c.vB, Enach:0.5 * M * V * V });
+  }
+  const weg = (K, t) => { if (t <= 0) return 0; const q = Math.min(t, K.tS); return K.V * q - 0.5 * K.a * q * q; };
+  function carPos(K, w, t) {
+    const r = w === "A" ? K.rA : K.rB, e = w === "A" ? K.eA : K.eB, v = w === "A" ? K.vA : K.vB;
+    if (t < 0) return { x:r.x + e.x * v * t, y:r.y + e.y * v * t };
+    const d = weg(K, t); return { x:r.x + K.u.x * d, y:r.y + K.u.y * d };
+  }
+  const tempoNach = (K, t) => Math.max(0, K.V - K.a * Math.max(0, t));
+  function raeder(K, w) {   // Radpositionen im Stoßmoment (Welt)
+    const r = w === "A" ? K.rA : K.rB, d = w === "A" ? K.dA : K.dB, an = w === "A" ? K.angA : K.angB;
+    const c = Math.cos(an), s = Math.sin(an), out = [];
+    for (const lx of [-0.32, 0.32]) for (const ly of [-0.42, 0.42]) {
+      const x = lx * d.L, y = ly * d.W; out.push({ x:r.x + c * x - s * y, y:r.y + s * x + c * y });
+    }
+    return out;
+  }
+
+  // Gutachten-Fälle: Daten der Polizei (gerundet). Lösung wird daraus berechnet.
+  const FAELLE = [
+    { name:"Kreuzung Hauptstraße", mA:1200, mB:1800, nA:"Kleinwagen", nB:"Kombi", phi:90, s:12.0, al:60, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 },
+    { name:"Regen am Markt", mA:950, mB:2600, nA:"Kleinstwagen", nB:"Transporter", phi:90, s:16.5, al:56, road:"nass", mu:0.3, muLo:0.25, muHi:0.35, lim:50 },
+    { name:"Ampel ausgefallen", mA:1500, mB:1100, nA:"Limousine", nB:"Kleinwagen", phi:90, s:13.5, al:52, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 },
+    { name:"Schräge Einmündung", mA:1400, mB:1700, nA:"Kompaktwagen", nB:"SUV", phi:60, s:18.7, al:38, road:"trocken", mu:0.6, muLo:0.55, muHi:0.65, lim:50 }
+  ];
+  function loese(F, mu) {
+    const V = Math.sqrt(2 * mu * G * F.s), P = (F.mA + F.mB) * V, al = F.al * RAD, ph = F.phi * RAD;
+    const pB = P * Math.sin(al) / Math.sin(ph), pA = P * Math.cos(al) - pB * Math.cos(ph);
+    return { V, P, pA, pB, vA:pA / F.mA, vB:pB / F.mB };
+  }
+
+  // =====================================================================
+  // Modell Luftkissentisch: zwei glatte Scheiben, Stoßzahl k, kein Drehimpuls
+  // =====================================================================
+  const TB = { w:1.6, h:1.0 }, RP = 0.05, TSTOSS = 1.2, LMAX = 4.5;
+  function lufti(c) {   // c: m1, m2, v1, v2, w2 (Grad), b (m), k, haft
+    const v1 = { x:c.v1, y:0 }, w = c.w2 * RAD, v2 = { x:c.v2 * Math.cos(w), y:c.v2 * Math.sin(w) };
+    const tp = { x:0.62, y:0.5 };                       // hier wäre Scheibe 1 nach TSTOSS
+    const dv = { x:v2.x - v1.x, y:v2.y - v1.y }, dvl = Math.hypot(dv.x, dv.y);
+    const n0 = dvl > 1e-9 ? { x:dv.y / dvl, y:-dv.x / dvl } : { x:0, y:1 };
+    const r1 = { x:tp.x - v1.x * TSTOSS, y:tp.y };
+    const r2 = { x:tp.x + n0.x * c.b - v2.x * TSTOSS, y:tp.y + n0.y * c.b - v2.y * TSTOSS };
+    // Berührzeitpunkt |r2 − r1 + dv·t| = 2R
+    const d = { x:r2.x - r1.x, y:r2.y - r1.y }, A = dv.x * dv.x + dv.y * dv.y, B = 2 * (d.x * dv.x + d.y * dv.y), C = d.x * d.x + d.y * d.y - 4 * RP * RP;
+    const D = B * B - 4 * A * C; let tc = null;
+    if (A > 1e-12 && D >= 0) { const t = (-B - Math.sqrt(D)) / (2 * A); if (t > 0) tc = t; }
+    const L = Object.assign({}, c, { r1, r2, v1, v2, tc, v1n:v1, v2n:v2 });
+    if (tc !== null) {
+      const q1 = { x:r1.x + v1.x * tc, y:r1.y + v1.y * tc }, q2 = { x:r2.x + v2.x * tc, y:r2.y + v2.y * tc };
+      const n = { x:(q2.x - q1.x) / (2 * RP), y:(q2.y - q1.y) / (2 * RP) };
+      const M = c.m1 + c.m2;
+      if (c.haft) { const vs = { x:(c.m1 * v1.x + c.m2 * v2.x) / M, y:(c.m1 * v1.y + c.m2 * v2.y) / M }; L.v1n = vs; L.v2n = vs; }
+      else {
+        const urel = (v1.x - v2.x) * n.x + (v1.y - v2.y) * n.y, J = (1 + c.k) * c.m1 * c.m2 / M * urel;
+        L.v1n = { x:v1.x - J / c.m1 * n.x, y:v1.y - J / c.m1 * n.y }; L.v2n = { x:v2.x + J / c.m2 * n.x, y:v2.y + J / c.m2 * n.y };
+      }
+      L.q1 = q1; L.q2 = q2;
+    }
+    const E = (m, v) => 0.5 * m * (v.x * v.x + v.y * v.y);
+    L.Evor = E(c.m1, v1) + E(c.m2, v2); L.Enach = E(c.m1, L.v1n) + E(c.m2, L.v2n);
+    L.pv = { x:c.m1 * v1.x + c.m2 * v2.x, y:c.m1 * v1.y + c.m2 * v2.y };
+    L.pn = { x:c.m1 * L.v1n.x + c.m2 * L.v2n.x, y:c.m1 * L.v1n.y + c.m2 * L.v2n.y };
+    return L;
+  }
+  function luftPos(L, i, t) {
+    const r = i === 1 ? L.r1 : L.r2, v = i === 1 ? L.v1 : L.v2;
+    if (L.tc === null || t <= L.tc) return { x:r.x + v.x * t, y:r.y + v.y * t };
+    const q = i === 1 ? L.q1 : L.q2, w = i === 1 ? L.v1n : L.v2n, dt = t - L.tc;
+    return { x:q.x + w.x * dt, y:q.y + w.y * dt };
+  }
+
+  // =====================================================================
+  // Zustand
+  // =====================================================================
+  const S = { mode:"erforschen", teach:false, view:"3d", fs:1, run:false, t:-1, tempo:0.35, done:false,
+              E:{ mA:1200, vA:50, mB:1800, vB:50, phi:90, road:"trocken", arr:"aus", pred:null },
+              G:{ fall:0, uA:50, uB:50, tipp:0, geprueft:false },
+              L:{ m1:0.2, m2:0.2, v1:0.4, v2:0, w2:180, b:5, k:1, haft:false, strob:true, liste:[] } };
+  let K = null, KP = null, KS = null, LK = null;   // Erforschen, Polizei, Nachbau, Luftkissen
+
+  function rechne() {
+    if (S.mode === "erforschen") {
+      const e = S.E; K = crash({ mA:e.mA, mB:e.mB, vA:e.vA / 3.6, vB:e.vB / 3.6, phi:S.teach ? e.phi : 90, mu:ROAD[e.road].mu });
+    } else if (S.mode === "gutachten") {
+      const F = FAELLE[S.G.fall], l = loese(F, F.mu);
+      KP = crash({ mA:F.mA, mB:F.mB, vA:l.vA, vB:l.vB, phi:F.phi, mu:F.mu });
+      KS = crash({ mA:F.mA, mB:F.mB, vA:S.G.uA / 3.6, vB:S.G.uB / 3.6, phi:F.phi, mu:F.mu });
+    } else {
+      const l = S.L; LK = lufti({ m1:l.m1, m2:l.m2, v1:l.v1, v2:l.v2, w2:l.w2, b:l.b / 100, k:l.k, haft:l.haft });
+    }
+  }
+  function neustart() { S.run = false; S.done = false; if (S.mode === "gutachten") S.G.geprueft = false; rechne(); S.t = start(); outs(); draw(); }
+  function start() { return S.mode === "luftkissen" ? 0 : -((S.mode === "gutachten" ? KS : K) || { T0:1 }).T0; }
+
+  // =====================================================================
+  // Zeichnen: Grundlagen
+  // =====================================================================
+  let CW = 0, CH = 0, k = 10, ox = 0, oy = 0;
+  const wx = x => ox + (x - XMIN) * k, wy = y => oy + (YMAX - y) * k;
+  function resize() {
+    const phone = window.innerWidth <= 640 && !document.body.classList.contains("nopanel");
+    if (phone) { const w = stage.clientWidth || window.innerWidth; stage.style.height = Math.round(S.mode === "luftkissen" ? w * 1.25 : w * 0.95) + "px"; }
+    else stage.style.height = "";
+    const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    CW = r.width; CH = r.height;
+    cv.width = Math.max(1, Math.round(CW * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  function rr(x, y, w, h, r) { r = Math.min(r, w / 2, h / 2); ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+  function shade(hex, f) {
+    const n = parseInt(hex.slice(1), 16); let r = n >> 16, g = (n >> 8) & 255, b = n & 255;
+    const t = f < 0 ? 0 : 255, p = Math.abs(f);
+    r = Math.round((t - r) * p + r); g = Math.round((t - g) * p + g); b = Math.round((t - b) * p + b);
+    return `rgb(${r},${g},${b})`;
+  }
+  const F = (f, w) => `${w || ""} ${Math.round(f * S.fs * 10) / 10}px -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif`;
+  function arrow(x1, y1, x2, y2, col, lw, dash) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return;
+    const ux = (x2 - x1) / L, uy = (y2 - y1) / L, h = Math.min(14 + lw * 1.5, L * 0.5);
+    ctx.strokeStyle = col; ctx.fillStyle = col; ctx.lineWidth = lw; ctx.setLineDash(dash || []);
+    ctx.beginPath(); ctx.moveTo(x1, y1); ctx.lineTo(x2 - ux * h * 0.8, y2 - uy * h * 0.8); ctx.stroke(); ctx.setLineDash([]);
+    ctx.beginPath(); ctx.moveTo(x2, y2); ctx.lineTo(x2 - ux * h - uy * h * 0.45, y2 - uy * h + ux * h * 0.45); ctx.lineTo(x2 - ux * h + uy * h * 0.45, y2 - uy * h - ux * h * 0.45); ctx.closePath(); ctx.fill();
+  }
+  // Text mit tiefgestelltem Index: sub("p", "A", x, y)
+  function sub(main, idx, x, y, size, col, align, bold) {
+    ctx.fillStyle = col || "#1d2733"; ctx.font = F(size, bold ? "bold" : "");
+    const w1 = ctx.measureText(main).width; ctx.font = F(size * 0.72, bold ? "bold" : ""); const w2 = ctx.measureText(idx).width;
+    let x0 = x; if (align === "center") x0 = x - (w1 + w2) / 2; else if (align === "right") x0 = x - w1 - w2;
+    ctx.textAlign = "left"; ctx.font = F(size, bold ? "bold" : ""); ctx.fillText(main, x0, y);
+    ctx.font = F(size * 0.72, bold ? "bold" : ""); ctx.fillText(idx, x0 + w1 + 0.5, y + size * 0.28);
+    return w1 + w2;
+  }
+  function label(txt, x, y, size, col, align) {
+    ctx.font = F(size, "600"); ctx.textAlign = align || "left";
+    ctx.lineWidth = 3.5; ctx.strokeStyle = "rgba(255,255,255,.85)"; ctx.lineJoin = "round"; ctx.strokeText(txt, x, y);
+    ctx.fillStyle = col; ctx.fillText(txt, x, y);
+  }
+  function kasten(x, y, w, h) {
+    ctx.fillStyle = "rgba(255,255,255,.9)"; ctx.strokeStyle = "#c3ccd8"; ctx.lineWidth = 1; rr(x, y, w, h, 8); ctx.fill(); ctx.stroke();
+  }
+  let asphalt = null;
+  function asphaltMuster() {
+    if (asphalt) return asphalt;
+    const o = document.createElement("canvas"); o.width = o.height = 96; const c = o.getContext("2d");
+    c.fillStyle = "#5c6067"; c.fillRect(0, 0, 96, 96);
+    let s = 7; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 900; i++) { const g = 70 + rnd() * 70 | 0; c.fillStyle = `rgba(${g},${g},${g + 4},.55)`; c.fillRect(rnd() * 96, rnd() * 96, 1 + rnd() * 1.4, 1 + rnd() * 1.4); }
+    asphalt = ctx.createPattern(o, "repeat"); return asphalt;
+  }
+
+  // ---------- Kreuzung ----------
+  function band(q, e, hw, ext) {   // Streifen um die Linie q + s·e
+    const n = { x:-e.y, y:e.x };
+    ctx.beginPath();
+    ctx.moveTo(wx(q.x - e.x * ext + n.x * hw), wy(q.y - e.y * ext + n.y * hw));
+    ctx.lineTo(wx(q.x + e.x * ext + n.x * hw), wy(q.y + e.y * ext + n.y * hw));
+    ctx.lineTo(wx(q.x + e.x * ext - n.x * hw), wy(q.y + e.y * ext - n.y * hw));
+    ctx.lineTo(wx(q.x - e.x * ext - n.x * hw), wy(q.y - e.y * ext - n.y * hw)); ctx.closePath();
+  }
+  function strassen(KK) {
+    const sym = S.view === "sym", HW = 3.75;
+    // Straßenmitten: rechts fahren, Fahrstreifenmitte 1,9 m neben der Mittellinie
+    const qA = { x:0, y:KK.rA.y + 1.9 }, eA = KK.eA;
+    const qB = { x:KK.rB.x + KK.nL.x * 1.9, y:KK.rB.y + KK.nL.y * 1.9 }, eB = KK.eB;
+    if (sym) { ctx.fillStyle = "#ffffff"; ctx.fillRect(0, 0, CW, CH); }
+    else {
+      const g = ctx.createLinearGradient(0, 0, CW, CH); g.addColorStop(0, "#9cbf78"); g.addColorStop(1, "#86ad66");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, CW, CH);
+      ctx.fillStyle = "#cfccc4"; band(qA, eA, HW + 2.6, 120); ctx.fill(); band(qB, eB, HW + 2.6, 120); ctx.fill();
+      ctx.strokeStyle = "rgba(0,0,0,.12)"; ctx.lineWidth = 1;
+    }
+    ctx.fillStyle = sym ? "#eef0f3" : asphaltMuster();
+    band(qA, eA, HW, 120); ctx.fill(); band(qB, eB, HW, 120); ctx.fill();
+    if (sym) { ctx.strokeStyle = "#9aa3ae"; ctx.lineWidth = 1.2; band(qA, eA, HW, 120); ctx.stroke(); band(qB, eB, HW, 120); ctx.stroke(); }
+    else { ctx.strokeStyle = "#e9e7e2"; ctx.lineWidth = Math.max(1.5, 0.25 * k); band(qA, eA, HW + 0.12, 120); ctx.stroke(); band(qB, eB, HW + 0.12, 120); ctx.stroke();
+      ctx.fillStyle = asphaltMuster(); band(qA, eA, HW, 120); ctx.fill(); band(qB, eB, HW, 120); ctx.fill(); }
+    // Mittellinien gestrichelt, nicht im Kreuzungsbereich
+    const innen = (pt, q, e) => Math.abs((pt.x - q.x) * -e.y + (pt.y - q.y) * e.x) < HW + 1;
+    ctx.strokeStyle = sym ? "#b8c0ca" : "rgba(255,255,255,.85)"; ctx.lineWidth = Math.max(1.2, 0.15 * k);
+    for (const [q, e, q2, e2] of [[qA, eA, qB, eB], [qB, eB, qA, eA]]) {
+      for (let s = -90; s < 90; s += 6) {
+        const m = { x:q.x + e.x * (s + 1.5), y:q.y + e.y * (s + 1.5) };
+        if (innen(m, q2, e2)) continue;
+        ctx.beginPath(); ctx.moveTo(wx(q.x + e.x * s), wy(q.y + e.y * s)); ctx.lineTo(wx(q.x + e.x * (s + 3)), wy(q.y + e.y * (s + 3))); ctx.stroke();
+      }
+    }
+  }
+  function auto(pos, ang, d, col, lab, art) {   // art: "3d", "sym", "geist"
+    const L = d.L * k, W = d.W * k;
+    ctx.save(); ctx.translate(wx(pos.x), wy(pos.y)); ctx.rotate(-ang);
+    if (art === "geist") {
+      ctx.setLineDash([6, 4]); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.fillStyle = "rgba(255,255,255,.25)";
+      rr(-L / 2, -W / 2, L, W, W * 0.25); ctx.fill(); ctx.stroke(); ctx.setLineDash([]); ctx.restore(); return;
+    }
+    if (art === "sym") {
+      ctx.fillStyle = shade(col, 0.82); ctx.strokeStyle = col; ctx.lineWidth = 2;
+      rr(-L / 2, -W / 2, L, W, 3); ctx.fill(); ctx.stroke();
+      ctx.fillStyle = col; ctx.beginPath(); ctx.moveTo(L / 2 - 2, 0); ctx.lineTo(L / 2 - W * 0.45, -W * 0.3); ctx.lineTo(L / 2 - W * 0.45, W * 0.3); ctx.fill();
+    } else {
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.45)"; ctx.shadowBlur = 0.7 * k; ctx.shadowOffsetX = 0.25 * k; ctx.shadowOffsetY = 0.35 * k;
+      ctx.fillStyle = col; rr(-L / 2, -W / 2, L, W, W * 0.3); ctx.fill(); ctx.restore();
+      let g = ctx.createLinearGradient(0, -W / 2, 0, W / 2);
+      g.addColorStop(0, shade(col, -0.45)); g.addColorStop(0.16, col); g.addColorStop(0.5, shade(col, 0.3)); g.addColorStop(0.84, col); g.addColorStop(1, shade(col, -0.45));
+      ctx.fillStyle = g; rr(-L / 2, -W / 2, L, W, W * 0.3); ctx.fill();
+      // Spiegel
+      ctx.fillStyle = shade(col, -0.3); ctx.fillRect(0.1 * L, -W / 2 - 0.1 * W, 0.05 * L, 0.1 * W); ctx.fillRect(0.1 * L, W / 2, 0.05 * L, 0.1 * W);
+      // Frontscheibe, Dach, Heckscheibe
+      g = ctx.createLinearGradient(0.1 * L, 0, 0.3 * L, 0); g.addColorStop(0, "#22303e"); g.addColorStop(1, "#7f9bb5");
+      ctx.fillStyle = g; ctx.beginPath(); ctx.moveTo(0.08 * L, -0.4 * W); ctx.lineTo(0.28 * L, -0.33 * W); ctx.lineTo(0.28 * L, 0.33 * W); ctx.lineTo(0.08 * L, 0.4 * W); ctx.closePath(); ctx.fill();
+      g = ctx.createLinearGradient(0, -0.38 * W, 0, 0.38 * W); g.addColorStop(0, shade(col, -0.15)); g.addColorStop(0.45, shade(col, 0.45)); g.addColorStop(1, shade(col, -0.1));
+      ctx.fillStyle = g; rr(-0.27 * L, -0.38 * W, 0.35 * L, 0.76 * W, 0.12 * W); ctx.fill();
+      ctx.fillStyle = "#2b3947"; ctx.beginPath(); ctx.moveTo(-0.27 * L, -0.37 * W); ctx.lineTo(-0.38 * L, -0.31 * W); ctx.lineTo(-0.38 * L, 0.31 * W); ctx.lineTo(-0.27 * L, 0.37 * W); ctx.closePath(); ctx.fill();
+      // Lichter
+      ctx.fillStyle = "#fff7cf"; ctx.fillRect(0.45 * L, -0.42 * W, 0.04 * L, 0.2 * W); ctx.fillRect(0.45 * L, 0.22 * W, 0.04 * L, 0.2 * W);
+      ctx.fillStyle = "#b3141a"; ctx.fillRect(-0.495 * L, -0.42 * W, 0.03 * L, 0.18 * W); ctx.fillRect(-0.495 * L, 0.24 * W, 0.03 * L, 0.18 * W);
+    }
+    ctx.rotate(ang);
+    ctx.font = F(Math.max(11, 0.72 * W / S.fs), "bold"); ctx.textAlign = "center"; ctx.textBaseline = "middle";
+    ctx.fillStyle = art === "sym" ? col : "#ffffff"; ctx.fillText(lab, 0, 1); ctx.textBaseline = "alphabetic";
+    ctx.restore();
+  }
+  function spuren(KK, t, col) {
+    if (t <= 0) return; const d = weg(KK, t);
+    ctx.strokeStyle = col; ctx.lineWidth = Math.max(1.5, 0.16 * k); ctx.lineCap = "round";
+    for (const w of ["A", "B"]) for (const r of raeder(KK, w).slice(0, 2)) {   // nur die Hinterräder, damit die Pfeile lesbar bleiben
+      ctx.beginPath(); ctx.moveTo(wx(r.x), wy(r.y)); ctx.lineTo(wx(r.x + KK.u.x * d), wy(r.y + KK.u.y * d)); ctx.stroke();
+    }
+    ctx.lineCap = "butt";
+  }
+  function splitter(KK) {
+    let s = 11; const rnd = () => (s = (s * 16807) % 2147483647) / 2147483647;
+    for (let i = 0; i < 26; i++) {
+      const a = rnd() * 6.28, r = 0.4 + rnd() * 2.2, x = KK.hit.x + Math.cos(a) * r + KK.u.x * r * 0.6, y = KK.hit.y + Math.sin(a) * r + KK.u.y * r * 0.6, z = (0.12 + rnd() * 0.2) * k;
+      ctx.fillStyle = i % 3 ? "rgba(225,232,238,.9)" : "rgba(120,128,136,.9)"; ctx.fillRect(wx(x) - z / 2, wy(y) - z / 2, z, z);
+    }
+  }
+  function autos(KK, t, art) {
+    const sym = S.view === "sym";
+    auto(carPos(KK, "B", t), KK.angB, KK.dB, COL.B, "B", art || (sym ? "sym" : "3d"));
+    auto(carPos(KK, "A", t), KK.angA, KK.dA, COL.A, "A", art || (sym ? "sym" : "3d"));
+  }
+  function massstab() {
+    const x = 14, L = 10 * k, y = (CW < 560 ? 54 : 10) + (S.mode === "gutachten" ? 56 : 36) * S.fs + 36 * S.fs;
+    kasten(x - 8, y - 20 * S.fs - 8, L + 16 + 70 * S.fs, 20 * S.fs + 20);
+    ctx.fillStyle = "#1d2733"; ctx.fillRect(x, y, L, 4); ctx.fillRect(x, y - 5, 2, 14); ctx.fillRect(x + L - 2, y - 5, 2, 14); ctx.fillRect(x + L / 2 - 1, y - 2, 2, 8);
+    ctx.font = F(13); ctx.textAlign = "left"; ctx.fillText("10 m", x + L + 8, y + 6);
+    ctx.font = F(11); ctx.fillStyle = "#5b6675"; ctx.fillText("fester Maßstab", x, y - 8);
+  }
+  function impulsPfeile(KK, t) {
+    const a = S.E.arr; if (a === "aus") return;
+    const P = v => v / PSKALA;   // N·s → m im Bild
+    const fs = 17;
+    if (a === "autos" && t < 0) {
+      const pa = carPos(KK, "A", t), pb = carPos(KK, "B", t);
+      arrow(wx(pa.x), wy(pa.y), wx(pa.x + P(KK.pA.x)), wy(pa.y + P(KK.pA.y)), COL.A, 4);
+      arrow(wx(pb.x), wy(pb.y), wx(pb.x + P(KK.pB.x)), wy(pb.y + P(KK.pB.y)), COL.B, 4);
+      sub("p", "A", wx(pa.x + P(KK.pA.x) / 2), wy(pa.y) - 0.9 * KK.dA.W * k, fs, COL.A, "center", true);
+      sub("p", "B", wx(pb.x) - 1.1 * KK.dB.W * k, wy(pb.y + P(KK.pB.y) / 2), fs, COL.B, "center", true);
+    } else if (a === "autos") {
+      arrow(wx(0), wy(0), wx(P(KK.p.x)), wy(P(KK.p.y)), COL.P, 4);
+      label("Impuls direkt nach dem Stoß", wx(P(KK.p.x)) + 8, wy(P(KK.p.y)) - 6, 13, COL.P);
+    }
+    if (a === "kette") {
+      const ex = P(KK.pA.x), ey = P(KK.pA.y);
+      arrow(wx(0), wy(0), wx(ex), wy(ey), COL.A, 4);
+      arrow(wx(ex), wy(ey), wx(ex + P(KK.pB.x)), wy(ey + P(KK.pB.y)), COL.B, 4);
+      arrow(wx(0), wy(0), wx(P(KK.p.x)), wy(P(KK.p.y)), COL.P, 3.5, [8, 5]);
+      sub("p", "A", wx(ex / 2), wy(ey / 2) + 20, fs, COL.A, "center", true);
+      sub("p", "B", wx(ex + P(KK.pB.x) / 2) + 22, wy(ey + P(KK.pB.y) / 2), fs, COL.B, "center", true);
+      label("Summe", wx(P(KK.p.x) / 2) - 12, wy(P(KK.p.y) / 2) - 10, 13, COL.P, "right");
+    }
+    // Pfeilmaßstab
+    const L = 20000 / PSKALA * k, tx = "Pfeil für 20 000 N·s"; ctx.font = F(12); const bw = Math.max(L, ctx.measureText(tx).width), x = CW - bw - 22, y = CH - 22;
+    kasten(x - 10, y - 30 * S.fs, bw + 20, 30 * S.fs + 14);
+    arrow(x, y, x + L, y, "#1d2733", 2.5);
+    ctx.font = F(12); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(tx, x, y - 9);
+  }
+  function vermutung(KK) {
+    const p = S.E.pred; if (p === null) return;
+    const L = 14, x = Math.cos(p * RAD) * L, y = Math.sin(p * RAD) * L;
+    arrow(wx(0), wy(0), wx(x), wy(y), COL.V, 3.5, [10, 6]);
+    label("Vermutung", wx(x) + (x > 0 ? 8 : -8), wy(y) - 8, 14, COL.V, x > 0 ? "left" : "right");
+  }
+  function schwerpunkt(KK, t) {
+    if (!S.teach) return;
+    ctx.setLineDash([3, 5]); ctx.strokeStyle = "rgba(29,39,51,.55)"; ctx.lineWidth = 1.5; ctx.beginPath();
+    ctx.moveTo(wx(-KK.u.x * KK.V * KK.T0), wy(-KK.u.y * KK.V * KK.T0)); ctx.lineTo(wx(KK.u.x * KK.s), wy(KK.u.y * KK.s)); ctx.stroke(); ctx.setLineDash([]);
+    const d = t < 0 ? KK.V * t : weg(KK, t), x = wx(KK.u.x * d), y = wy(KK.u.y * d), r = 7;
+    ctx.fillStyle = "#fff"; ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = "#1d2733"; ctx.beginPath(); ctx.moveTo(x, y); ctx.arc(x, y, r, -Math.PI / 2, 0); ctx.lineTo(x, y); ctx.arc(x, y, r, Math.PI / 2, Math.PI); ctx.fill();
+    label("Schwerpunkt", x + 10, y + 18, 12, "#1d2733");
+  }
+  function zeitAnzeige(KK) {
+    const t = S.t; let s;
+    if (t < 0) s = "vor dem Stoß"; else { const v = tempoNach(KK, t); s = v > 0 ? `nach dem Stoß: ${fmt(t, 1)} s · ${fmt(v * 3.6, 0)} km/h` : `Stillstand nach ${fmt(KK.tS, 1)} s`; }
+    ctx.font = F(14, "600"); const w = ctx.measureText(s).width;
+    const ty = CW < 560 ? 54 : 10; kasten(10, ty, w + 20, 22 * S.fs + 10); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(s, 20, ty + 18 * S.fs);
+  }
+
+  function weltLayout() {
+    const top = CW < 560 ? 54 : 6;
+    k = Math.min((CW - 8) / (XMAX - XMIN), (CH - top - 6) / (YMAX - YMIN));
+    ox = (CW - (XMAX - XMIN) * k) / 2; oy = top + (CH - top - 6 - (YMAX - YMIN) * k) / 2;
+  }
+  function drawErforschen() {
+    weltLayout(); const KK = K, t = S.t;
+    strassen(KK);
+    const sp = S.E.arr !== "aus" ? (S.view === "sym" ? "rgba(40,40,40,.2)" : "rgba(18,18,18,.18)") : (S.view === "sym" ? "rgba(40,40,40,.4)" : "rgba(18,18,18,.3)");
+    spuren(KK, t, sp); if (t >= 0) splitter(KK);
+    if (S.done && t >= 0) {
+      ctx.setLineDash([2, 5]); ctx.strokeStyle = COL.P; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(KK.u.x * (KK.s + 6)), wy(KK.u.y * (KK.s + 6))); ctx.stroke(); ctx.setLineDash([]);
+    }
+    vermutung(KK); schwerpunkt(KK, t);
+    autos(KK, t);
+    impulsPfeile(KK, t);
+    zeitAnzeige(KK); massstab();
+    if (S.E.pred === null && !S.run && t < 0) {
+      const s = "Tippe ins Bild: Wohin rutschen die Autos nach dem Stoß?";
+      ctx.font = F(15, "600"); const w = Math.min(ctx.measureText(s).width, CW - 40), x = (CW - w) / 2, y = (CW < 560 ? 54 : 10) + 110 * S.fs;
+      kasten(x - 10, y - 20 * S.fs, w + 20, 28 * S.fs); ctx.fillStyle = COL.V; ctx.textAlign = "left"; ctx.fillText(s, x, y, CW - 40);
+    }
+    if (KK.u.x * KK.s > XMAX - 2 || KK.u.y * KK.s > YMAX - 2 || KK.u.x * KK.s < XMIN + 2) label("Die Spur läuft aus dem Bild (fester Maßstab).", wx(-10), wy(17) + 40 * S.fs, 14, "#b3141a");
+  }
+  function drawGutachten() {
+    weltLayout(); const t = S.t, Fa = FAELLE[S.G.fall], aktiv = S.G.geprueft;
+    strassen(KP);
+    // Spuren der Polizei
+    spuren(KP, KP.tS + 1, S.view === "sym" ? "rgba(40,40,40,.45)" : "rgba(18,18,18,.35)"); splitter(KP);
+    if (aktiv) spuren(KS, t, "rgba(123,63,160,.5)");
+    // Fahrtrichtungen laut Zeugen
+    const fr = (e, r, lab) => { const t = lab === "A" ? (r.x - XMIN - 1) / e.x : (r.y - YMIN - 1) / e.y;
+      const a = { x:r.x - e.x * t, y:r.y - e.y * t }, b = { x:r.x - e.x * (t - 5), y:r.y - e.y * (t - 5) };
+      arrow(wx(a.x), wy(a.y), wx(b.x), wy(b.y), "rgba(255,255,255,.9)", 5); arrow(wx(a.x), wy(a.y), wx(b.x), wy(b.y), S.view === "sym" ? "#5b6675" : "#2b3540", 2.5); };
+    fr(KP.eA, KP.rA, "A"); fr(KP.eB, KP.rB, "B");
+    // Vermessung: Rutschweg und Winkel
+    const u = KP.u, s = Fa.s;
+    ctx.setLineDash([7, 5]); ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(9), wy(0)); ctx.stroke(); ctx.setLineDash([]);
+    const n = { x:-u.y, y:u.x }, off = 4.5, a1 = { x:n.x * off, y:n.y * off }, a2 = { x:u.x * s + n.x * off, y:u.y * s + n.y * off };
+    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.2; ctx.setLineDash([2, 3]); ctx.beginPath();
+    ctx.moveTo(wx(n.x * 1.2), wy(n.y * 1.2)); ctx.lineTo(wx(a1.x + n.x * 0.7), wy(a1.y + n.y * 0.7));
+    ctx.moveTo(wx(u.x * s + n.x * 1.2), wy(u.y * s + n.y * 1.2)); ctx.lineTo(wx(a2.x + n.x * 0.7), wy(a2.y + n.y * 0.7)); ctx.stroke(); ctx.setLineDash([]);
+    ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(wx(a1.x), wy(a1.y)); ctx.lineTo(wx(a2.x), wy(a2.y)); ctx.stroke();
+    for (const q of [a1, a2]) { ctx.beginPath(); ctx.moveTo(wx(q.x - (u.x + n.x) * 0.5), wy(q.y - (u.y + n.y) * 0.5)); ctx.lineTo(wx(q.x + (u.x + n.x) * 0.5), wy(q.y + (u.y + n.y) * 0.5)); ctx.stroke(); }
+    { const mx = wx((a1.x + a2.x) / 2), my = wy((a1.y + a2.y) / 2); let an = -Math.atan2(u.y, u.x); if (an < -Math.PI / 2) an += Math.PI; if (an > Math.PI / 2) an -= Math.PI;
+      ctx.save(); ctx.translate(mx, my); ctx.rotate(an); label("Rutschweg " + fmt(s, 1) + " m", 0, -n.x * Math.sin(an) - n.y * Math.cos(an) > 0 ? 18 * S.fs : -8, 14, "#1d2733", "center"); ctx.restore(); }
+    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.arc(wx(0), wy(0), 6 * k, -Fa.al * RAD, 0); ctx.stroke();
+    label(Fa.al + "°", wx(Math.cos(Fa.al / 2 * RAD) * 7.3), wy(Math.sin(Fa.al / 2 * RAD) * 7.3) + 5, 14, "#1d2733", "left");
+    if (Fa.phi !== 90) {
+      ctx.setLineDash([7, 5]); ctx.strokeStyle = "#5b6675"; ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(-KP.eB.x * 9), wy(-KP.eB.y * 9)); ctx.stroke(); ctx.setLineDash([]);
+      ctx.beginPath(); ctx.moveTo(wx(0), wy(0)); ctx.lineTo(wx(-9), wy(0)); ctx.stroke();
+      ctx.beginPath(); ctx.arc(wx(0), wy(0), 4 * k, Math.PI - Fa.phi * RAD, Math.PI); ctx.stroke();
+      label("φ = " + Fa.phi + "°", wx(-Math.cos((Fa.phi / 2) * RAD) * 6.5), wy(-Math.sin((Fa.phi / 2) * RAD) * 6.5), 13, "#1d2733", "right");
+    }
+    // Endlage
+    if (aktiv) { autos(KP, KP.tS + 1, "geist"); autos(KS, t); }
+    else autos(KP, KP.tS + 1);
+    if (S.teach && aktiv) schwerpunkt(KS, t);
+    // Stempel
+    const tt = "Spurenskizze der Polizei · Fall " + (S.G.fall + 1), t2 = aktiv ? "lila = deine Spur, gestrichelt = Endlage laut Polizei" : "Splitter = Ort des Zusammenstoßes";
+    ctx.font = F(12); const w2 = ctx.measureText(t2).width; ctx.font = F(14, "bold"); const w = Math.max(ctx.measureText(tt).width, w2);
+    const ty = CW < 560 ? 54 : 10; kasten(10, ty, w + 20, 46 * S.fs + 8); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(tt, 20, ty + 18 * S.fs);
+    ctx.font = F(12); ctx.fillStyle = "#5b6675";
+    ctx.fillText(t2, 20, ty + 38 * S.fs);
+    massstab();
+  }
+
+  // ---------- Luftkissentisch ----------
+  let LT = null;
+  function drawLuft() {
+    const L = LK, sym = S.view === "sym", t = S.t;
+    const top = CW < 560 ? 54 : (S.fs > 1.2 ? 58 : 56), boxH = clamp(CH * 0.3, 150, 250);
+    const kk = Math.min((CW - 24) / TB.w, (CH - top - boxH - 24) / TB.h);
+    const x0 = (CW - TB.w * kk) / 2, y0 = top, X = x => x0 + x * kk, Y = y => y0 + (TB.h - y) * kk;
+    LT = { X, Y };
+    ctx.fillStyle = sym ? "#ffffff" : "#e6e9ee"; ctx.fillRect(0, 0, CW, CH);
+    // Tisch
+    if (sym) { ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.strokeRect(X(0), Y(TB.h), TB.w * kk, TB.h * kk); }
+    else {
+      ctx.save(); ctx.shadowColor = "rgba(0,0,0,.35)"; ctx.shadowBlur = 14; ctx.shadowOffsetY = 6;
+      const f = 0.035 * kk; ctx.fillStyle = "#8a6a45"; rr(X(0) - f, Y(TB.h) - f, TB.w * kk + 2 * f, TB.h * kk + 2 * f, 8); ctx.fill(); ctx.restore();
+      let g = ctx.createLinearGradient(0, Y(TB.h) - f, 0, Y(0) + f); g.addColorStop(0, "#b48d5f"); g.addColorStop(1, "#7a5b39");
+      ctx.fillStyle = g; rr(X(0) - f, Y(TB.h) - f, TB.w * kk + 2 * f, TB.h * kk + 2 * f, 8); ctx.fill();
+      g = ctx.createLinearGradient(X(0), Y(TB.h), X(TB.w), Y(0)); g.addColorStop(0, "#3d5770"); g.addColorStop(1, "#2a3e52");
+      ctx.fillStyle = g; ctx.fillRect(X(0), Y(TB.h), TB.w * kk, TB.h * kk);
+      ctx.fillStyle = "rgba(255,255,255,.16)";
+      for (let x = 0.04; x < TB.w; x += 0.04) for (let y = 0.04; y < TB.h; y += 0.04) ctx.fillRect(X(x) - 0.8, Y(y) - 0.8, 1.6, 1.6);
+    }
+    ctx.save(); ctx.beginPath(); ctx.rect(X(0), Y(TB.h), TB.w * kk, TB.h * kk); ctx.clip();
+    const c1 = COL.A, c2 = COL.B;
+    // Stroboskop: Lage alle 0,1 s
+    if (S.L.strob) {
+      for (let q = 0; q <= t + 1e-6; q += 0.1) for (const i of [1, 2]) {
+        const p = luftPos(L, i, q); ctx.strokeStyle = (i === 1 ? c1 : c2); ctx.globalAlpha = 0.45; ctx.lineWidth = 1.5;
+        ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), RP * kk, 0, 7); ctx.stroke(); ctx.globalAlpha = 1;
+        ctx.fillStyle = i === 1 ? c1 : c2; ctx.fillRect(X(p.x) - 1.5, Y(p.y) - 1.5, 3, 3);
+      }
+    }
+    // Schwerpunktbahn
+    const sp = q => { const a = luftPos(L, 1, q), b = luftPos(L, 2, q), M = L.m1 + L.m2; return { x:(L.m1 * a.x + L.m2 * b.x) / M, y:(L.m1 * a.y + L.m2 * b.y) / M }; };
+    ctx.setLineDash([4, 5]); ctx.strokeStyle = sym ? "#333" : "#f2f2f2"; ctx.lineWidth = 1.5; ctx.beginPath();
+    const s0 = sp(0), s1 = sp(LMAX); ctx.moveTo(X(s0.x), Y(s0.y)); ctx.lineTo(X(s1.x), Y(s1.y)); ctx.stroke(); ctx.setLineDash([]);
+    if (S.L.strob) for (let q = 0; q <= t + 1e-6; q += 0.1) { const p = sp(q); ctx.fillStyle = sym ? "#333" : "#fff"; ctx.fillRect(X(p.x) - 2, Y(p.y) - 0.6, 4, 1.2); ctx.fillRect(X(p.x) - 0.6, Y(p.y) - 2, 1.2, 4); }
+    // Scheiben
+    for (const i of [1, 2]) {
+      const p = luftPos(L, i, t), m = i === 1 ? L.m1 : L.m2, col = i === 1 ? c1 : c2, r = RP * kk, x = X(p.x), y = Y(p.y);
+      if (sym) { ctx.fillStyle = shade(col, 0.8); ctx.strokeStyle = col; ctx.lineWidth = 2; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.stroke(); }
+      else {
+        ctx.save(); ctx.shadowColor = "rgba(0,0,0,.5)"; ctx.shadowBlur = 8; ctx.shadowOffsetY = 3;
+        ctx.fillStyle = "#9aa3ad"; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill(); ctx.restore();
+        let g = ctx.createRadialGradient(x - r * 0.4, y - r * 0.4, r * 0.1, x, y, r); g.addColorStop(0, "#f4f6f8"); g.addColorStop(0.7, "#aab3bd"); g.addColorStop(1, "#6d7680");
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r, 0, 7); ctx.fill();
+        g = ctx.createRadialGradient(x - r * 0.25, y - r * 0.25, 1, x, y, r * 0.62); g.addColorStop(0, shade(col, 0.4)); g.addColorStop(1, col);
+        ctx.fillStyle = g; ctx.beginPath(); ctx.arc(x, y, r * 0.62, 0, 7); ctx.fill();
+      }
+      ctx.font = F(11, "bold"); ctx.textAlign = "center"; ctx.fillStyle = sym ? col : "#fff"; ctx.fillText(String(i), x, y + 4);
+      label(fmt(m * 1000, 0) + " g", x, y - r - 6, 11, col, "center");
+    }
+    { const p = sp(t); ctx.fillStyle = sym ? "#333" : "#fff"; ctx.beginPath(); ctx.arc(X(p.x), Y(p.y), 4, 0, 7); ctx.fill(); label("S", X(p.x) + 7, Y(p.y) - 6, 12, sym ? "#333" : "#1d2733"); }
+    ctx.restore();
+    // Maßstab auf dem Tisch
+    ctx.fillStyle = sym ? "#1d2733" : "#fff"; const mx = X(0.04), my = Y(0.05), ml = 0.2 * kk;
+    ctx.fillRect(mx, my, ml, 3); ctx.fillRect(mx, my - 4, 2, 11); ctx.fillRect(mx + ml - 2, my - 4, 2, 11);
+    ctx.font = F(12); ctx.textAlign = "left"; ctx.fillText("20 cm", mx + ml + 6, my + 5);
+    ctx.fillText("t = " + fmt(t, 1) + " s" + (S.L.strob ? " · Lage alle 0,1 s" : ""), X(0.04), Y(TB.h) + 18 * S.fs);
+    // Kästen unten: Impulse und Energie
+    const by = Y(0) + 12, bh = CH - by - 6; if (bh < 90) return;
+    const bw1 = (CW - 30) * 0.62, bw2 = CW - 30 - bw1 - 8, bx = 15;
+    kasten(bx, by, bw1, bh); kasten(bx + bw1 + 8, by, bw2, bh);
+    const nach = L.tc !== null && t > L.tc;
+    const half = bw1 / 2, ps = Math.min(half * 0.7, bh * 0.8) / 0.2;   // fester Maßstab: 0,2 N·s
+    for (const [j, titel] of [[0, "Impulse vorher"], [1, "Impulse nachher"]]) {
+      const ax = bx + j * half + half * 0.2, ay = by + bh * 0.6;
+      ctx.font = F(12, "600"); ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText(titel, bx + j * half + 10, by + 18 * S.fs);
+      if (j === 1 && !nach) { ctx.font = F(12); ctx.fillStyle = "#5b6675"; ctx.fillText("noch kein Stoß", bx + j * half + 10, by + 38 * S.fs); continue; }
+      const u1 = j ? L.v1n : L.v1, u2 = j ? L.v2n : L.v2;
+      const p1 = { x:L.m1 * u1.x * ps, y:-L.m1 * u1.y * ps }, p2 = { x:L.m2 * u2.x * ps, y:-L.m2 * u2.y * ps };
+      arrow(ax, ay, ax + p1.x, ay + p1.y, c1, 3); arrow(ax + p1.x, ay + p1.y, ax + p1.x + p2.x, ay + p1.y + p2.y, c2, 3);
+      const sum = j ? L.pn : L.pv; arrow(ax, ay, ax + sum.x * ps, ay - sum.y * ps, COL.P, 2.5, [6, 4]);
+      ctx.fillStyle = "#1d2733"; ctx.beginPath(); ctx.arc(ax, ay, 3, 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = "#d5dbe3"; ctx.beginPath(); ctx.moveTo(bx + half, by + 8); ctx.lineTo(bx + half, by + bh - 8); ctx.stroke();
+    ctx.font = F(11); ctx.fillStyle = "#5b6675"; ctx.textAlign = "left";
+    ctx.fillText("lila gestrichelt: Gesamtimpuls · Pfeil 0,1 N·s = " + Math.round(0.1 * ps) + " px", bx + 10, by + bh - 8);
+    // Energie
+    const ex = bx + bw1 + 8, Emax = 0.05, bl = bw2 - 24, rows = [["vorher", L.Evor, "#2E7D32"], ["nachher", nach ? L.Enach : null, "#2E7D32"], ["→ innere Energie", nach ? L.Evor - L.Enach : null, "#c0392b"]];
+    ctx.font = F(12, "600"); ctx.fillStyle = "#1d2733"; ctx.fillText("Bewegungsenergie", ex + 10, by + 18 * S.fs);
+    const rh = (bh - 30 * S.fs) / 3;
+    rows.forEach((r, i) => {
+      const yy = by + 26 * S.fs + i * rh; ctx.font = F(11); ctx.fillStyle = "#5b6675"; ctx.fillText(r[0] + (r[1] === null ? "" : ": " + fmt(r[1] * 1000, 1) + " mJ"), ex + 10, yy + 12 * S.fs);
+      ctx.fillStyle = "#eef2f7"; ctx.fillRect(ex + 10, yy + 16 * S.fs, bl, Math.max(6, rh * 0.32));
+      if (r[1] !== null) { ctx.fillStyle = r[2]; ctx.fillRect(ex + 10, yy + 16 * S.fs, bl * clamp(r[1] / Emax, 0, 1), Math.max(6, rh * 0.32)); }
+    });
+  }
+
+  function draw() {
+    if (!CW || !CH) return;
+    if (S.mode === "erforschen" ? !K : S.mode === "gutachten" ? !KP : !LK) rechne();
+    ctx.clearRect(0, 0, CW, CH);
+    if (S.mode === "erforschen") drawErforschen(); else if (S.mode === "gutachten") drawGutachten(); else drawLuft();
+  }
+
+  // =====================================================================
+  // Bedienfeld
+  // =====================================================================
+  const kmh = v => fmt(v * 3.6, 0) + " km/h";
+  function tr(a, b) { return `<tr><td>${a}</td><td>${b}</td></tr>`; }
+  const TIPPS = [
+    "Fang hinten an: Wie schnell waren die verhakten Autos direkt nach dem Stoß? Die Reibung bremst sie gleichmäßig ab, bis sie stehen. Aus Rutschweg und Reibzahl folgt also die Geschwindigkeit, wie beim Bremsweg.",
+    "Gesamtmasse mal diese Geschwindigkeit ergibt den Impuls direkt nach dem Stoß. Zeichne ihn als Pfeil in Richtung der Spur, im Maßstab (Gutachtenbogen).",
+    "Beim Stoß bleibt der Impuls erhalten: Die Impulspfeile von A und B vor dem Stoß, aneinandergelegt, ergeben genau diesen Pfeil. Zerlege ihn also in die beiden Fahrtrichtungen.",
+    "Teile jeden Teilimpuls durch die Masse des Autos. So erhältst du die Geschwindigkeit in m/s, mal 3,6 ergibt km/h. Vergleiche mit dem Tempolimit.",
+    "Wie sicher ist dein Ergebnis? Rechne auch mit der kleinsten und der größten Reibzahl aus der Tabelle. Wer war in jedem Fall zu schnell?"
+  ];
+  function outs() {
+    const m = S.mode;
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.m === m));
+    $("secE").classList.toggle("hidden", m !== "erforschen"); $("secG").classList.toggle("hidden", m !== "gutachten"); $("secL").classList.toggle("hidden", m !== "luftkissen");
+    $("tempo").classList.toggle("hidden", m === "luftkissen"); $("tempo").classList.toggle("on", S.tempo < 1);
+    const segOn = (id, v) => document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === String(v)));
+    $("go").textContent = S.run ? "❚❚ Pause" : (m === "gutachten" ? "▶ Prüfen" : (S.done ? "↺ Nochmal" : "▶ Start"));
+    $("lehrerHinweis").classList.toggle("hidden", !S.teach);
+    const ex = $("expl"); ex.className = ""; let fb = "";
+    if (m === "erforschen") {
+      const e = S.E, KK = K;
+      $("mAo").textContent = e.mA + " kg"; $("mBo").textContent = e.mB + " kg"; $("vAo").textContent = e.vA + " km/h"; $("vBo").textContent = e.vB + " km/h"; $("phio").textContent = e.phi + "°";
+      segOn("roadSeg", e.road); segOn("arrSeg", e.arr);
+      let h = tr("Impuls von A", fmtP(KK.mA * KK.vA)) + tr("Impuls von B", fmtP(KK.mB * KK.vB));
+      if (S.done || S.t >= 0) h += tr("Tempo direkt nach dem Stoß", kmh(KK.V));
+      if (S.done) h += tr("Rutschrichtung (gegen Fahrtrichtung A)", fmt(KK.alpha, 0) + "°") + tr("Rutschweg", fmt(KK.s, 1) + " m");
+      if (S.teach) h += tr("Bewegungsenergie vorher", fmt(KK.Evor / 1000, 0) + " kJ") + tr("direkt nach dem Stoß", fmt(KK.Enach / 1000, 0) + " kJ");
+      $("vals").innerHTML = h;
+      if (!S.done) ex.innerHTML = S.E.pred === null
+        ? "Zwei Autos fahren in die Kreuzung und verhaken sich beim Zusammenstoß. <b>Tippe zuerst ins Bild:</b> Wohin rutschen sie danach gemeinsam? Dann Start."
+        : "Deine Vermutung ist eingezeichnet. Tippe auf Start. Du kannst sie vorher noch ändern, indem du woanders hintippst.";
+      else {
+        let s = `Die Autos rutschen ${fmt(KK.alpha, 0)}° gegen die Fahrtrichtung von A, ${fmt(KK.s, 1)} m weit.`;
+        if (e.pred !== null) { let d = Math.abs(e.pred - KK.alpha); if (d > 180) d = 360 - d; s += ` Deine Vermutung lag ${fmt(d, 0)}° daneben.`; ex.className = d <= 8 ? "ok" : "nein"; }
+        s += e.arr === "kette" ? " Die Impulspfeile von A und B, aneinandergelegt, zeigen genau in Richtung der Spur." : " Schalte die Impulspfeile auf „aneinander“: Was fällt dir auf?";
+        ex.innerHTML = s;
+      }
+      if (S.teach) {
+        const pA = KK.mA * KK.vA, pB = KK.mB * KK.vB, verl = 1 - KK.Enach / KK.Evor;
+        fb = `<b>Impulserhaltung (Vektoren)</b><br>m<sub>A</sub>·v<sub>A</sub> + m<sub>B</sub>·v<sub>B</sub> = (m<sub>A</sub> + m<sub>B</sub>)·v'<br>` +
+          `p' = √(p<sub>A</sub>² + p<sub>B</sub>² + 2·p<sub>A</sub>·p<sub>B</sub>·cos φ) = ${fmtP(KK.P)}<br>` +
+          `v' = p' / (m<sub>A</sub> + m<sub>B</sub>) = ${fmt(KK.V, 2)} m/s = ${kmh(KK.V)}<br>` +
+          `tan α = p<sub>B</sub>·sin φ / (p<sub>A</sub> + p<sub>B</sub>·cos φ) → α = ${fmt(KK.alpha, 1)}°<br>` +
+          `<b>Rutschen</b> (Gleitreibung, µ = ${fmt(ROAD[e.road].mu, 1)}): s = v'² / (2·µ·g) = ${fmt(KK.s, 1)} m<br>` +
+          `<b>Energie</b>: Bewegungsenergie sinkt beim Stoß von ${fmt(KK.Evor / 1000, 0)} kJ auf ${fmt(KK.Enach / 1000, 0)} kJ (−${fmt(verl * 100, 0)} %). ` +
+          `Sie steckt danach als innere Energie in verformtem Blech, Entropie wird erzeugt. Beim Rutschen geht der Rest über Reibung in innere Energie von Reifen und Straße.`;
+      }
+    } else if (m === "gutachten") {
+      const Fa = FAELLE[S.G.fall], g = S.G;
+      segOn("fallSeg", g.fall);
+      $("uAo").textContent = g.uA + " km/h"; $("uBo").textContent = g.uB + " km/h";
+      $("fallTab").innerHTML = tr("Ort", Fa.name) + tr("Auto A", `${Fa.nA}, ${grp(Fa.mA)} kg`) + tr("Auto B", `${Fa.nB}, ${grp(Fa.mB)} kg`) +
+        (Fa.phi !== 90 ? tr("Winkel zwischen den Fahrtrichtungen", "φ = " + Fa.phi + "°") : tr("Fahrtrichtungen", "rechtwinklig")) +
+        tr("gemeinsamer Rutschweg", fmt(Fa.s, 1) + " m") + tr("Richtung der Spur", Fa.al + "° gegen Fahrtrichtung A") +
+        tr("Fahrbahn", Fa.road) + tr("Gleitreibungszahl", `µ = ${fmt(Fa.mu, 2)} (${fmt(Fa.muLo, 2)} bis ${fmt(Fa.muHi, 2)})`) + tr("erlaubt", Fa.lim + " km/h");
+      let h = "";
+      if (g.geprueft && S.done) {
+        h = tr("deine Spur", `${fmt(KS.s, 1)} m, ${fmt(KS.alpha, 0)}°`) + tr("Polizei", `${fmt(Fa.s, 1)} m, ${Fa.al}°`);
+        const ds = (KS.s - Fa.s) / Fa.s, da = KS.alpha - Fa.al, passt = Math.abs(ds) < 0.05 && Math.abs(da) < 2.5;
+        if (passt) { ex.className = "ok"; ex.innerHTML = `<b>Passt!</b> Mit ${g.uA} km/h für A und ${g.uB} km/h für B entsteht genau diese Spur. ` + (g.uA > Fa.lim || g.uB > Fa.lim ? `Erlaubt waren ${Fa.lim} km/h: Wer war zu schnell? Schreibe dein Gutachten und denke an die Unsicherheit der Reibzahl.` : "Schreibe dein Gutachten und denke an die Unsicherheit der Reibzahl."); }
+        else {
+          ex.className = "nein"; let s = "<b>Noch nicht.</b> ";
+          if (Math.abs(ds) >= 0.05) s += ds < 0 ? "Deine Spur ist zu kurz: Zusammen hatten die Autos in deinem Nachbau zu wenig Impuls. " : "Deine Spur ist zu lang: Zusammen hatten die Autos in deinem Nachbau zu viel Impuls. ";
+          if (Math.abs(da) >= 2.5) s += da < 0 ? "Sie zeigt zu sehr in Fahrtrichtung von A: Der Impuls von A ist im Verhältnis zu dem von B zu groß." : "Sie zeigt zu sehr in Fahrtrichtung von B: Der Impuls von B ist im Verhältnis zu dem von A zu groß.";
+          ex.innerHTML = s;
+        }
+      } else if (g.tipp > 0) { ex.innerHTML = `<b>Tipp ${g.tipp} von ${TIPPS.length}:</b> ` + TIPPS[g.tipp - 1]; }
+      else ex.innerHTML = "Die Polizei hat die Spuren vermessen. Finde heraus, wie schnell A und B vor dem Stoß waren, und stelle deine Werte ein. „Prüfen“ spielt den Unfall mit deinen Werten nach und zeigt, ob genau diese Spur entsteht. Für dein Gutachten gibt es einen Bogen zum Ausdrucken.";
+      $("vals").innerHTML = h;
+      if (S.teach) {
+        const l = loese(Fa, Fa.mu), lo = loese(Fa, Fa.muLo), hi = loese(Fa, Fa.muHi);
+        fb = `<b>Lösung (Gleichungskette)</b><br>v' = √(2·µ·g·s) = √(2 · ${fmt(Fa.mu, 2)} · 9,81 m/s² · ${fmt(Fa.s, 1)} m) = ${fmt(l.V, 2)} m/s<br>` +
+          `p' = (m<sub>A</sub> + m<sub>B</sub>)·v' = ${grp(Fa.mA + Fa.mB)} kg · ${fmt(l.V, 2)} m/s = ${fmtP(l.P)}<br>` +
+          (Fa.phi === 90
+            ? `p<sub>A</sub> = p'·cos α = ${fmtP(l.pA)}<br>p<sub>B</sub> = p'·sin α = ${fmtP(l.pB)}<br>`
+            : `p<sub>B</sub> = p'·sin α / sin φ = ${fmtP(l.pB)}<br>p<sub>A</sub> = p'·cos α − p<sub>B</sub>·cos φ = ${fmtP(l.pA)}<br>`) +
+          `v<sub>A</sub> = p<sub>A</sub> / m<sub>A</sub> = ${fmt(l.vA, 1)} m/s = <b>${kmh(l.vA)}</b><br>v<sub>B</sub> = p<sub>B</sub> / m<sub>B</sub> = ${fmt(l.vB, 1)} m/s = <b>${kmh(l.vB)}</b><br>` +
+          `Spanne µ = ${fmt(Fa.muLo, 2)} … ${fmt(Fa.muHi, 2)}: v<sub>A</sub> = ${fmt(lo.vA * 3.6, 0)} … ${fmt(hi.vA * 3.6, 0)} km/h, v<sub>B</sub> = ${fmt(lo.vB * 3.6, 0)} … ${fmt(hi.vB * 3.6, 0)} km/h`;
+      }
+    } else {
+      const l = S.L, L = LK;
+      $("m1o").textContent = fmt(l.m1 * 1000, 0) + " g"; $("m2o").textContent = fmt(l.m2 * 1000, 0) + " g";
+      $("v1o").textContent = fmt(l.v1, 2) + " m/s"; $("v2o").textContent = fmt(l.v2, 2) + " m/s"; $("w2o").textContent = l.w2 + "°";
+      $("bo").textContent = fmt(l.b, 1) + " cm"; $("ko").textContent = l.haft ? "–" : fmt(l.k, 2);
+      $("k").disabled = l.haft; segOn("haftSeg", l.haft ? 1 : 0); segOn("strobSeg", l.strob ? 1 : 0);
+      $("csv").textContent = `⤓ Tabelle (${l.liste.length})`;
+      const nach = L.tc !== null && S.t > L.tc;
+      $("notieren").disabled = !nach;
+      const ang = v => fmt(Math.atan2(v.y, v.x) / RAD, 0) + "°", bet = v => fmt(Math.hypot(v.x, v.y), 3);
+      let h = tr("Gesamtimpuls vorher", bet(L.pv) + " N·s, " + ang(L.pv));
+      if (nach) {
+        h += tr("Gesamtimpuls nachher", bet(L.pn) + " N·s, " + ang(L.pn)) +
+          tr("Scheibe 1 nachher", fmt(Math.hypot(L.v1n.x, L.v1n.y), 2) + " m/s, " + ang(L.v1n)) +
+          tr("Scheibe 2 nachher", fmt(Math.hypot(L.v2n.x, L.v2n.y), 2) + " m/s, " + ang(L.v2n));
+        if (!l.haft && Math.hypot(L.v1n.x, L.v1n.y) > 1e-3 && Math.hypot(L.v2n.x, L.v2n.y) > 1e-3) {
+          let d = Math.abs(Math.atan2(L.v1n.y, L.v1n.x) - Math.atan2(L.v2n.y, L.v2n.x)) / RAD; if (d > 180) d = 360 - d;
+          h += tr("Winkel zwischen den Bahnen", fmt(d, 0) + "°");
+        }
+        h += tr("Bewegungsenergie vorher → nachher", `${fmt(L.Evor * 1000, 1)} → ${fmt(L.Enach * 1000, 1)} mJ`);
+      } else if (L.tc === null) h += tr("Stoß", "keiner (Versatz zu groß)");
+      $("vals").innerHTML = h;
+      ex.innerHTML = "Luftkissentisch von oben, Winkel gegen die x-Richtung gemessen. Der Gesamtimpuls bleibt bei jedem Stoß gleich, der Schwerpunkt S läuft auf einer Geraden. Nur beim elastischen Stoß (k = 1) bleibt die Bewegungsenergie erhalten. Gleiche Massen, Scheibe 2 ruht, k = 1: Die Bahnen danach stehen senkrecht aufeinander.";
+      fb = `<b>Stoß glatter Scheiben</b> (n = Einheitsvektor der Stoßlinie)<br>u = (v<sub>1</sub> − v<sub>2</sub>)·n, &nbsp; J = (1 + k)·m<sub>1</sub>·m<sub>2</sub>/(m<sub>1</sub> + m<sub>2</sub>)·u<br>` +
+        `v<sub>1</sub>' = v<sub>1</sub> − (J/m<sub>1</sub>)·n, &nbsp; v<sub>2</sub>' = v<sub>2</sub> + (J/m<sub>2</sub>)·n<br>` +
+        `Senkrecht zur Stoßlinie ändert sich nichts. k = 1 elastisch, k = 0 vollständig unelastisch längs der Stoßlinie; „haften zusammen“ = gemeinsame Geschwindigkeit des Schwerpunkts.<br>` +
+        (nach ? `Abnahme der Bewegungsenergie: ${fmt((L.Evor - L.Enach) * 1000, 1)} mJ (${fmt((1 - L.Enach / L.Evor) * 100, 0)} %), als innere Energie in den Scheiben, Entropie wird erzeugt.` : "");
+    }
+    $("formelBox").innerHTML = fb; $("formelBox").classList.toggle("hidden", !S.teach || !fb);
+  }
+
+  // =====================================================================
+  // Gutachtenbogen zum Ausdrucken
+  // =====================================================================
+  function drucken() {
+    const Fa = FAELLE[S.G.fall], l = loese(Fa, Fa.mu);
+    const sk = [2000, 2500, 4000, 5000, 10000].find(s => Math.max(l.P, l.pA, l.pB) / s <= 13 && l.P * Math.sin(Fa.al * RAD) / s <= 7) || 10000;
+    // Skizze in fester Größe zeichnen
+    const o = document.createElement("canvas"), W = 1100, H = 790; o.width = W; o.height = H;
+    const alt = { ctx, CW, CH, run:S.run, gp:S.G.geprueft, view:S.view, fs:S.fs };
+    ctx = o.getContext("2d"); CW = W; CH = H; S.G.geprueft = false; S.fs = 1.4; asphalt = null;
+    try { drawGutachten(); } finally { ctx = alt.ctx; CW = alt.CW; CH = alt.CH; S.G.geprueft = alt.gp; S.fs = alt.fs; asphalt = null; draw(); }
+    let gitter = ""; for (let i = 0; i <= 15; i++) gitter += `<line x1="${i * 10}" y1="0" x2="${i * 10}" y2="80" stroke="#bbb" stroke-width="0.3"/>`;
+    for (let j = 0; j <= 8; j++) gitter += `<line x1="0" y1="${j * 10}" x2="150" y2="${j * 10}" stroke="#bbb" stroke-width="0.3"/>`;
+    $("druck").innerHTML = `<h2>Unfallgutachten · Fall ${S.G.fall + 1}: ${Fa.name}</h2>
+      <div class="kopf"><img src="${o.toDataURL("image/png")}" alt="Spurenskizze"><div><table>
+      ${tr("Auto A", `${Fa.nA}, ${grp(Fa.mA)} kg`)}${tr("Auto B", `${Fa.nB}, ${grp(Fa.mB)} kg`)}
+      ${tr("Fahrtrichtungen", Fa.phi === 90 ? "rechtwinklig" : "Winkel φ = " + Fa.phi + "°")}
+      ${tr("gemeinsamer Rutschweg", fmt(Fa.s, 1) + " m")}${tr("Richtung der Spur", Fa.al + "° gegen Fahrtrichtung A")}
+      ${tr("Fahrbahn", Fa.road)}${tr("Gleitreibungszahl µ", `${fmt(Fa.mu, 2)} (${fmt(Fa.muLo, 2)} bis ${fmt(Fa.muHi, 2)})`)}
+      ${tr("erlaubt", Fa.lim + " km/h")}</table>
+      <p class="klein">Gutachter/in: ______________________ &nbsp; Datum: __________</p></div></div>
+      <h3>1. Geschwindigkeit der verhakten Autos direkt nach dem Stoß</h3><div class="zeilen"></div>
+      <h3>2. Impulszeichnung im Maßstab 1 cm ≙ ${grp(sk)} N·s</h3>
+      <svg width="150mm" height="80mm" viewBox="0 0 150 80">${gitter}</svg>
+      <h3>3. Geschwindigkeiten von A und B vor dem Stoß</h3><div class="zeilen"></div>
+      <h3>4. Unsicherheit (kleinste und größte Reibzahl)</h3><div class="zeilen"></div>
+      <h3>5. Ergebnis: Wer war zu schnell? Begründung</h3><div class="zeilen"></div>
+      <p class="klein">Vereinfachtes Modell: Autos verhaken sich sofort, danach blockierte Räder, keine Drehung. Erstellt mit der Simulation „Unfallgutachten“.</p>`;
+    const img = $("druck").querySelector("img");
+    const los = () => setTimeout(() => window.print(), 50);
+    if (img.complete) los(); else img.onload = los;
+  }
+
+  // =====================================================================
+  // Messliste (Luftkissentisch) als CSV
+  // =====================================================================
+  function notieren() {
+    const L = LK; if (L.tc === null || S.t <= L.tc) return;
+    const a = v => Math.atan2(v.y, v.x) / RAD, b = v => Math.hypot(v.x, v.y);
+    S.L.liste.push([L.m1, L.m2, L.v1.x, b(L.v2), S.L.w2, S.L.b, S.L.haft ? "haften" : L.k, b(L.v1n), a(L.v1n), b(L.v2n), a(L.v2n), b(L.pv), b(L.pn), L.Evor * 1000, L.Enach * 1000]);
+    outs();
+  }
+  function csv() {
+    const kopf = ["m1 in kg", "m2 in kg", "v1 in m/s", "v2 in m/s", "Richtung 2 in Grad", "Versatz b in cm", "Stoßzahl k", "v1' in m/s", "Winkel 1' in Grad", "v2' in m/s", "Winkel 2' in Grad", "p vorher in N·s", "p nachher in N·s", "E vorher in mJ", "E nachher in mJ"];
+    const z = v => typeof v === "number" ? String(Math.round(v * 10000) / 10000).replace(".", ",") : v;
+    const txt = "\ufeff" + [kopf.join(";")].concat(S.L.liste.map(r => r.map(z).join(";"))).join("\r\n");
+    const a = document.createElement("a"); a.href = URL.createObjectURL(new Blob([txt], { type:"text/csv;charset=utf-8" }));
+    a.download = "Luftkissentisch_Messwerte.csv"; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 500);
+  }
+
+  // =====================================================================
+  // Direktlinks: #erforschen, #gutachten; Lehreransicht #lehrer bzw. #<reiter>-lehrer, #luftkissen nur dort
+  // =====================================================================
+  const LINKS = { erforschen:"erforschen", gutachten:"gutachten", luftkissen:"luftkissen" }, NUR_T = ["luftkissen"];
+  function linkGet() {
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {}
+    if (h === "lehrer") return { k:null, t:true };
+    let t = false; if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); }
+    const k = Object.keys(LINKS).find(q => LINKS[q] === h); return { k, t:t || NUR_T.includes(k) };
+  }
+  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach && !NUR_T.includes(k) ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  function setTeach(t) { S.teach = t; document.body.classList.toggle("lehrer", t); }
+  function setMode(m) { if (NUR_T.includes(m) && !S.teach) m = "erforschen"; S.mode = m; linkSet(m); neustart(); resize(); }
+  window.addEventListener("hashchange", () => { const r = linkGet(); if (r.t !== S.teach) setTeach(r.t); setMode(r.k || S.mode); });
+
+  // =====================================================================
+  // Bedienung
+  // =====================================================================
+  const reg = (id, f) => { $(id).oninput = () => { f(+$(id).value); neustart(); }; };
+  reg("mA", v => S.E.mA = v); reg("vA", v => S.E.vA = v); reg("mB", v => S.E.mB = v); reg("vB", v => S.E.vB = v); reg("phi", v => S.E.phi = v);
+  reg("uA", v => S.G.uA = v); reg("uB", v => S.G.uB = v);
+  reg("m1", v => S.L.m1 = v); reg("m2", v => S.L.m2 = v); reg("v1", v => S.L.v1 = v); reg("v2", v => S.L.v2 = v); reg("w2", v => S.L.w2 = v); reg("b", v => S.L.b = v); reg("k", v => S.L.k = v);
+  const seg = (id, f) => document.querySelectorAll("#" + id + " button").forEach(b => b.onclick = () => f(b.dataset.v));
+  seg("roadSeg", v => { S.E.road = v; neustart(); });
+  seg("arrSeg", v => { S.E.arr = v; outs(); draw(); });
+  seg("fallSeg", v => { S.G.fall = +v; S.G.tipp = 0; neustart(); });
+  seg("haftSeg", v => { S.L.haft = v === "1"; neustart(); });
+  seg("strobSeg", v => { S.L.strob = v === "1"; outs(); draw(); });
+  $("tempo").onclick = () => { S.tempo = S.tempo < 1 ? 1 : 0.35; outs(); };
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+  $("go").onclick = () => {
+    if (S.run) { S.run = false; outs(); return; }
+    if (S.done || (S.mode === "gutachten" && !S.G.geprueft)) { S.done = false; S.t = start(); }
+    if (S.mode === "gutachten") { S.G.geprueft = true; S.G.tipp = 0; }
+    S.run = true; outs();
+  };
+  $("reset").onclick = () => {
+    if (S.mode === "erforschen") { Object.assign(S.E, { mA:1200, vA:50, mB:1800, vB:50, phi:90, pred:null }); ["mA", "vA", "mB", "vB", "phi"].forEach(i => $(i).value = S.E[i]); }
+    else if (S.mode === "gutachten") { Object.assign(S.G, { uA:50, uB:50, tipp:0 }); $("uA").value = 50; $("uB").value = 50; }
+    else { Object.assign(S.L, { m1:0.2, m2:0.2, v1:0.4, v2:0, w2:180, b:5, k:1, haft:false }); ["m1", "m2", "v1", "v2", "w2", "b", "k"].forEach(i => $(i).value = S.L[i]); }
+    neustart();
+  };
+  $("tipp").onclick = () => { S.G.tipp = S.G.tipp % TIPPS.length + 1; S.G.geprueft = false; S.done = false; S.run = false; S.t = start(); outs(); draw(); };
+  $("drucken").onclick = drucken;
+  $("loesung").onclick = () => { const Fa = FAELLE[S.G.fall], l = loese(Fa, Fa.mu); S.G.uA = Math.round(l.vA * 3.6); S.G.uB = Math.round(l.vB * 3.6); $("uA").value = S.G.uA; $("uB").value = S.G.uB; neustart(); };
+  $("notieren").onclick = notieren; $("csv").onclick = () => { if (S.L.liste.length) csv(); };
+  cv.addEventListener("pointerdown", ev => {
+    if (S.mode !== "erforschen" || S.run) return;
+    const r = cv.getBoundingClientRect(), x = (ev.clientX - r.left - ox) / k + XMIN, y = YMAX - (ev.clientY - r.top - oy) / k;
+    if (Math.hypot(x, y) < 1.5) return;
+    S.E.pred = Math.atan2(y, x) / RAD; S.t = start(); S.done = false; outs(); draw();
+  });
+  function setFs(v) { S.fs = Math.max(0.8, Math.min(1.6, Math.round(v * 10) / 10)); document.documentElement.style.fontSize = (14 * S.fs) + "px"; store.set("fs", S.fs); resize(); }
+  function setView(v) { S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D"; $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln"; store.set("view", v); draw(); }
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1);
+  $("fsPlus").onclick = () => setFs(S.fs + 0.1);
+  $("view").onclick = () => setView(S.view === "3d" ? "sym" : "3d");
+  $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  const de = document.documentElement, reqFS = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => { const c = document.fullscreenElement || document.webkitFullscreenElement; if (c) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(de); };
+  $("rotGo").onclick = () => { document.body.classList.add("quer"); resize(); };
+
+  // ---------- Zeitschritt ----------
+  let last = 0;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (S.run) {
+      const t0 = S.t;
+      if (S.mode === "luftkissen") { S.t += dt; if (S.t >= LMAX) { S.t = LMAX; S.run = false; S.done = true; } }
+      else { S.t += dt * S.tempo; const KK = S.mode === "gutachten" ? KS : K; if (S.t >= KK.tS + 0.2) { S.t = KK.tS + 0.2; S.run = false; S.done = true; } }
+      const grenze = S.mode === "luftkissen" ? LK.tc : 0;
+      if (!S.run || (grenze !== null && t0 <= grenze && S.t > grenze)) outs();
+      draw();
+    }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - CW) > 0.5 || Math.abs(r.height - CH) > 0.5) resize(); }).observe(cv);
+  // Testzugang für automatische Prüfungen
+  window.unfallTest = { S, get K() { return K; }, get KS() { return KS; }, get KP() { return KP; }, get LK() { return LK; }, crash, loese, lufti, FAELLE, neustart, setMode, draw, outs };
+  setView(store.get("view") === "sym" ? "sym" : "3d");
+  const r0 = linkGet(); setTeach(r0.t);
+  setFs(+store.get("fs") || 1);
+  setMode(r0.k || "erforschen");
+  requestAnimationFrame(loop);
+})();
+</script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#go,#reset,#notieren";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis) -->
+<template id="vereinfachungen"><ul>
+  <li>Die Autos verhaken sich sofort und rutschen gemeinsam weiter (vollständig unelastischer Stoß). Der Stoß selbst dauert im Modell keine Zeit, deshalb spielen Reibungskräfte währenddessen keine Rolle und der Impuls bleibt erhalten.</li>
+  <li>Nach dem Stoß sind alle Räder blockiert: gleichmäßiges Abbremsen durch Gleitreibung (trocken µ = 0,6, nass µ = 0,3). Die Wracks drehen sich nicht und rollen nicht ab. Vor dem Stoß bremst niemand.</li>
+  <li>Der Rutschweg ist der Weg des gemeinsamen Schwerpunkts. Die Größe der Autos im Bild hängt nur grob von ihrer Masse ab.</li>
+  <li>Echte Unfallgutachten werten zusätzlich Verformungen, Drehungen, Endlagen und Fahrzeugdaten aus. Die Reibzahl ist die größte Unsicherheit, deshalb steht im Gutachten eine Spanne.</li>
+  <li>Luftkissentisch (Lehreransicht): reibungsfrei, glatte Scheiben ohne Drehung, also keine Kraft quer zur Stoßlinie. Die Stoßzahl k beschreibt, wie elastisch der Stoß ist.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
