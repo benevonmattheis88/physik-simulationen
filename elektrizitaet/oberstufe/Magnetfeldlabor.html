@@ -1,0 +1,987 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Magnetfeldlabor: Stabmagnete, Kompass und Spule</title>
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3;
+          --blue:#1F4E79; --red:#C0392B; --green:#2E7D32; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#eef1f5; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #panel { flex:0 0 24rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.45rem; overflow-y:auto; }
+  body.nopanel #panel { display:none; }
+  #ctrl, #info { display:flex; flex-direction:column; gap:.45rem; min-width:0; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .tabs { display:flex; gap:5px; flex-wrap:wrap; }
+  .tabs button { flex:1 1 auto; }
+  button { font:inherit; font-size:1rem; padding:.5rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:2.6rem; }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:var(--green); color:#fff; border-color:var(--green); font-weight:600; }
+  button:disabled { opacity:.45; cursor:default; }
+  .par { display:flex; flex-direction:column; gap:.15rem; }
+  .par .head { display:flex; justify-content:space-between; align-items:baseline; font-size:1rem; gap:.5rem; }
+  .par .head output { font-weight:600; font-variant-numeric:tabular-nums; white-space:nowrap; }
+  .par .line { display:flex; align-items:center; gap:6px; }
+  .par .line button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .par input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row { display:flex; align-items:center; gap:8px; font-size:1rem; }
+  .row label { flex:0 0 auto; }
+  select { font:inherit; font-size:1rem; padding:.3rem; flex:1; min-width:0; min-height:2.4rem; }
+  .checks { display:flex; flex-wrap:wrap; gap:.3rem .9rem; font-size:1rem; }
+  .checks label { display:flex; align-items:center; gap:5px; min-height:1.9rem; }
+  .checks input { width:1.3rem; height:1.3rem; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 0; white-space:nowrap; padding-left:.3rem; padding-right:.3rem; }
+  .btns button.klein { flex:0 0 auto; }
+  .seg { display:flex; gap:0; flex:1; }
+  .seg button { flex:1; border-radius:0; padding-left:.2rem; padding-right:.2rem; }
+  .seg button:first-child { border-radius:8px 0 0 8px; }
+  .seg button:last-child { border-radius:0 8px 8px 0; }
+  #out table { border-collapse:collapse; width:100%; font-size:.98rem; font-variant-numeric:tabular-nums; }
+  #out td { padding:.12rem .25rem; border-bottom:1px solid #eef1f5; vertical-align:baseline; }
+  #out td:last-child { text-align:right; font-weight:600; white-space:nowrap; }
+  #out .hint { font-size:.9rem; color:var(--muted); }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.4rem .55rem; line-height:1.35; }
+  #expl p { margin:.25rem 0; }
+  #expl ol { margin:.2rem 0; padding-left:1.3rem; }
+  #expl .nb { font-size:.86rem; color:var(--muted); }
+  #out .urteil { font-size:1rem; font-weight:600; border-radius:8px; padding:.35rem .55rem; margin-bottom:.2rem; background:#fff3d6; border:1px solid #f0d58a; }
+  #out .urteil.gut { background:#e5f4e6; border-color:#a9d6ac; }
+  .stepper { display:flex; align-items:center; gap:6px; flex:1; }
+  .stepper button { flex:0 0 2.7rem; padding:0; font-size:1.3rem; font-weight:600; }
+  .stepper output { flex:1; text-align:center; font-weight:600; }
+  .formel { font-size:.98rem; background:#fbf8ee; border:1px solid #eadfb8; border-radius:8px; padding:.3rem .55rem; line-height:1.7; }
+  .formel summary { cursor:pointer; font-weight:600; min-height:1.8rem; display:flex; align-items:center; }
+  .frac { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; font-size:.92em; margin:0 .1em; }
+  .frac > span:first-child { border-bottom:1px solid currentColor; padding:0 .15em; }
+  .frac > span:last-child { padding:0 .15em; }
+  #notes table { border-collapse:collapse; width:100%; font-size:.9rem; font-variant-numeric:tabular-nums; }
+  #notes td, #notes th { border-bottom:1px solid var(--line); padding:.2rem .25rem; text-align:right; white-space:nowrap; }
+  #notes th { color:var(--muted); font-weight:600; font-size:.8rem; white-space:normal; vertical-align:bottom; }
+  #notes .empty { font-size:.9rem; color:var(--muted); }
+  details.small summary { cursor:pointer; min-height:1.9rem; display:flex; align-items:center; }
+  .small { font-size:.86rem; color:var(--muted); line-height:1.35; }
+  .hidden { display:none !important; }
+  #lehrerHinweis { font-size:.85rem; font-weight:600; color:#7a4a00; background:#fff3d6; border:1px solid #f0d58a; border-radius:6px; padding:.15rem .5rem; align-self:flex-start; }
+
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; }
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.88); border:1px solid #c3ccd8; border-radius:10px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.25); display:flex; align-items:center; justify-content:center; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active { background:#dde5ef; }
+
+  @media (max-height: 800px) {
+    h1 { display:none; }
+    button { padding:.35rem .6rem; min-height:max(2.4rem,40px); position:relative; } #panel button::after { content:""; position:absolute; inset:-2px; } select { min-height:max(2.4rem,40px); }
+    .par input[type=range] { height:1.7rem; }
+    .checks label { min-height:1.6rem; }
+  }
+  @media (max-width: 900px) and (orientation: landscape) { #panel { flex-basis:21rem; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:44vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.4rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:min(108vw, 60vh); }
+    body.mittel #stage { height:min(150vw, 76vh); }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+  }
+
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Magnete, Kompassnadeln und Feldbild"></canvas>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div id="ctrl">
+      <h1>Magnetfeldlabor</h1>
+      <div id="lehrerHinweis" class="hidden">Lehreransicht: mit Formeln</div>
+      <div class="tabs">
+        <button data-tab="erf">Zwei Magnete</button>
+        <button data-tab="ver">Versteckter Magnet</button>
+        <button data-tab="spule" class="nurT">Spule</button>
+        <button data-tab="mag" class="nurT">Magnetisierung</button>
+      </div>
+
+      <div class="row" data-sc="erf"><label for="preset">Anordnung</label><select id="preset">
+        <option value="ns">N-Pol gegenüber S-Pol</option>
+        <option value="nn">N-Pol gegenüber N-Pol</option>
+        <option value="recht">Im rechten Winkel</option>
+        <option value="gleich">Nebeneinander, gleich herum</option>
+        <option value="gegen">Nebeneinander, entgegengesetzt</option>
+        <option value="eigen" hidden>Eigene Anordnung</option>
+      </select></div>
+      <div class="row" data-sc="erf"><label>Feld von</label>
+        <div class="seg" id="segWelche"><button data-v="1">nur 1</button><button data-v="2">nur 2</button><button data-v="3">beiden</button></div></div>
+      <div class="par" data-k="rot" data-sc="erf"><div class="head"><span id="rotLab">Magnet 1 drehen</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Magnet drehen"><button class="plus">+</button></div></div>
+      <div class="btns" data-sc="erf">
+        <button id="vorher" class="go">Nadel vorhersagen</button>
+        <button id="weiter">Andere Stelle</button>
+      </div>
+
+      <div class="row" data-sc="ver"><label>Rätsel</label>
+        <div class="stepper"><button id="rMinus" title="Voriges Rätsel">−</button><output id="rNr"></output><button id="rPlus" title="Nächstes Rätsel">+</button></div></div>
+      <div class="btns" data-sc="ver">
+        <button id="einz" class="go">Nadel einzeichnen</button>
+        <button id="einzWeg">Letzte löschen</button>
+      </div>
+      <div class="btns" data-sc="ver">
+        <button id="verm">Meine Vermutung</button>
+        <button id="auf">Aufdecken</button>
+      </div>
+      <div class="par" data-k="vrot" data-sc="ver" id="vrotBox"><div class="head"><span>Vermutung drehen</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Vermutung drehen"><button class="plus">+</button></div></div>
+
+      <div class="par" data-k="I" data-sc="spule"><div class="head"><span>Stromstärke I</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Stromstärke"><button class="plus">+</button></div></div>
+      <div class="par" data-k="N" data-sc="spule"><div class="head"><span>Windungszahl N</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Windungszahl"><button class="plus">+</button></div></div>
+      <div class="par" data-k="L" data-sc="spule"><div class="head"><span>Spulenlänge L</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Spulenlänge"><button class="plus">+</button></div></div>
+      <div class="row" data-sc="spule"><label>Kern</label>
+        <div class="seg" id="segKern"><button data-v="luft">ohne</button><button data-v="alu">Aluminium</button><button data-v="eisen">Eisen</button></div></div>
+      <div class="row" data-sc="spule"><label id="berLab"></label>
+        <div class="seg" id="segBer"><button data-v="5">5</button><button data-v="20">20</button><button data-v="100">100</button><button data-v="500">500</button></div></div>
+      <div class="row" data-sc="spule"><label>Größe</label>
+        <div class="seg" id="segGr"><button data-v="B">Flussdichte B</button><button data-v="H">Feldstärke H</button></div></div>
+      <div class="btns" data-sc="spule">
+        <button id="umpol" title="Stromrichtung umkehren">Umpolen</button>
+        <button id="merk">Kurve merken</button>
+        <button id="merkWeg" title="Gemerkte Kurven löschen">Löschen</button>
+      </div>
+
+      <div class="par" data-k="J" data-sc="mag"><div class="head"><span>Magnetisierung µ<sub>0</sub>·M</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Magnetisierung"><button class="plus">+</button></div></div>
+      <div class="par" data-k="ML" data-sc="mag"><div class="head"><span>Länge des Magneten</span><output></output></div>
+        <div class="line"><button class="minus">−</button><input type="range" aria-label="Länge des Magneten"><button class="plus">+</button></div></div>
+      <div class="row" data-sc="mag"><label>Linien von</label>
+        <div class="seg" id="segLin"><button data-v="M">M</button><button data-v="H">H</button><button data-v="B">B</button><button data-v="0">aus</button></div></div>
+
+      <div class="checks" id="zeigen">
+        <label data-sc="erf spule"><input id="cbNad" type="checkbox">Kompassnadeln</label>
+        <label data-sc="erf spule"><input id="cbLin" type="checkbox">Feldlinien</label>
+        <label data-sc="erf"><input id="cbPf" type="checkbox">Pfeile</label>
+        <label data-sc="erf"><input id="cbSum" type="checkbox">Gesamtpfeil</label>
+        <label data-sc="erf"><input id="cbErd" type="checkbox">Erdfeld</label>
+        <label data-sc="ver"><input id="cbLsg" type="checkbox">Lösung zeigen</label>
+        <label data-sc="spule mag"><input id="cbDia" type="checkbox">Diagramm</label>
+      </div>
+    </div>
+    <div id="info">
+      <div id="out"></div>
+      <div class="btns" data-sc="erf spule mag" id="noteBox"><button id="noteBtn" class="go">Messwert notieren</button></div>
+      <div id="expl"></div>
+      <details class="formel hidden" id="formelBox" open><summary>Formeln</summary><div id="formel"></div></details>
+      <div id="notes"></div>
+      <div class="btns hidden" id="noteMore">
+        <button id="noteUndo">Letzten löschen</button>
+        <button id="noteClear">Alle löschen</button>
+        <button id="noteCsv" title="Messwerte als Tabelle (CSV) speichern, öffnet sich in Excel oder Numbers">⤓ Tabelle</button>
+      </div>
+      <div class="btns"><button id="bild" data-sc="ver" title="Feldkarte als Bilddatei speichern">⤓ Karte als Bild</button><button id="reset">Zurücksetzen</button></div>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d");
+  const store = {
+    get(k) { try { return localStorage.getItem(k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem(k, v); } catch (e) {} }
+  };
+  const FONT = "-apple-system, 'Segoe UI', Roboto, Arial, sans-serif", INK = "#1d2733", MUT = "#5b6675";
+
+  // ---------- Festwerte ----------
+  const VIEW_W = 32, VIEW_H = 24;            // fester Ausschnitt bei den Stabmagneten: mindestens 32 cm × 24 cm
+  const MAG = { L2:4, b:1, h:1, J:400 };     // Stabmagnet 8 × 2 × 2 cm, µ0·M = 400 mT (Ferrit)
+  const Z_DECK = 2;                          // versteckter Magnet: Kompass liegt 2 cm über der Magnetmitte
+  const ERD = 0.02;                          // waagerechter Anteil des Erdfelds in mT, Norden = oben
+  const R_KOMP = 1.5;                        // Radius des großen Kompasses in cm
+  const X_SP = 22, X_MAG = 14;               // halbe Breite der Szene Spule bzw. Magnetisierung in cm
+  const R_SP = 2.5, R_KERN = 2, MU_R = 1000; // Spulenradius, Kernradius in cm, Permeabilitätszahl Eisen
+  const MU0 = 4e-7 * Math.PI, H_MT = 1 / (MU0 * 1e6);   // H in kA/m je mT
+  const HM = { B:2 };                        // Magnet im Reiter Magnetisierung: 4 cm × 4 cm Querschnitt
+  const PF = 2;                              // Pfeile bei den Stabmagneten: 2 cm je mT (1 cm ≙ 0,5 mT)
+  const LIN_MT = 40;                         // Reiter Magnetisierung: 1 Linie ≙ 40 mT über die Magnetbreite
+  const C1 = "#2a78d6", C2 = "#b4531a", CV = "#8a2fb0", CB = "#1d2733", CH = "#c25a00", CM = "#6a3fc0", C_LINE = "#33506e";
+  const PARS = {
+    rot:  { min:-180, max:180, step:5,   f:v => v + "°" },
+    vrot: { min:-180, max:180, step:5,   f:v => v + "°" },
+    I:    { min:0,    max:5,   step:0.5, f:v => de(v, 1) + " A" },
+    N:    { min:100,  max:600, step:50,  f:v => String(v) },
+    L:    { min:10,   max:30,  step:5,   f:v => v + " cm" },
+    J:    { min:100,  max:1000, step:50, f:v => v + " mT" },
+    ML:   { min:4,    max:14,  step:1,   f:v => v + " cm" }
+  };
+  const G = Math.PI / 180;
+  const PRESETS = {                          // Magnet 1, Magnet 2: x, y in cm, Winkel in Grad; Messpunkt
+    ns:    [[-9.5, 0, 0], [9.5, 0, 0], [0, -5]],
+    nn:    [[-9.5, 0, 0], [9.5, 0, 180], [0, -5]],
+    recht: [[-7, -4, 0], [3, 5.5, -90], [3, -4]],
+    gleich:[[0, 5.5, 0], [0, -5.5, 0], [0, 0]],
+    gegen: [[0, 5.5, 0], [0, -5.5, 180], [6, 0]]
+  };
+  const DEF = { I:2, N:300, L:30, J:400, ML:8 };
+  const KURVE = [{ c:"#2a78d6", d:[] }, { c:"#b4531a", d:[10, 5] }, { c:"#5a3bb8", d:[3, 4] }];
+
+  const S = {
+    scene:"erf", teach:false, view:"3d", fs:1, val:Object.assign({ rot:0, vrot:0 }, DEF),
+    m:[{ x:0, y:0, a:0 }, { x:0, y:0, a:0 }], sel:0, preset:"ns", welche:3, probe:{ x:0, y:-5 },
+    pred:{ on:false, shown:false, a:0, diff:0 },
+    ver:{ nr:1, m:null, nadeln:[], c:{ x:-12, y:0 }, g:{ x:0, y:0, a:0 }, gOn:false, auf:false },
+    kern:"luft", ber:5, gr:"B", pol:1, hall:{ x:0, y:0 }, merk:[],
+    lin:"B", mp:{ x:0, y:0 },
+    notes:{ erf:[], ver:[], spule:[], mag:[] }
+  };
+  const V = { w:0, h:0, px:1, cx:0, cy:0, hw:16, hh:12, top:58 };
+
+  const de = (v, n) => { const s = Math.abs(v).toFixed(n); return (v < 0 && +s !== 0 ? "−" : "") + s.replace(".", ","); };
+  const sig = (v, n) => { if (!v) return "0"; const d = Math.max(0, n - 1 - Math.floor(Math.log10(Math.abs(v)))); return de(v, Math.min(d, 4)); };
+  const norm = a => { a = a % (2 * Math.PI); return a > Math.PI ? a - 2 * Math.PI : a <= -Math.PI ? a + 2 * Math.PI : a; };
+  const isPhone = () => V.w < 560;
+  const D3 = () => S.view === "3d";
+  const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+
+  // ---------- Physik 1: Stabmagnet als gleichmäßig magnetisierter Quader ----------
+  // Längen in cm, Ergebnis in mT. J = µ0·M (mT). Der Nordpol liegt bei x = +L2 (lokal).
+  // Liefert µ0·H; die beiden Endflächen wirken als Quelle (Nordpol) und Senke (Südpol) von H.
+  function quaderH(x, y, z, L2, b, h, J, out) {
+    let hx = 0, hy = 0;
+    for (let s = -1; s <= 1; s += 2) {
+      let dx = x - s * L2; if (Math.abs(dx) < 1e-7) dx = dx < 0 ? -1e-7 : 1e-7;
+      for (let i = -1; i <= 1; i += 2) {
+        const u = y + i * b, r2 = dx * dx + u * u + 1e-9, r = Math.sqrt(r2);
+        for (let j = -1; j <= 1; j += 2) {
+          const w = z + j * h, R = Math.sqrt(r2 + w * w);
+          hx += s * i * j * Math.atan(u * w / (dx * R)); hy -= s * i * j * Math.asinh(w / r);
+        }
+      }
+    }
+    const k = J / (4 * Math.PI); out[0] = k * hx; out[1] = k * hy; return out;
+  }
+  const inQ = (x, y, L2, b) => Math.abs(x) < L2 && Math.abs(y) < b;
+
+  // ---------- Physik 2: Spule endlicher Länge (Strombelag, exakte Lösung nach Derby und Olbert) ----------
+  function cel(kc, p, cc, ss) {             // vollständiges elliptisches Integral (Bulirsch)
+    let k = Math.abs(kc) || 1e-9, em = 1, f, g, pp;
+    if (p > 0) { pp = Math.sqrt(p); ss = ss / pp; }
+    else { f = kc * kc; let q = 1 - f; g = 1 - p; f -= p; q *= ss - cc * p; pp = Math.sqrt(f / g) || 1e-9; cc = (cc - ss) / g; ss = -q / (g * g * pp) + cc * pp; }
+    f = cc; cc += ss / pp; g = k / pp; ss = 2 * (ss + f * g); pp += g; g = em; em += k; let kk = k;
+    while (Math.abs(g - k) > g * 1e-6) { k = 2 * Math.sqrt(kk); kk = k * em; f = cc; cc += ss / pp; g = kk / pp; ss = 2 * (ss + f * g); pp += g; g = em; em += k; }
+    return Math.PI / 2 * (ss + cc * em) / (em * (em + pp));
+  }
+  // Beitrag eines Spulenendes; Feld der Spule = kante(x + L/2) − kante(x − L/2), in Einheiten von µ0·N·I/L
+  function kante(z, rho, a, f, out) {
+    if (rho < 1e-6) { out[0] += f * 0.5 * z / Math.hypot(z, a); return; }
+    const s = Math.sqrt(z * z + (rho + a) * (rho + a)), g = (a - rho) / (a + rho), k = Math.sqrt((z * z + (a - rho) * (a - rho)) / (z * z + (a + rho) * (a + rho)));
+    out[0] += f / Math.PI * a / (a + rho) * z / s * cel(k, g * g, 1, g); out[1] += f / Math.PI * a / s * cel(k, 1, 1, -1);
+  }
+  // Eisenkern: M(x) aus dem Gleichungssystem M = χ·H mit H = H(Spule) + H(Pole des Kerns), in NS Scheiben
+  const NS = 24;
+  let KERN = null;
+  function kern(L) {
+    if (KERN && KERN.L === L) return KERN;
+    const w = L / NS, X = [], A = [], b = [], chi = MU_R - 1, o = [0, 0], ax = (z, r) => { o[0] = 0; kante(z, 0.75 * R_KERN, r, 1, o); return o[0]; };   // Mittelwert über den Querschnitt: genommen bei 0,75·R
+    for (let i = 0; i < NS; i++) X.push(-L / 2 + (i + 0.5) * w);
+    for (let i = 0; i < NS; i++) { A.push(X.map((xj, j) => (i === j ? 1 + 1 / chi : 0) - (ax(X[i] - xj + w / 2, R_KERN) - ax(X[i] - xj - w / 2, R_KERN)))); b.push(ax(X[i] + L / 2, R_SP) - ax(X[i] - L / 2, R_SP)); }
+    for (let q = 0; q < NS; q++) for (let r = q + 1; r < NS; r++) { const f = A[r][q] / A[q][q]; for (let k = q; k < NS; k++) A[r][k] -= f * A[q][k]; b[r] -= f * b[q]; }
+    const J = new Array(NS); for (let r = NS - 1; r >= 0; r--) { let s = b[r]; for (let k = r + 1; k < NS; k++) s -= A[r][k] * J[k]; J[r] = s / A[r][r]; }
+    return KERN = { L, w, J };
+  }
+  // Flussdichte der Spule in Einheiten von µ0·N·I/L an der Stelle (x, y)
+  function spuleF(x, y, L, eisen, out) {
+    const rho = Math.abs(y); out[0] = out[1] = 0; kante(x + L / 2, rho, R_SP, 1, out); kante(x - L / 2, rho, R_SP, -1, out);
+    if (eisen) { const K = kern(L); for (let i = 0; i <= NS; i++) kante(x + L / 2 - i * K.w, rho, R_KERN, (i < NS ? K.J[i] : 0) - (i ? K.J[i - 1] : 0), out); }
+    if (y < 0) out[1] = -out[1]; return out;
+  }
+
+  // ---------- Felder der einzelnen Reiter ----------
+  const T2 = [0, 0];
+  function magnetB(m, x, y, z, out, mitJ) {  // Feld eines gedrehten Stabmagneten (mT); mitJ: im Inneren Magnetisierung dazu
+    const dx = x - m.x, dy = y - m.y, co = Math.cos(m.a), si = Math.sin(m.a), lx = dx * co + dy * si, ly = -dx * si + dy * co;
+    quaderH(lx, ly, z, MAG.L2, MAG.b, MAG.h, MAG.J, T2); let hx = T2[0]; const hy = T2[1];
+    if (mitJ && inQ(lx, ly, MAG.L2, MAG.b)) hx += MAG.J;
+    out[0] += hx * co - hy * si; out[1] += hx * si + hy * co; return out;
+  }
+  const einzel = (i, x, y) => magnetB(S.m[i], x, y, 0, [0, 0], false);
+  const erdeAn = () => S.teach && $("cbErd").checked;
+  function feldErf(x, y, out, mitJ) {
+    out = out || [0, 0]; out[0] = 0; out[1] = erdeAn() ? ERD : 0;
+    if (S.welche & 1) magnetB(S.m[0], x, y, 0, out, mitJ); if (S.welche & 2) magnetB(S.m[1], x, y, 0, out, mitJ); return out;
+  }
+  const feldVer = (x, y) => magnetB(S.ver.m, x, y, Z_DECK, [0, 0], false);
+  const B0 = () => MU0 * S.val.N * S.val.I / (S.val.L / 100) * 1000 * S.pol;     // µ0·N·I/L in mT
+  const eisen = () => S.kern === "eisen";
+  const imKern = (x, y) => Math.abs(x) < S.val.L / 2 && Math.abs(y) < R_KERN;
+  function spB(x, y) { const o = spuleF(x, y, S.val.L, eisen(), [0, 0]), b = B0(); return [o[0] * b, o[1] * b]; }
+  function spJ(x) {                           // µ0·M im Kern (mT), zwischen den Scheiben interpoliert
+    const K = kern(S.val.L), q = clamp((x + S.val.L / 2) / K.w - 0.5, 0, NS - 1), i = Math.min(NS - 2, Math.floor(q)); return (K.J[i] + (K.J[i + 1] - K.J[i]) * (q - i)) * B0();
+  }
+  // H in kA/m: außerhalb des Eisens B/µ0, im Eisen M/(µr − 1)
+  function spHx(x, y) { return eisen() && imKern(x, y) ? spJ(x) / (MU_R - 1) * H_MT : spB(x, y)[0] * H_MT; }
+  function feldMag(x, y) {                    // im Reiter Magnetisierung: µ0·H, µ0·M und B (mT)
+    const l = S.val.ML / 2, h = quaderH(x, y, 0, l, HM.B, HM.B, S.val.J, [0, 0]), m = inQ(x, y, l, HM.B) ? S.val.J : 0; return { h, m, b:[h[0] + m, h[1]] };
+  }
+
+  // ---------- Feldlinien ----------
+  function spur(f, x, y, dir, ds, drin, stopp) {
+    const p = [[x, y]]; let q = [0, 0];
+    for (let n = 0; n < 1400; n++) {
+      q = f(x, y); let b = Math.hypot(q[0], q[1]); if (b < 1e-9) break;
+      const mx = x + dir * q[0] / b * ds / 2, my = y + dir * q[1] / b * ds / 2; q = f(mx, my); b = Math.hypot(q[0], q[1]); if (b < 1e-9) break;
+      const nx = x + dir * q[0] / b * ds, ny = y + dir * q[1] / b * ds, st = stopp && stopp(x, y, nx, ny, n);
+      p.push(st && st !== true ? st : [nx, ny]); if (st) return { p, zu:true }; x = nx; y = ny; if (!drin(x, y)) return { p, zu:false };
+    }
+    return { p, zu:false };
+  }
+  let CL = { key:null, l:[] };
+  function linien(key, bau) { if (CL.key !== key) { CL.l = bau(); CL.key = key; } return CL.l; }
+  function linErf() {
+    const hw = V.hw + 6, hh = V.hh + 6, akt = [0, 1].filter(i => S.welche & (1 << i)), n = 8, got = [[], []], L = [], o = [0, 0];
+    const lok = (m, x, y) => { const dx = x - m.x, dy = y - m.y, c0 = Math.cos(m.a), s0 = Math.sin(m.a); return [dx * c0 + dy * s0, -dx * s0 + dy * c0]; };
+    const drin = (x, y) => Math.abs(x) < hw && Math.abs(y) < hh, f = (x, y) => feldErf(x, y, o, true);
+    const notiere = p => { for (const i of akt) { let a = lok(S.m[i], p[0][0], p[0][1]); for (let k = 1; k < p.length; k++) { const b = lok(S.m[i], p[k][0], p[k][1]); if (a[0] * b[0] <= 0 && Math.abs(a[1]) < MAG.b && Math.abs(b[1]) < MAG.b) got[i].push(b[1]); a = b; } } };
+    for (const i of akt) for (let k = 0; k < n; k++) {
+      const ly = MAG.b * (2 * k + 1 - n) / n, m = S.m[i]; if (got[i].some(v => Math.abs(v - ly) < MAG.b / n)) continue;
+      const x = m.x - ly * Math.sin(m.a), y = m.y + ly * Math.cos(m.a);
+      let durch = 0;                          // Ende: zurück im eigenen Magneten oder dort, wo im anderen schon eine Linie verläuft
+      const st = (ax, ay, bx, by, j) => { if (j < 20) return false; for (const q of akt) { const a = lok(S.m[q], ax, ay), b = lok(S.m[q], bx, by); if (a[0] >= 0 || b[0] < 0 || Math.abs(b[1]) >= MAG.b) continue; if (q === i || durch++ || got[q].some(v => Math.abs(v - b[1]) < MAG.b / n)) return true; } return false; };
+      const v = spur(f, x, y, 1, 0.12, drin, st); let p = v.p; if (!v.zu) p = spur(f, x, y, -1, 0.12, drin, null).p.reverse().concat(p.slice(1)); notiere(p); L.push(p);
+    }
+    return L;
+  }
+  const linZahl = b => Math.min(24, Math.round(Math.abs(b) * einheit().f / S.ber * 24));
+  function linSpule(hh) {                     // rechte Hälfte rechnen, linke spiegeln; Anzahl ∝ B in der Mitte
+    const L = S.val.L, fe = eisen(), R = fe ? R_KERN : R_SP, bm = Math.abs(spB(0, 0)[0]), n = linZahl(bm), out = [], o = [0, 0];
+    const f = (x, y) => spuleF(x, y, L, fe, o), drin = (x, y) => x < X_SP + 3 && Math.abs(y) < hh + 2;
+    for (let k = 0; k < Math.ceil(n / 2); k++) {
+      const y = R * (n - 1 - 2 * k) / n, p = spur(f, 0, y, 1, 0.2, drin, (ax, ay, bx, by, j) => j > 3 && bx <= 0 ? [0, by] : false).p, q = p.map(([a, b]) => [-a, b]).reverse().concat(p.slice(1));
+      out.push(q); if (y > 1e-6) out.push(q.map(([a, b]) => [a, -b]));
+    }
+    return out;
+  }
+  function linMag(hh) {
+    const l = S.val.ML / 2, J = S.val.J, b = HM.B, out = [], drin = (x, y) => Math.abs(x) < X_MAG + 5 && Math.abs(y) < hh + 5;
+    if (S.lin === "M") { const n = Math.round(J * 1.0 / LIN_MT); for (let k = 0; k < n; k++) { const y = b * (2 * k + 1 - n) / n; out.push([[-l, y], [0, y], [l, y]]); } return out; }
+    if (S.lin === "B") {
+      const n = Math.max(1, Math.round(feldMag(0, 0).b[0] / LIN_MT)), f = (x, y) => feldMag(x, y).b;
+      for (let k = 0; k < n; k++) {
+        const y = b * (2 * k + 1 - n) / n, v = spur(f, 0, y, 1, 0.12, drin, (ax, ay, bx, by, j) => j > 20 && ax < 0 && bx >= 0 && Math.abs(by) < b); let p = v.p;
+        if (!v.zu) p = p.map(([q, w]) => [-q, w]).reverse().concat(p.slice(1)); out.push(p);
+      }
+      return out;
+    }
+    const f = (x, y) => feldMag(x, y).h, e = 0.004, hit = (ax, ay, bx, by, j) => j > 3 && Math.abs(bx + l) < 0.11 && Math.abs(by) < b ? [-l, by] : false;
+    for (const s of [1, -1]) {                // H beginnt am Nordpol: nach außen (s = 1) und in den Magneten hinein (s = −1)
+      const q = []; let sum = 0; for (let i = 0; i < 80; i++) { const y = b * (2 * i + 1 - 80) / 80, h = Math.max(0, s * f(l + s * e, y)[0]); sum += h / 80 / LIN_MT; q.push([y, sum]); }
+      const n = Math.round(sum); for (let k = 0; k < n; k++) {
+        const z = (k + 0.5) * sum / n, y = q.find(w => w[1] >= z)[0], v = spur(f, l + s * e, y, 1, 0.1, drin, hit), p = [[l, y]].concat(v.p); out.push(p);
+        if (!v.zu) out.push(p.map(([a, w]) => [-a, w]).reverse());
+      }
+    }
+    return out;
+  }
+
+  // ---------- Zeichenhilfen ----------
+  let c = ctx;
+  const sx = x => V.cx + x * V.px, sy = y => V.cy - y * V.px, wx = p => (p - V.cx) / V.px, wy = p => (V.cy - p) / V.px;
+  const F = px => px * S.fs * (isPhone() ? 0.92 : 1);
+  function rr(x, y, w, h, r) {
+    r = Math.max(0, Math.min(r, w / 2, h / 2)); c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r);
+    c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath();
+  }
+  // Text mit echten Indizes: "B_1" → B mit tiefgestellter 1
+  function teile(s, size, weight) {
+    const p = []; let w = 0; String(s).split(/(_[0-9A-Za-z]+)/).forEach(q => { if (!q) return; const t = q[0] === "_", f = (weight || 400) + " " + (t ? size * 0.72 : size) + "px " + FONT, z = t ? q.slice(1) : q; c.font = f; const b = c.measureText(z).width; p.push([z, t, f, b]); w += b; }); return { p, w };
+  }
+  function text(s, x, y, size, col, align, weight) {
+    const q = teile(s, size, weight); let cx = align === "center" ? x - q.w / 2 : align === "right" ? x - q.w : x;
+    c.fillStyle = col; c.textAlign = "left"; c.textBaseline = "middle"; for (const [z, t, f, b] of q.p) { c.font = f; c.fillText(z, cx, t ? y + size * 0.28 : y); cx += b; } return q.w;
+  }
+  function pill(s, x, y, size, col, align, weight, bg, rand) {
+    const w = teile(s, size, weight || 600).w + size * 0.8; let xx = align === "center" ? x - w / 2 : align === "right" ? x - w : x; xx = clamp(xx, 4, Math.max(4, V.w - w - 4));
+    rr(xx, y - size * 0.8, w, size * 1.6, size * 0.4); c.fillStyle = bg || "rgba(255,255,255,.92)"; c.fill(); if (rand) { c.strokeStyle = rand; c.lineWidth = 1.2; c.stroke(); }
+    text(s, xx + size * 0.4, y, size, col, "left", weight || 600); return w;
+  }
+  const line = p => { c.beginPath(); p.forEach((q, i) => i ? c.lineTo(q[0], q[1]) : c.moveTo(q[0], q[1])); };
+  function grad(x0, y0, x1, y1, st) { const g = c.createLinearGradient(x0, y0, x1, y1); st.forEach((s, i) => g.addColorStop(Array.isArray(s) ? s[0] : i / (st.length - 1), Array.isArray(s) ? s[1] : s)); return g; }
+  function schatten(fn, b) { c.save(); c.shadowColor = "rgba(20,30,45,.4)"; c.shadowBlur = b || 12; c.shadowOffsetX = 3; c.shadowOffsetY = 6; fn(); c.restore(); }
+  function pfeil(x1, y1, x2, y2, col, w, dash) {
+    const L = Math.hypot(x2 - x1, y2 - y1); if (L < 2) return; const ux = (x2 - x1) / L, uy = (y2 - y1) / L, hl = Math.min(w * 2.4 + 6, L * 0.7);
+    c.lineCap = "butt"; for (const [f, z] of [["rgba(255,255,255,.85)", 3], [col, 0]]) {
+      c.strokeStyle = f; c.fillStyle = f; c.lineWidth = w + z; if (dash) c.setLineDash([9, 6]); line([[x1, y1], [x2 - ux * hl * 0.9, y2 - uy * hl * 0.9]]); c.stroke(); c.setLineDash([]);
+      const e = z ? 1.6 : 0; c.beginPath(); c.moveTo(x2 + ux * e, y2 + uy * e); c.lineTo(x2 - ux * (hl + e) - uy * (hl * 0.5 + e), y2 - uy * (hl + e) + ux * (hl * 0.5 + e)); c.lineTo(x2 - ux * (hl + e) + uy * (hl * 0.5 + e), y2 - uy * (hl + e) - ux * (hl * 0.5 + e)); c.closePath(); c.fill();
+    }
+  }
+  function zeichneLinien(L, alle, start) {
+    c.strokeStyle = C_LINE; c.fillStyle = C_LINE; c.lineWidth = 1.5; c.lineJoin = "round"; c.lineCap = "round";
+    for (const p of L) {
+      if (p.length < 2) continue; line(p.map(q => [sx(q[0]), sy(q[1])])); c.stroke();
+      let s = 0, nx = start; for (let i = 1; i < p.length; i++) {
+        const d = Math.hypot(p[i][0] - p[i - 1][0], p[i][1] - p[i - 1][1]); s += d; if (s < nx || !d) continue; nx += alle;
+        const x = sx(p[i][0]), y = sy(p[i][1]), ux = (p[i][0] - p[i - 1][0]) / d, uy = -(p[i][1] - p[i - 1][1]) / d, h = 6.5;
+        c.beginPath(); c.moveTo(x + ux * h, y + uy * h); c.lineTo(x - ux * h - uy * h * .6, y - uy * h + ux * h * .6); c.lineTo(x - ux * h + uy * h * .6, y - uy * h - ux * h * .6); c.closePath(); c.fill();
+      }
+    }
+  }
+
+  // ---------- Geräte ----------
+  // Pole wie bei vielen Schulmagneten: Nordpol rot, Südpol silberweiß, immer mit Buchstaben
+  function nadel(r, w) {                      // Kompassnadel, Nordpol zeigt nach rechts (+x)
+    c.lineJoin = "round"; const dick = Math.max(0.6, r * 0.045);
+    c.fillStyle = D3() ? grad(0, -w, 0, w, ["#ff7a6b", "#d0211c", "#8f1210"]) : "#d0211c"; c.beginPath(); c.moveTo(r, 0); c.lineTo(0, -w); c.lineTo(0, w); c.closePath(); c.fill(); c.strokeStyle = "#7a100d"; c.lineWidth = dick; c.stroke();
+    c.fillStyle = D3() ? grad(0, -w, 0, w, ["#ffffff", "#dfe4ea", "#a9b3bf"]) : "#fff"; c.beginPath(); c.moveTo(-r, 0); c.lineTo(0, -w); c.lineTo(0, w); c.closePath(); c.fill(); c.strokeStyle = "#4a5563"; c.stroke();
+    c.fillStyle = D3() ? "#c9a227" : INK; c.beginPath(); c.arc(0, 0, Math.max(1, w * 0.45), 0, 7); c.fill();
+  }
+  let SPR = {};
+  function sprite(px) {                       // kleiner Kompass als Bild (Gehäuse und Nadel getrennt), für schnelle Nadelfelder
+    const dpr = window.devicePixelRatio || 1, key = px.toFixed(2) + S.view + dpr; if (SPR.key === key) return SPR; const alt = c, r = px, d = Math.ceil(r * 2 + 6);
+    const mk = fn => { const q = document.createElement("canvas"); q.width = q.height = Math.ceil(d * dpr); c = q.getContext("2d"); c.scale(dpr, dpr); c.translate(d / 2, d / 2); fn(); return q; };
+    const geh = mk(() => { if (!D3()) return; c.shadowColor = "rgba(20,30,45,.35)"; c.shadowBlur = 3 * dpr; c.shadowOffsetY = 1.5 * dpr; c.fillStyle = grad(-r, -r, r, r, ["#f1dfa4", "#b8922e"]); c.beginPath(); c.arc(0, 0, r, 0, 7); c.fill(); c.shadowColor = "transparent"; c.fillStyle = "#fbfcfd"; c.beginPath(); c.arc(0, 0, r * 0.86, 0, 7); c.fill(); });
+    const nad = mk(() => nadel(r * 0.8, r * 0.27)); c = alt; return SPR = { key, d, geh, nad };
+  }
+  function nadelfeld(f, schritt, x0, x1, y0, y1, frei, alpha, bogen) {
+    const q = sprite(schritt * 0.42 * V.px); c.save(); c.globalAlpha = alpha == null ? 1 : alpha;
+    for (let x = Math.ceil(x0 / schritt) * schritt; x <= x1; x += schritt) for (let y = Math.ceil(y0 / schritt) * schritt; y <= y1; y += schritt) {
+      if (!frei(x, y)) continue; const b = f(x, y), X = sx(x), Y = sy(y); c.drawImage(q.geh, X - q.d / 2, Y - q.d / 2, q.d, q.d); if (Math.hypot(b[0], b[1]) < 1e-6) continue;
+      c.save(); c.translate(X, Y); c.rotate(-Math.atan2(b[1], b[0])); c.drawImage(q.nad, -q.d / 2, -q.d / 2, q.d, q.d); c.restore();
+    }
+    c.restore();
+  }
+  function kompass(x, y, a, zu) {             // großer Kompass; zu: abgedeckt
+    const X = sx(x), Y = sy(y), r = Math.max(17, R_KOMP * V.px);
+    if (D3()) {
+      schatten(() => { c.fillStyle = grad(X - r, Y - r, X + r, Y + r, ["#fff0bd", "#d2aa42", "#8a6a18"]); c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill(); }, 10);
+      c.strokeStyle = "rgba(90,65,10,.7)"; c.lineWidth = 1; c.stroke(); c.fillStyle = grad(X, Y - r, X, Y + r, ["#ffffff", "#e6ebf1"]); c.beginPath(); c.arc(X, Y, r * 0.86, 0, 7); c.fill();
+    } else { c.fillStyle = "#fff"; c.strokeStyle = INK; c.lineWidth = 2.2; c.beginPath(); c.arc(X, Y, r * 0.95, 0, 7); c.fill(); c.stroke(); }
+    c.strokeStyle = "#8a95a3"; c.lineWidth = 1; for (let i = 0; i < 12; i++) { const w = i * Math.PI / 6, r1 = r * (i % 3 ? 0.77 : 0.71); line([[X + Math.cos(w) * r1, Y + Math.sin(w) * r1], [X + Math.cos(w) * r * 0.84, Y + Math.sin(w) * r * 0.84]]); c.stroke(); }
+    if (zu) { c.fillStyle = D3() ? grad(X - r, Y - r, X + r, Y + r, ["#8d99a8", "#56616f"]) : "#cfd6df"; c.beginPath(); c.arc(X, Y, r * 0.8, 0, 7); c.fill(); text("?", X, Y + 1, r * 1.05, D3() ? "#fff" : INK, "center", 700); return; }
+    if (a !== null) { c.save(); c.translate(X, Y); if (D3()) { c.save(); c.translate(1.5, 3); c.rotate(-a); c.globalAlpha = 0.22; c.fillStyle = "#000"; c.beginPath(); c.moveTo(r * .74, 0); c.lineTo(0, -r * .17); c.lineTo(-r * .74, 0); c.lineTo(0, r * .17); c.fill(); c.restore(); } c.rotate(-a); nadel(r * 0.74, r * 0.17); c.restore(); }
+    if (D3()) { c.save(); c.beginPath(); c.arc(X, Y, r * 0.86, 0, 7); c.clip(); c.fillStyle = "rgba(255,255,255,.33)"; c.beginPath(); c.ellipse(X - r * 0.25, Y - r * 0.5, r * 0.62, r * 0.3, -0.5, 0, 7); c.fill(); c.restore(); }
+  }
+  function stabmagnet(m, o) {                 // o: { nr, col, sel, geist, umriss, griff }
+    const l = MAG.L2 * V.px, b = MAG.b * V.px, X = sx(m.x), Y = sy(m.y); c.save(); c.translate(X, Y); c.rotate(-m.a); if (o.geist) c.globalAlpha = 0.28;
+    if (o.umriss) { c.setLineDash([8, 5]); c.strokeStyle = o.umriss; c.lineWidth = 3; c.fillStyle = "rgba(138,47,176,.08)"; rr(-l, -b, 2 * l, 2 * b, 3); c.fill(); c.stroke(); c.setLineDash([]); c.lineWidth = 2; line([[0, -b], [0, b]]); c.stroke(); }
+    else if (D3()) {
+      c.restore(); c.save(); c.translate(X, Y); if (o.geist) c.globalAlpha = 0.28; schatten(() => { c.rotate(-m.a); rr(-l, -b, 2 * l, 2 * b, 4); c.fillStyle = "#777"; c.fill(); }, 14); c.rotate(-m.a);
+      rr(-l, -b, 2 * l, 2 * b, 4); c.save(); c.clip(); c.fillStyle = grad(0, -b, 0, b, ["#ff8a78", [0.18, "#e23a2e"], [0.75, "#c02019"], "#7d110d"]); c.fillRect(0, -b, l, 2 * b); c.fillStyle = grad(0, -b, 0, b, ["#ffffff", [0.18, "#eef1f5"], [0.75, "#c6ced8"], "#87919d"]); c.fillRect(-l, -b, l, 2 * b);
+      c.fillStyle = "rgba(255,255,255,.35)"; c.fillRect(-l, -b * 0.78, 2 * l, b * 0.22); c.fillStyle = "rgba(0,0,0,.25)"; c.fillRect(-0.8, -b, 1.6, 2 * b); c.restore(); c.strokeStyle = "rgba(40,20,20,.6)"; c.lineWidth = 1; rr(-l, -b, 2 * l, 2 * b, 4); c.stroke();
+    } else { c.fillStyle = "#e4564b"; c.fillRect(0, -b, l, 2 * b); c.fillStyle = "#fff"; c.fillRect(-l, -b, l, 2 * b); c.strokeStyle = INK; c.lineWidth = 2; c.strokeRect(-l, -b, 2 * l, 2 * b); line([[0, -b], [0, b]]); c.stroke(); }
+    if (o.sel) { c.strokeStyle = o.col; c.lineWidth = 2.5; rr(-l - 4, -b - 4, 2 * l + 8, 2 * b + 8, 7); c.stroke(); }
+    c.restore(); c.save(); if (o.geist) c.globalAlpha = 0.28;
+    const f = b * 1.25, k = 0.68, tx = Math.cos(m.a) * l * k, ty = -Math.sin(m.a) * l * k, cu = o.umriss; text("N", X + tx, Y + ty, f, cu || (D3() ? "#fff" : INK), "center", 700); text("S", X - tx, Y - ty, f, cu || INK, "center", 700);
+    if (o.nr) { c.fillStyle = o.col; c.beginPath(); c.arc(X, Y, b * 0.72, 0, 7); c.fill(); c.strokeStyle = "#fff"; c.lineWidth = 1.5; c.stroke(); text(String(o.nr), X, Y + 0.5, b * 0.95, "#fff", "center", 700); }
+    c.restore();
+    if (o.griff) {                            
+      const g = griff(m), r = 13; c.strokeStyle = o.griff; c.lineWidth = 2; line([[X + g[2] * Math.cos(m.a) * (l + 3), Y - g[2] * Math.sin(m.a) * (l + 3)], [g[0], g[1]]]); c.stroke();
+      c.fillStyle = "#fff"; c.beginPath(); c.arc(g[0], g[1], r, 0, 7); c.fill(); c.stroke(); c.beginPath(); c.arc(g[0], g[1], r * 0.5, -0.4, 4.2); c.stroke();
+      const q = 4.2, ax = g[0] + Math.cos(q) * r * .5, ay = g[1] + Math.sin(q) * r * .5; c.fillStyle = o.griff; c.beginPath(); c.moveTo(ax + 5, ay - 1); c.lineTo(ax - 2, ay - 5); c.lineTo(ax - 2.5, ay + 3.5); c.closePath(); c.fill();
+    }
+  }
+  // Drehgriff vor dem Nordpol; ragt er dort aus dem Bild, sitzt er am Südpol (dritter Wert −1)
+  const griff = m => { const d = MAG.L2 * V.px + 22, p = s => [sx(m.x) + s * Math.cos(m.a) * d, sy(m.y) - s * Math.sin(m.a) * d, s], ok = q => q[0] > 12 && q[0] < V.w - 12 && q[1] > V.top + 8 && q[1] < V.h - 12, a = p(1), b = p(-1); return ok(a) || !ok(b) ? a : b; };
+  function hintergrund(platte) {
+    if (platte) {                             // Holzplatte über dem versteckten Magneten
+      c.fillStyle = D3() ? grad(0, 0, V.w, V.h, ["#ead6b2", "#dcc295", "#cfb07d"]) : "#f7f1e4"; c.fillRect(0, 0, V.w, V.h);
+      if (D3()) { c.strokeStyle = "rgba(120,80,30,.13)"; c.lineWidth = 1.4; for (let i = 0; i < 26; i++) { const y = (i + 0.5) * V.h / 26; c.beginPath(); for (let x = 0; x <= V.w + 20; x += 20) { const yy = y + Math.sin(x / 140 + i * 1.7) * 4 + Math.sin(x / 47 + i) * 1.3; x ? c.lineTo(x, yy) : c.moveTo(x, yy); } c.stroke(); } }
+      return;
+    }
+    if (D3()) { c.fillStyle = grad(0, 0, 0, V.h, ["#eef2f6", "#d9e0e9"]); c.fillRect(0, 0, V.w, V.h); } else { c.fillStyle = "#fbfcfd"; c.fillRect(0, 0, V.w, V.h); }
+  }
+  function massstab(cm, pfeilText) {          // Maßstabsbalken unten links, dazu der Maßstab der Feldpfeile
+    const f = F(12), w = cm * V.px, x = 14, y = V.h - 14, bw = Math.max(w, pfeilText ? teile(pfeilText, f, 600).w : 0) + 16;
+    c.fillStyle = "rgba(255,255,255,.88)"; rr(6, y - f * (pfeilText ? 3.9 : 1.9), bw, f * (pfeilText ? 3.9 : 1.9) + 8, 6); c.fill();
+    c.strokeStyle = INK; c.lineWidth = 2.5; c.lineCap = "butt"; line([[x, y - 5], [x, y + 3]]); c.stroke(); line([[x, y - 1], [x + w, y - 1]]); c.stroke(); line([[x + w, y - 5], [x + w, y + 3]]); c.stroke(); text(cm + " cm", x + w / 2, y - f * 0.95, f, INK, "center", 600);
+    if (pfeilText) text(pfeilText, x, y - f * 2.7, f, INK, "left", 600);
+  }
+
+  // ---------- Bildaufteilung ----------
+  let PL = null, SZ = null;                  // Diagramm und Szenenrechteck
+  const lagen = () => S.scene === "spule" || S.scene === "mag";
+  function layout() {
+    const ph = isPhone(), nop = document.body.classList.contains("nopanel"); V.top = ph ? (nop ? 104 : 52) : 58;
+    if (!lagen()) { V.px = Math.min(V.w / VIEW_W, (V.h - V.top) / VIEW_H); V.cx = V.w / 2; V.cy = V.top + (V.h - V.top) / 2; V.hw = V.w / 2 / V.px; V.hh = (V.h - V.top) / 2 / V.px; SZ = { x:0, y:0, w:V.w, h:V.h }; PL = null; return; }
+    const X = S.scene === "spule" ? X_SP : X_MAG, dia = $("cbDia").checked, y0 = ph && S.scene === "spule" ? V.top + 50 : V.top - 4, hs = dia ? (V.h - y0) * 0.54 : V.h - y0;
+    const l = 6 + F(40), w = V.w - 6 - 16 - l; V.px = w / (2 * X); V.cx = l + w / 2; V.cy = y0 + hs / 2; V.hw = X; V.hh = hs / 2 / V.px; SZ = { x:0, y:y0, w:V.w, h:hs };
+    PL = dia ? { x:l, y:y0 + hs + F(42), w, h:V.h - (y0 + hs) - F(42) - F(20) - 8, ry:y0 + hs } : null;
+  }
+  // Diagramm mit fester Skala; die x-Achse liegt genau unter der Szene (gleicher Maßstab)
+  function plot(o) {
+    const p = PL, f = F(11.5), X = x => V.cx + x * V.px, Y = v => p.y + p.h - (v - o.y0) / (o.y1 - o.y0) * p.h; c.save(); rr(6, p.ry, V.w - 12, V.h - p.ry - 5, 8); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = "#d5dbe3"; c.lineWidth = 1; c.stroke(); c.restore();
+    text(o.title, 16, p.ry + F(12), F(12.5), "#1F4E79", "left", 700); text(o.yl, 16, p.ry + F(29), f, INK, "left", 600);
+    const ys = p.h < F(110) ? o.ys * 2 : o.ys, n0 = Math.ceil(o.y0 / ys - 1e-9), xm = Math.floor(o.xm / o.xs) * o.xs; c.lineWidth = 1; c.lineCap = "butt";
+    for (let x = -xm; x <= xm; x += o.xs) { c.strokeStyle = "#e6eaf0"; line([[X(x), p.y], [X(x), p.y + p.h]]); c.stroke(); if (X(x) < p.x + p.w - f * 5 && (o.xs * V.px > f * 2 || Math.abs(x / o.xs) % 2 === 0)) text(de(x, 0), X(x), p.y + p.h + f * 0.95, f, MUT, "center"); }
+    for (let i = n0; i * ys <= o.y1 * 1.0001; i++) { const v = i * ys; c.strokeStyle = "#e6eaf0"; line([[p.x, Y(v)], [p.x + p.w, Y(v)]]); c.stroke(); text(de(v, ys < 1 ? 1 : 0), p.x - 6, Y(v), f, MUT, "right"); }
+    c.strokeStyle = "#4a5563"; c.lineWidth = 1.6; line([[p.x, Y(0)], [p.x + p.w, Y(0)]]); c.stroke(); line([[X(0), p.y], [X(0), p.y + p.h]]); c.stroke(); text("x in cm", p.x + p.w + 6, p.y + p.h + f * 0.95, f, INK, "right", 600);
+    return { X, Y };
+  }
+  function imPlot(fn) { const p = PL; c.save(); c.beginPath(); c.rect(p.x, p.y - 1, p.w, p.h + 2); c.clip(); fn(); c.restore(); }
+  function kurve(q, pts, st, w) { c.strokeStyle = st.c; c.lineWidth = w; c.lineJoin = "round"; c.lineCap = "round"; c.setLineDash(st.d); line(pts.map(([x, v]) => [q.X(x), clamp(q.Y(v), -500, V.h + 500)])); c.stroke(); c.setLineDash([]); }
+  function punkt(x, y, col) { c.fillStyle = "#fff"; c.beginPath(); c.arc(x, y, 6.5, 0, 7); c.fill(); c.fillStyle = col; c.beginPath(); c.arc(x, y, 4.6, 0, 7); c.fill(); }
+
+  // ---------- Reiter 1: zwei Magnete ----------
+  const sumAn = () => S.teach ? $("cbSum").checked && !(S.pred.on && !S.pred.shown) : S.pred.shown, vorhersage = () => S.pred.on && !S.pred.shown;
+  const ND = { a:0, v:0, init:false };       // schwingende Nadel des großen Kompasses
+  const ziel = () => { const b = S.scene === "ver" ? feldVer(S.ver.c.x, S.ver.c.y) : feldErf(S.probe.x, S.probe.y); return Math.hypot(b[0], b[1]) < 1e-6 ? ND.a : Math.atan2(b[1], b[0]); };
+  const frei = (x, y, r) => S.m.every(m => { const dx = x - m.x, dy = y - m.y, co = Math.cos(m.a), si = Math.sin(m.a); return Math.abs(dx * co + dy * si) > MAG.L2 + r || Math.abs(-dx * si + dy * co) > MAG.b + r; });
+  function drawErf() {
+    hintergrund(); const p = S.probe, vor = vorhersage(), on = [S.welche & 1, S.welche & 2];
+    if ($("cbLin").checked && !vor) zeichneLinien(linien(["e", S.welche, erdeAn(), V.hw.toFixed(1), V.hh.toFixed(1), JSON.stringify(S.m)].join(), linErf), 7, 3);
+    if ($("cbNad").checked && !vor) nadelfeld((x, y) => feldErf(x, y), 2, -V.hw + 0.6, V.hw - 0.6, -V.hh + 0.6, V.hh - 0.8, (x, y) => frei(x, y, 0.75) && Math.hypot(x - p.x, y - p.y) > R_KOMP + 0.9);
+    S.m.forEach((m, i) => stabmagnet(m, { nr:i + 1, col:i ? C2 : C1, geist:!on[i], sel:!vor && S.sel === i, griff:!vor && (i ? C2 : C1) }));
+    kompass(p.x, p.y, vor ? null : ND.a, vor);
+    const X = sx(p.x), Y = sy(p.y), pf = $("cbPf").checked, sum = sumAn(), b = [0, 1].map(i => einzel(i, p.x, p.y)), g = feldErf(p.x, p.y), f = F(14), zs = Math.abs(b[0][0] * b[1][1] - b[0][1] * b[1][0]) < 0.17 * Math.hypot(...b[0]) * Math.hypot(...b[1]) && S.welche === 3, k = PF * V.px, Q = v => [X + v[0] * k, Y - v[1] * k];
+    // liegen beide Pfeile fast auf einer Linie, werden sie seitlich versetzt gezeichnet
+    const vz = i => { if (!zs) return [0, 0]; const L = Math.hypot(...b[0]) || 1, s = (i ? 11 : -11) / L; return [b[0][1] * s, b[0][0] * s]; };
+    const schild = (s, q, col) => { const L = Math.hypot(q[0] - X, q[1] - Y) || 1; pill(s, clamp(q[0] + (q[0] - X) / L * f * (s.length > 2 ? 2.3 : 1.1), 14, V.w - 14), clamp(q[1] + (q[1] - Y) / L * f * 1.1, 14, V.h - 14), f, "#fff", "center", 700, col); };
+    if (pf && sum && S.welche === 3 && !zs) { c.strokeStyle = "#7b8794"; c.lineWidth = 1.6; c.setLineDash([5, 5]); const z = Q([b[0][0] + b[1][0], b[0][1] + b[1][1]]); line([Q(b[0]), z, Q(b[1])]); c.stroke(); c.setLineDash([]); }
+    if (sum) { const q = Q(g); pfeil(X, Y, q[0], q[1], CB, 6); }
+    if (pf) [0, 1].forEach(i => { if (on[i]) { const q = Q(b[i]), z = vz(i); pfeil(X + z[0], Y + z[1], q[0] + z[0], q[1] + z[1], i ? C2 : C1, 4); } });
+    if (S.pred.on) { const L = 5.2 * V.px, q = [X + Math.cos(S.pred.a) * L, Y - Math.sin(S.pred.a) * L]; pfeil(X, Y, q[0], q[1], CV, 4, true); if (vor) { c.fillStyle = "#fff"; c.strokeStyle = CV; c.lineWidth = 3; c.beginPath(); c.arc(q[0], q[1], 12, 0, 7); c.fill(); c.stroke(); c.fillStyle = CV; c.beginPath(); c.arc(q[0], q[1], 5, 0, 7); c.fill(); } }
+    if (pf) [0, 1].forEach(i => { if (on[i]) { const q = Q(b[i]), z = vz(i); schild(String(i + 1), [q[0] + z[0] * 1.3, q[1] + z[1] * 1.3], i ? C2 : C1); } }); if (sum) schild(S.teach ? "B" : "beide", Q(g), CB);
+    if (S.pred.on && S.pred.shown) { const L = 6.6 * V.px; pill("Vermutung", clamp(X + Math.cos(S.pred.a) * L, 50, V.w - 50), clamp(Y - Math.sin(S.pred.a) * L, 14, V.h - 14), F(12), CV, "center", 700); }
+    if (vor) pill(isPhone() ? "Drehe den violetten Pfeil" : "Drehe den violetten Pfeil: Wohin zeigt der Nordpol der Nadel?", V.w / 2, V.h - F(isPhone() ? 84 : 16), F(13.5), "#fff", "center", 700, CV);
+    if (erdeAn()) { const x = V.w - 34, y = V.top + 62; pfeil(x, y + 26, x, y - 22, "#4a5563", 3); text("Nord", x, y + 38, F(12), INK, "center", 700); }
+    massstab(5, pf || sum ? "Pfeil: 1 cm ≙ 0,5 mT" : null);
+  }
+
+  // ---------- Reiter 2: versteckter Magnet ----------
+  function raetsel(n) {                       // feste Zufallsfolge: Rätsel Nr. n ist auf jedem Gerät gleich
+    let s = (n * 2654435761) >>> 0; const r = () => { s = (s + 0x6D2B79F5) >>> 0; let t = s; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; };
+    return { x:Math.round((r() * 2 - 1) * 14) / 2, y:Math.round((r() * 2 - 1) * 9) / 2, a:norm(Math.round(r() * 24) * 15 * G) };
+  }
+  function neuesRaetsel(n) { S.ver = { nr:clamp(n, 1, 99), m:raetsel(clamp(n, 1, 99)), nadeln:[], c:{ x:-12, y:0 }, g:{ x:0, y:0, a:0 }, gOn:false, auf:false }; S.val.vrot = 0; ND.a = ziel(); ND.v = 0; }
+  function drawVer() {
+    hintergrund(true); const v = S.ver, zeig = v.auf || (S.teach && $("cbLsg").checked);
+    if (zeig) { nadelfeld(feldVer, 2, -V.hw + 0.6, V.hw - 0.6, -V.hh + 0.6, V.hh - 0.8, (x, y) => Math.hypot(x - v.c.x, y - v.c.y) > R_KOMP + 0.8, 0.38); stabmagnet(v.m, {}); }
+    v.nadeln.forEach(n => { const l = 0.95 * V.px, X = sx(n.x), Y = sy(n.y), dx = Math.cos(n.a) * l, dy = -Math.sin(n.a) * l; c.lineCap = "round"; c.strokeStyle = "rgba(255,255,255,.75)"; c.lineWidth = 6; line([[X - dx, Y - dy], [X + dx, Y + dy]]); c.stroke(); c.strokeStyle = "#39434f"; c.lineWidth = 2.6; line([[X - dx, Y - dy], [X, Y]]); c.stroke(); pfeil(X, Y, X + dx, Y + dy, "#c41c16", 2.6); });
+    if (v.gOn) stabmagnet(v.g, { umriss:CV, griff:!v.auf && CV }); kompass(v.c.x, v.c.y, ND.a, false);
+    if (!v.nadeln.length && !v.auf) pill(isPhone() ? "Kompass verschieben, Nadel einzeichnen" : "Unter der Platte liegt ein Magnet. Verschiebe den Kompass und zeichne die Nadel ein.", V.w / 2, V.top + F(18), F(13), INK, "center", 600);
+    pill("Rätsel " + v.nr, isPhone() ? 8 : 12, isPhone() ? V.h - F(66) : 30, F(isPhone() ? 12 : 15), INK, "left", 700); massstab(5);
+  }
+
+  // ---------- Reiter 3: Spule ----------
+  const einheit = () => S.gr === "B" ? { u:"mT", max:S.ber, f:1 } : { u:"kA/m", max:S.ber, f:H_MT };
+  function hallWert() { const h = S.hall, b = spB(h.x, h.y)[0]; return { b, v:b * einheit().f, ol:Math.abs(b * einheit().f) > einheit().max * 1.0001 }; }
+  const anz = v => { const m = einheit().max; return de(v, m < 10 ? 2 : m < 100 ? 1 : 0); };
+  function spKurve() {
+    const key = [S.val.L, S.kern, S.hall.y.toFixed(2)].join(); if (spKurve.key !== key) {
+      const L = S.val.L, y = S.hall.y, fe = eisen(), xs = [], K = fe ? kern(L) : null; for (let i = 0; i <= 176; i++) { const x = -X_SP + i * 0.25; if (Math.abs(Math.abs(x) - L / 2) > 0.01) xs.push(x); } if (fe && Math.abs(y) < R_KERN) for (const s of [-1, 1]) xs.push(s * (L / 2 - 0.001), s * (L / 2 + 0.001)); xs.sort((a, b) => a - b);
+      spKurve.k = xs.map(x => { const b = spuleF(x, y, L, fe, [0, 0])[0]; let h = b; if (fe && imKern(x, y)) { const q = clamp((x + L / 2) / K.w - 0.5, 0, NS - 1), i = Math.min(NS - 2, Math.floor(q)); h = (K.J[i] + (K.J[i + 1] - K.J[i]) * (q - i)) / (MU_R - 1); } return [x, b, h]; }); spKurve.key = key;
+    } return spKurve.k;
+  }
+  const kernName = { luft:"ohne Kern", alu:"Aluminium", eisen:"Eisen" }, spName = () => S.val.N + " Wdg., " + de(S.val.I * S.pol, 1) + " A, " + S.val.L + " cm" + (S.kern === "luft" ? "" : ", " + kernName[S.kern]);
+  function geraet(x, y, w, h, titel, wert, col, knopf) {
+    if (D3()) { schatten(() => { rr(x, y, w, h, 9); c.fillStyle = grad(x, y, x, y + h, ["#f3f5f8", "#cfd6de", "#a9b2be"]); c.fill(); }, 8); c.strokeStyle = "#76818f"; c.lineWidth = 1; rr(x, y, w, h, 9); c.stroke(); } else { rr(x, y, w, h, 9); c.fillStyle = "#fff"; c.fill(); c.strokeStyle = INK; c.lineWidth = 1.6; c.stroke(); }
+    const kw = knopf == null ? 0 : h - 6; text(titel, x + 8, y + 9.5, 11, "#3c4754", "left", 600); rr(x + 6, y + 18, w - 12 - kw, h - 24, 4); c.fillStyle = D3() ? "#0b120d" : "#eef2f7"; c.fill(); text(wert, x + w - 12 - kw, y + 18 + (h - 24) / 2 + 1, 16, D3() ? col : INK, "right", 700);
+    if (knopf != null) { const kx = x + w - kw / 2 - 2, ky = y + h / 2 + 3, r = h * 0.3, a = (-135 + 270 * knopf) * G; c.fillStyle = D3() ? grad(kx - r, ky - r, kx + r, ky + r, ["#8a8f96", "#2d3239", "#0d0f12"]) : "#fff"; c.beginPath(); c.arc(kx, ky, r, 0, 7); c.fill(); if (!D3()) { c.strokeStyle = INK; c.lineWidth = 1.5; c.stroke(); } c.strokeStyle = D3() ? "#fff" : INK; c.lineWidth = 2.4; c.lineCap = "round"; line([[kx + Math.sin(a) * r * .25, ky - Math.cos(a) * r * .25], [kx + Math.sin(a) * r * .8, ky - Math.cos(a) * r * .8]]); c.stroke(); }
+  }
+  function windungen(vorn) {
+    const L = S.val.L, n = S.val.N / 10, pro = Math.floor(L / 0.62), lag = Math.ceil(n / pro), r = 0.29 * V.px, I = S.val.I * S.pol; let k = 0;
+    if (!vorn) { const x0 = sx(-L / 2), w = L * V.px, y0 = sy(R_SP), h = 2 * R_SP * V.px; if (D3()) { c.fillStyle = grad(0, y0, 0, y0 + h, ["#a9673a", [0.25, "#d9a476"], [0.6, "#c08555"], "#7d431d"]); c.globalAlpha = 0.45; c.fillRect(x0, y0, w, h); c.globalAlpha = 0.35; c.strokeStyle = "#5a2c0e"; c.lineWidth = 1; const m = Math.min(n, pro); for (let i = 0; i < m; i++) { const x = x0 + w * (i + 0.5) / m; c.beginPath(); c.ellipse(x, y0 + h / 2, V.px * 0.45, h / 2, 0, Math.PI / 2, Math.PI * 1.5); c.stroke(); } c.globalAlpha = 1; } return; }
+    for (let q = 0; q < lag; q++) { const m = Math.min(pro, n - k); k += m; for (let i = 0; i < m; i++) for (const s of [1, -1]) {
+      const X = sx(-L / 2 + L * (i + 0.5) / m), Y = sy(s * (R_SP + 0.31 + q * 0.6)); c.fillStyle = D3() ? grad(X - r, Y - r, X + r, Y + r, ["#ffd2a8", "#d07f3e", "#7a3d12"]) : "#fff"; c.beginPath(); c.arc(X, Y, r, 0, 7); c.fill(); c.strokeStyle = D3() ? "#5a2c0e" : INK; c.lineWidth = 1; c.stroke();
+      if (!I || r < 2.6) continue; c.strokeStyle = c.fillStyle = "#1a0d04"; const e = r * 0.5; if (s * I > 0) { c.beginPath(); c.arc(X, Y, r * 0.32, 0, 7); c.fill(); } else { c.lineWidth = Math.max(1, r * 0.25); line([[X - e, Y - e], [X + e, Y + e]]); c.stroke(); line([[X - e, Y + e], [X + e, Y - e]]); c.stroke(); } } }
+    return lag;
+  }
+  function drawSpule() {
+    hintergrund(); const L = S.val.L, h = S.hall, bB = spB(0, 0)[0], X0 = sx(-L / 2), wK = L * V.px, e = einheit(), W = hallWert(); c.save(); c.beginPath(); c.rect(SZ.x, SZ.y, SZ.w, SZ.h); c.clip();
+    windungen(false);
+    if (S.kern !== "luft") { const y0 = sy(R_KERN), hK = 2 * R_KERN * V.px, fe = eisen(); c.fillStyle = D3() ? grad(0, y0, 0, y0 + hK, fe ? ["#6b747f", [0.25, "#c3cbd4"], [0.6, "#8f99a5"], "#474f59"] : ["#b9c1ca", [0.25, "#ffffff"], [0.6, "#dfe4ea"], "#9aa4af"]) : fe ? "#c3cad3" : "#eef1f5"; c.fillRect(X0, y0, wK, hK); c.strokeStyle = "#4a5563"; c.lineWidth = 1.2; c.strokeRect(X0, y0, wK, hK); }
+    if ($("cbLin").checked && Math.abs(bB) > 1e-6) {
+      let l = linien(["s", L, S.kern, linZahl(bB), V.hh.toFixed(1)].join(), () => linSpule(V.hh)); if (bB < 0) l = l.map(p => p.slice().reverse());
+      if (S.gr === "H" && eisen()) { c.save(); c.beginPath(); c.rect(0, SZ.y, V.w, SZ.h); c.rect(X0 + wK, sy(R_KERN), -wK, 2 * R_KERN * V.px); c.clip("evenodd"); zeichneLinien(l, 7, 3); c.restore(); } else zeichneLinien(l, 7, 3);
+    }
+    if ($("cbNad").checked && S.val.I) nadelfeld((x, y) => spB(x, y), 2, -X_SP, X_SP, -V.hh + 0.8, wy(SZ.y) - 0.8, (x, y) => !(Math.abs(x) < L / 2 + 0.8 && Math.abs(y) < R_SP + 2.6 && Math.abs(y) > R_SP - 0.8) && !(S.kern !== "luft" && Math.abs(x) < L / 2 + 0.8 && Math.abs(y) < R_KERN + 0.8) && Math.abs(y - h.y) > 0.8);
+    windungen(true);
+    if (S.kern !== "luft") pill(kernName[S.kern] + (eisen() && S.gr === "H" ? ": H fast 0" : ""), sx(0), sy(R_KERN - 0.75), F(12), INK, "center", 600);
+    // Hall-Sonde
+    const X = sx(h.x), Y = sy(h.y), li = S.kern !== "luft" && h.x < 0, xe = li ? -20 : V.w + 20, d = li ? -1 : 1, st = D3() ? grad(0, Y - 5, 0, Y + 5, ["#8b95a1", "#e8ecf1", "#5b6470"]) : "#fff";
+    c.fillStyle = st; c.strokeStyle = "#39434f"; c.lineWidth = 1.2; c.beginPath(); c.rect(Math.min(X + 6 * d, xe), Y - 4.5, Math.abs(xe - X - 6 * d), 9); c.fill(); c.stroke(); rr(X - 7, Y - 7, 14, 14, 3); c.fillStyle = D3() ? grad(X - 7, Y - 7, X + 7, Y + 7, ["#3d6b4c", "#1e3a28"]) : "#fff"; c.fill(); c.stroke(); c.fillStyle = "#ffcf3a"; c.fillRect(X - 3, Y - 3, 6, 6);
+    c.strokeStyle = "rgba(31,78,121,.55)"; c.lineWidth = 2; c.beginPath(); c.arc(X, Y, 16, 0, 7); c.stroke();
+    c.restore(); const ph = isPhone(), gy = ph ? V.top + 2 : 7, gw = ph ? Math.min(168, (V.w - 24) / 2) : 162, gh = 46; geraet(8, gy, gw, gh, "Netzgerät", de(S.val.I * S.pol, 1) + " A", "#6dff8b", S.val.I / 5); geraet(14 + gw, gy, gw - 10, gh, S.gr === "B" ? "Hall-Sonde: B" : "Hall-Sonde: B/µ_0", W.ol ? "Überlauf" : anz(W.v) + " " + e.u, W.ol ? "#ff8a78" : "#ffd84a");
+    const f = F(11.5); pill("1 Kreis ≙ 10 Windungen", V.w - 8, SZ.y + SZ.h - f * 1.2, f, MUT, "right", 600); { const w5 = 5 * V.px, y = SZ.y + SZ.h - 9; c.fillStyle = "rgba(255,255,255,.88)"; rr(6, y - f * 1.7, w5 + 16, f * 1.7 + 6, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; line([[14, y], [14 + w5, y]]); c.stroke(); text("5 cm", 14 + w5 / 2, y - f * 0.85, f, INK, "center", 600); }
+    if (!PL) return;
+    const neg = S.val.I * S.pol < 0, m = e.max, ps = m / 5, k = S.gr === "B" ? 1 : 2, ort = Math.abs(h.y) < 0.05 ? "auf der Achse" : de(Math.abs(h.y), 1) + " cm neben der Achse", b0 = B0(), fk = e.f;
+    const q = plot({ y0:neg ? -m : -ps, y1:neg ? ps : m, ys:ps, xm:X_SP, xs:5, yl:S.gr + " in " + e.u, title:(S.gr === "B" ? "Flussdichte " : "Magnetische Feldstärke ") + ort });
+    imPlot(() => {
+      c.fillStyle = S.kern === "luft" ? "rgba(208,127,62,.12)" : "rgba(110,125,145,.18)"; c.fillRect(q.X(-L / 2), PL.y, L * V.px, PL.h); S.merk.forEach((r, i) => kurve(q, r.k.map(p => [p[0], p[k] * r.b * fk]), KURVE[i], 2.2));
+      if (!eisen() && S.val.I) { c.strokeStyle = "#2E7D32"; c.lineWidth = 2; c.setLineDash([7, 5]); line([[q.X(-L / 2), q.Y(b0 * fk)], [q.X(L / 2), q.Y(b0 * fk)]]); c.stroke(); c.setLineDash([]); }
+      kurve(q, spKurve().map(p => [p[0], p[k] * b0 * fk]), { c:INK, d:[] }, 3); if (!W.ol) punkt(q.X(h.x), q.Y(W.v), "#d08a00");
+    });
+    const lg = S.merk.map((r, i) => [r.name, KURVE[i]]).concat([[spName(), { c:INK, d:[] }]]); if (!eisen() && S.val.I) lg.push(["lange Spule: " + sig(Math.abs(b0) * fk, 3) + " " + e.u, { c:"#2E7D32", d:[7, 5] }]); legendeOben(lg);
+    if (Math.max(...spKurve().map(p => Math.abs(p[k] * b0 * fk))) > m * 1.001) pill("Messbereich überschritten", V.cx, PL.y + PL.h * 0.5, F(12.5), "#8a1c12", "center", 700, "#ffe9e6", "#e5a59d");
+  }
+  // Legende neben dem Diagrammtitel, damit sie keine Kurve verdeckt
+  function legendeOben(r) {
+    const f = F(11), y = PL.ry + F(12); let x = V.w - 18; const lim = 16 + F(isPhone() ? 190 : 230); let zeile = 0;
+    for (let i = r.length - 1; i >= 0; i--) { const w = teile(r[i][0], f, 600).w; if (x - w - 34 < (zeile > 1 ? 16 : zeile ? 16 + F(70) : lim) && x < V.w - 18.5) { zeile++; x = V.w - 18; } const yy = y + zeile * F(17); if (zeile > 1) { c.fillStyle = "rgba(255,255,255,.88)"; c.fillRect(x - w - 34, yy - f * 0.8, w + 38, f * 1.6); } text(r[i][0], x, yy, f, INK, "right", 600); c.strokeStyle = r[i][1].c; c.lineWidth = 3; c.setLineDash(r[i][1].d); line([[x - w - 30, yy], [x - w - 6, yy]]); c.stroke(); c.setLineDash([]); x -= w + 44; }
+  }
+
+  // ---------- Reiter 4: Magnetisierung ----------
+  function drawMag() {
+    hintergrund(); const l = S.val.ML / 2, p = S.mp, w = feldMag(p.x, p.y); c.save(); c.beginPath(); c.rect(SZ.x, SZ.y, SZ.w, SZ.h); c.clip();
+    const X0 = sx(-l), Y0 = sy(HM.B), bw = l * V.px, bh = 2 * HM.B * V.px; if (D3()) schatten(() => { rr(X0, Y0, 2 * bw, bh, 5); c.fillStyle = "#999"; c.fill(); }, 14); c.save(); rr(X0, Y0, 2 * bw, bh, 5); c.clip(); c.fillStyle = D3() ? grad(0, Y0, 0, Y0 + bh, ["#f7f9fb", "#e6eaef", "#c7ced7"]) : "#fff"; c.fillRect(X0, Y0, bw, bh); c.fillStyle = D3() ? grad(0, Y0, 0, Y0 + bh, ["#ffc4bb", "#f3a197", "#dc7d72"]) : "#f7b8b0"; c.fillRect(X0 + bw, Y0, bw, bh); c.restore(); c.strokeStyle = "#5a3a38"; c.lineWidth = 1.4; rr(X0, Y0, 2 * bw, bh, 5); c.stroke();
+    const f = Math.min(F(26), bh * 0.28); text("S", X0 + f * 0.7, Y0 + bh - f * 0.7, f, "#39434f", "center", 700); text("N", X0 + 2 * bw - f * 0.7, Y0 + bh - f * 0.7, f, "#8f1210", "center", 700);
+    if (S.lin !== "0") zeichneLinien(linien(["m", S.lin, S.val.J, S.val.ML, V.hh.toFixed(1)].join(), () => linMag(V.hh)), 5, S.lin === "M" ? l * 0.9 : 1.6);
+    const X = sx(p.x), Y = sy(p.y), k = V.px / 100, n = F(15), t = F(13), mt = w.m * k, hx = w.h[0] * k, hy = -w.h[1] * k, bx = w.b[0] * k, by = -w.b[1] * k;
+    const nam = (s, x, y, col, d) => pill(s, x, y, t, "#fff", d, 700, col); c.strokeStyle = "#fff"; c.lineWidth = 5; c.beginPath(); c.arc(X, Y, 9, 0, 7); c.stroke(); c.strokeStyle = INK; c.lineWidth = 2.2; c.stroke();
+    if (w.m) { pfeil(X, Y - n, X + mt, Y - n, CM, 4); pfeil(X + mt, Y - 2 * n, X + mt + hx, Y - 2 * n + hy, CH, 4); nam("µ_0·M", X - 6, Y - n * 1.25, CM, "right"); nam("µ_0·H", X + mt + 8, Y - 2.35 * n, CH, "left"); } else { pfeil(X, Y - n, X + hx, Y - n + hy, CH, 4); if (Math.hypot(hx, hy) > 4) nam("µ_0·H", X + hx / 2, Y - n * 1.9 + Math.min(0, hy), CH, "center"); }
+    pfeil(X, Y, X + bx, Y + by, CB, 5); nam("B", X + bx + (bx < 0 ? -10 : 10), Y + by + 2, CB, bx < 0 ? "right" : "left"); c.restore();
+    { const g = F(11.5), w1 = V.px, y = SZ.y + SZ.h - 9, s = "Pfeil: 1 cm ≙ 100 mT" + (S.lin === "0" ? "" : ",  1 Linie ≙ 40 mT"); c.fillStyle = "rgba(255,255,255,.88)"; rr(6, y - g * 1.7, 2 * w1 + teile(s, g, 600).w + 34, g * 1.7 + 6, 5); c.fill(); c.strokeStyle = INK; c.lineWidth = 2.5; line([[14, y], [14 + 2 * w1, y]]); c.stroke(); text("2 cm", 14 + w1, y - g * 0.85, g, INK, "center", 600); text(s, 14 + 2 * w1 + 12, y - g * 0.5, g, INK, "left", 600); }
+    if (!PL) return; const y = p.y, xs = []; for (let i = 0; i <= 280; i++) { const x = -X_MAG + i * 0.1; if (Math.abs(Math.abs(x) - l) > 0.01) xs.push(x); } for (const s of [-1, 1]) xs.push(s * (l - 0.0005), s * (l + 0.0005)); xs.sort((a, b) => a - b); const D = xs.map(x => [x, feldMag(x, y)]);
+    const q = plot({ y0:-600, y1:1000, ys:200, xm:X_MAG, xs:2, yl:"in mT (Anteil in Magnetrichtung)", title:Math.abs(y) < 0.05 ? "Auf der Magnetachse" : de(Math.abs(y), 1) + " cm neben der Magnetachse" });
+    const sM = { c:CM, d:[3, 5] }, sH = { c:CH, d:[10, 5] }, sB = { c:CB, d:[] }; imPlot(() => { c.fillStyle = "rgba(110,125,145,.14)"; c.fillRect(q.X(-l), PL.y, 2 * l * V.px, PL.h); kurve(q, D.map(d => [d[0], d[1].m]), sM, 3); kurve(q, D.map(d => [d[0], d[1].h[0]]), sH, 2.6); kurve(q, D.map(d => [d[0], d[1].b[0]]), sB, 3); punkt(q.X(p.x), q.Y(w.m), CM); punkt(q.X(p.x), q.Y(w.h[0]), CH); punkt(q.X(p.x), q.Y(w.b[0]), CB); });
+    legendeOben([["µ_0·M", sM], ["µ_0·H", sH], ["B", sB]]);
+  }
+  function draw() { if (!V.w) return; c = ctx; layout(); c.clearRect(0, 0, V.w, V.h); ({ erf:drawErf, ver:drawVer, spule:drawSpule, mag:drawMag })[S.scene](); }
+
+  // ---------- Bedienfeld ----------
+  const tab = r => "<table>" + r.map(q => "<tr><td>" + q[0] + "</td><td>" + q[1] + "</td></tr>").join("") + "</table>", grad0 = a => Math.round(Math.abs(norm(a)) / G);
+  function verUrteil() {
+    const v = S.ver, d = Math.hypot(v.g.x - v.m.x, v.g.y - v.m.y), a = grad0(v.g.a - v.m.a); return { d, a, pole:a > 90, ri:a > 90 ? 180 - a : a };
+  }
+  function showOut() {
+    let h = "", ok = true; const sc = S.scene, p = S.probe, r1 = v => sig(v, 3) + " mT";
+    if (sc === "erf") {
+      if (vorhersage()) { h = "<div class='hint'>Der große Kompass ist abgedeckt. Drehe den violetten Pfeil und drücke dann <b>Aufdecken</b>.</div>"; ok = false; }
+      else if (S.pred.on && S.pred.shown) { const d = S.pred.diff; h = "<div class='urteil" + (d <= 10 ? " gut" : "") + "'>" + (d <= 10 ? "✓ Passt" : d <= 30 ? "Fast" : "Noch nicht") + ": " + d + "° Abweichung</div>"; }
+      else if (!S.teach) h = "<div class='hint'>Magnete und Kompass lassen sich verschieben. Am runden Griff drehst du einen Magneten.</div>";
+      if (S.teach && !vorhersage()) { const a = einzel(0, p.x, p.y), b = einzel(1, p.x, p.y), g = feldErf(p.x, p.y), w = grad0(Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0])); h += tab([["B<sub>1</sub> (nur Magnet 1)", r1(Math.hypot(...a))], ["B<sub>2</sub> (nur Magnet 2)", r1(Math.hypot(...b))], ["Winkel zwischen den Pfeilen", w + "°"], ["B am Kompass" + (S.welche === 3 ? "" : " (nur " + S.welche + ")"), r1(Math.hypot(...g))]]); }
+    } else if (sc === "ver") {
+      const v = S.ver; if (v.auf) { const u = verUrteil(), gut = u.d <= 1.5 && !u.pole && u.ri <= 15; h = "<div class='urteil" + (gut ? " gut" : "") + "'>" + (gut ? "✓ Gefunden!" : u.pole ? "Nord- und Südpol sind vertauscht." : "Noch nicht ganz.") + "</div>" + tab([["Mitte liegt daneben um", de(u.d, 1) + " cm"], ["Richtung weicht ab um", u.ri + "°"], ["Pole", u.pole ? "vertauscht" : "richtig"], ["eingezeichnete Nadeln", String(v.nadeln.length)]]); }
+      else h = "<div class='hint'>Eingezeichnete Nadeln: <b>" + v.nadeln.length + "</b>" + (v.gOn ? ". Schiebe und drehe den violetten Umriss, bis er zu deinen Nadeln passt." : "") + "</div>";
+    } else if (sc === "spule") {
+      const W = hallWert(), h0 = S.hall, m = spB(0, 0)[0], b = B0(), r = [["Ort der Sonde", "x = " + de(h0.x, 1) + " cm, y = " + de(h0.y, 1) + " cm"], ["B an der Sonde", W.ol ? "Überlauf" : r1(W.b)], ["H an der Sonde", W.ol ? "Überlauf" : sig(W.b * H_MT, 3) + " kA/m"], ["N·I/L", sig(Math.abs(b) * H_MT, 3) + " kA/m"], [eisen() ? "B in der Kernmitte" : "B in der Spulenmitte", r1(m)]];
+      if (eisen()) r.push(["Kern wirkt in der Mitte", Math.round(kern(S.val.L).J[NS / 2] / (spuleF(0, 0, S.val.L, false, [0, 0])[0]) + 1) + "-fach"]); h = tab(r); ok = !W.ol;
+    } else { const q = S.mp, w = feldMag(q.x, q.y), z = v => de(v, 0) + " mT"; h = tab([["Ort", "x = " + de(q.x, 1) + " cm, y = " + de(q.y, 1) + " cm" + (w.m ? " (innen)" : " (außen)")], ["µ<sub>0</sub>·M längs", z(w.m)], ["µ<sub>0</sub>·H längs", z(w.h[0])], ["B längs", z(w.b[0])], ["µ<sub>0</sub>·H = B quer", z(w.h[1])]]); }
+    if (h !== showOut.last) { $("out").innerHTML = h; showOut.last = h; } $("noteBtn").disabled = !ok;
+  }
+  const NOTE = {
+    erf:{ kopf:["x in cm", "y in cm", "B_1 in mT", "B_2 in mT", "Winkel in °", "B in mT"], zeig:[0, 1, 2, 3, 4, 5] }, ver:{ kopf:[], zeig:[] },
+    spule:{ kopf:["N", "I in A", "L in cm", "Kern", "x in cm", "y in cm", "B in mT", "H in kA/m"], zeig:[0, 1, 2, 3, 4, 6] },
+    mag:{ kopf:["Länge in cm", "µ_0·M (Magnet) in mT", "x in cm", "y in cm", "B längs in mT", "µ_0·H längs in mT"], zeig:[0, 1, 2, 3, 4, 5] }
+  };
+  function note() {
+    const sc = S.scene, v = S.val, N = S.notes[sc], L = q => Math.hypot(q[0], q[1]);
+    if (sc === "erf") { const p = S.probe, a = einzel(0, p.x, p.y), b = einzel(1, p.x, p.y); N.push([de(p.x, 1), de(p.y, 1), sig(L(a), 3), sig(L(b), 3), String(grad0(Math.atan2(a[1], a[0]) - Math.atan2(b[1], b[0]))), sig(L(feldErf(p.x, p.y)), 3)]); }
+    else if (sc === "spule") { const W = hallWert(); if (W.ol) return; N.push([String(v.N), de(v.I * S.pol, 1), String(v.L), S.kern === "luft" ? "–" : S.kern === "alu" ? "Alu" : "Eisen", de(S.hall.x, 1), de(S.hall.y, 1), sig(W.b, 3), sig(W.b * H_MT, 3)]); }
+    else if (sc === "mag") { const w = feldMag(S.mp.x, S.mp.y); N.push([String(v.ML), String(v.J), de(S.mp.x, 1), de(S.mp.y, 1), de(w.b[0], 0), de(w.h[0], 0)]); }
+    showNotes();
+  }
+  const sub = s => s.replace(/_([A-Za-z0-9]+)/g, "<sub>$1</sub>");
+  function showNotes() {
+    const N = S.notes[S.scene], D = NOTE[S.scene]; $("noteMore").classList.toggle("hidden", !N.length);
+    $("notes").innerHTML = !N.length ? "" : "<table><tr>" + D.zeig.map(i => "<th>" + sub(D.kopf[i]) + "</th>").join("") + "</tr>" + N.map(n => "<tr>" + D.zeig.map(i => "<td>" + n[i] + "</td>").join("") + "</tr>").join("") + "</table>";
+  }
+  function laden(href, name) { const el = document.createElement("a"); el.href = href; el.download = name; document.body.appendChild(el); el.click(); setTimeout(() => { URL.revokeObjectURL(href); el.remove(); }, 1000); }
+  function csv() {
+    const N = S.notes[S.scene]; if (!N.length) return; const rows = [["Nr"].concat(NOTE[S.scene].kopf.map(k => k.replace("_", "")))].concat(N.map((n, i) => [String(i + 1)].concat(n.map(v => v.replace("−", "-")))));
+    const t = "\ufeff" + rows.map(r => r.map(v => /^-?\d+(,\d+)?$/.test(v) ? v : '"' + v.replace(/"/g, '""') + '"').join(";")).join("\r\n"); laden(URL.createObjectURL(new Blob([t], { type:"text/csv;charset=utf-8" })), "Messwerte_Magnetfeldlabor.csv");
+  }
+  $("noteBtn").onclick = note; $("noteCsv").onclick = csv; $("noteUndo").onclick = () => { S.notes[S.scene].pop(); showNotes(); }; $("noteClear").onclick = () => { S.notes[S.scene] = []; showNotes(); };
+  $("bild").onclick = () => { draw(); if (cv.toBlob) cv.toBlob(b => { if (b) laden(URL.createObjectURL(b), "Feldkarte_Raetsel_" + S.ver.nr + ".png"); }); };
+
+  function segSync(id, v) { document.querySelectorAll("#" + id + " button").forEach(b => b.classList.toggle("on", b.dataset.v === String(v))); }
+  const txt = (id, s) => { if ($(id).textContent !== s) $(id).textContent = s; };
+  function sync() {
+    const vor = vorhersage(), v = S.ver; S.val.rot = Math.round(S.m[S.sel].a / G / 5) * 5; S.val.vrot = Math.round(v.g.a / G / 5) * 5;
+    document.querySelectorAll(".par[data-k]").forEach(p => { const k = p.dataset.k, P = PARS[k], inp = p.querySelector("input"); inp.min = P.min; inp.max = P.max; inp.step = P.step; inp.value = S.val[k]; p.querySelector("output").textContent = P.f(S.val[k]); const zu = (k === "rot" && vor) || (k === "vrot" && v.auf); p.querySelectorAll("input,button").forEach(b => { b.disabled = zu; }); });
+    $("rotLab").textContent = "Magnet " + (S.sel + 1) + " drehen"; $("preset").value = S.preset; $("preset").disabled = vor;
+    segSync("segWelche", S.welche); document.querySelectorAll("#segWelche button").forEach(b => { b.disabled = vor; }); segSync("segKern", S.kern); segSync("segBer", S.ber); segSync("segGr", S.gr); segSync("segLin", S.lin);
+    $("berLab").textContent = "Bereich in " + einheit().u;
+    txt("vorher", vor ? "Aufdecken" : "Nadel vorhersagen"); $("rNr").textContent = "Nr. " + v.nr; $("rMinus").disabled = v.nr <= 1; $("rPlus").disabled = v.nr >= 99;
+    $("einz").disabled = v.auf; $("einzWeg").disabled = v.auf || !v.nadeln.length; $("verm").classList.toggle("on", v.gOn); $("verm").disabled = v.auf; $("auf").disabled = !v.gOn; txt("auf", v.auf ? "Nächstes Rätsel" : "Aufdecken"); $("vrotBox").classList.toggle("hidden", S.scene !== "ver" || !v.gOn);
+    $("merk").disabled = S.merk.length >= 3; $("merkWeg").disabled = !S.merk.length;
+  }
+  let dirty = true;
+  function changed() { sync(); showOut(); texte(); dirty = true; }
+  const ecken = (m, r) => [[1, 1], [1, -1], [-1, -1], [-1, 1]].map(([i, j]) => { const a = i * (MAG.L2 + r), b = j * (MAG.b + r), co = Math.cos(m.a), si = Math.sin(m.a); return [m.x + a * co - b * si, m.y + a * si + b * co]; });
+  function getrennt(p, q) {                   // Trennachsen-Test: überlappen sich die beiden Magnete?
+    const A = ecken(p, 0.1), B = ecken(q, 0.1); return [p.a, p.a + Math.PI / 2, q.a, q.a + Math.PI / 2].some(w => { const co = Math.cos(w), si = Math.sin(w), P = A.map(e => e[0] * co + e[1] * si), Q = B.map(e => e[0] * co + e[1] * si); return Math.max(...P) < Math.min(...Q) || Math.max(...Q) < Math.min(...P); });
+  }
+  const komp0 = m => { const n = { x:S.probe.x - m.x, y:S.probe.y - m.y }, co = Math.cos(m.a), si = Math.sin(m.a); return Math.abs(n.x * co + n.y * si) > MAG.L2 + 0.4 || Math.abs(-n.x * si + n.y * co) > MAG.b + 0.4; };
+  function setMagnet(i, x, y, a) {
+    x = clamp(x, -V.hw + 2, V.hw - 2); y = clamp(y, -V.hh + 1.2, V.hh - 1.2); const o = S.m[1 - i], alt = S.m[i]; a = norm(a);
+    for (const n of [{ x, y, a }, { x, y:alt.y, a }, { x:alt.x, y, a }]) if (getrennt(n, o) && komp0(n)) { S.m[i] = n; S.preset = "eigen"; if (S.pred.shown) S.pred.on = false; return true; } return false;
+  }
+  function setProbe(x, y) { x = clamp(x, -V.hw + R_KOMP, V.hw - R_KOMP); y = clamp(y, -V.hh + R_KOMP, V.hh - R_KOMP); const p = S.probe; for (const q of [[x, y], [x, p.y], [p.x, y]]) if (frei(q[0], q[1], 0.4)) { p.x = q[0]; p.y = q[1]; if (S.pred.shown) S.pred.on = false; return; } }
+  function setHall(x, y) {
+    x = Math.round(clamp(x, -X_SP + 1, X_SP - 1) * 2) / 2; y = Math.round(clamp(y, -V.hh + 1, V.hh - 1.2) * 2) / 2; if (Math.abs(y) > R_SP - 0.4 && Math.abs(y) < R_SP + 3 && Math.abs(x) < S.val.L / 2 + 0.4) y = Math.sign(y) * (Math.abs(y) < R_SP + 0.4 ? 2 : Math.ceil((R_SP + 0.7 + 0.6 * Math.ceil(S.val.N / 10 / Math.floor(S.val.L / 0.62))) * 2) / 2);
+    if (S.kern !== "luft" && Math.abs(x) < S.val.L / 2 + 0.3 && Math.abs(y) < R_KERN + 0.3) x = (x < 0 ? -1 : 1) * (S.val.L / 2 + 0.5); S.hall = { x, y };
+  }
+  function setPreset(k) { const P = PRESETS[k]; if (!P) return; S.preset = k; S.m = [0, 1].map(i => ({ x:P[i][0], y:P[i][1], a:norm(P[i][2] * G) })); S.probe = { x:P[2][0], y:P[2][1] }; S.pred.on = S.pred.shown = false; }
+  function setPar(k, v) {
+    const P = PARS[k]; v = clamp(Math.round(v / P.step) * P.step, P.min, P.max); if (k === "rot") { const m = S.m[S.sel]; setMagnet(S.sel, m.x, m.y, v * G); } else if (k === "vrot") S.ver.g.a = v * G; else { S.val[k] = v; if (k === "L" || k === "N") setHall(S.hall.x, S.hall.y); } changed();
+  }
+  document.querySelectorAll(".par[data-k]").forEach(p => {
+    const k = p.dataset.k, inp = p.querySelector("input"), dreh = () => k === "rot" || k === "vrot"; inp.addEventListener("input", () => setPar(k, +inp.value));
+    [[".minus", -1], [".plus", 1]].forEach(([s, d]) => { p.querySelector(s).onclick = () => { let v = S.val[k] + d * PARS[k].step; if (dreh()) v = v > 180 ? v - 360 : v < -180 ? v + 360 : v; setPar(k, v); }; });
+  });
+  const seg = (id, fn) => document.querySelectorAll("#" + id + " button").forEach(b => { b.onclick = () => { fn(b.dataset.v); changed(); }; });
+  seg("segWelche", v => { S.welche = +v; if (S.pred.shown) S.pred.on = S.pred.shown = false; }); seg("segKern", v => { S.kern = v; setHall(S.hall.x, S.hall.y); }); seg("segBer", v => { S.ber = +v; }); seg("segGr", v => { S.gr = v; }); seg("segLin", v => { S.lin = v; });
+  $("preset").onchange = () => { setPreset($("preset").value); changed(); }; ["cbNad", "cbLin", "cbPf", "cbSum", "cbErd", "cbLsg", "cbDia"].forEach(id => $(id).addEventListener("change", () => { hoch(); resize(); changed(); }));
+  $("vorher").onclick = () => {
+    const p = S.pred; if (vorhersage()) { p.shown = true; const b = feldErf(S.probe.x, S.probe.y); p.diff = grad0(p.a - Math.atan2(b[1], b[0])); ND.a = p.a; ND.v = 0; }
+    else { S.welche = 3; p.on = true; p.shown = false; p.a = Math.PI / 2; } changed();
+  };
+  $("weiter").onclick = () => {                // neue Stelle, an der beide Magnete spürbar wirken
+    const war = S.pred.on; for (let n = 0; n < 400; n++) {
+      const x = (Math.random() * 2 - 1) * Math.min(13, V.hw - 2), y = (Math.random() * 2 - 1) * Math.min(9.5, V.hh - 2), a = Math.hypot(...einzel(0, x, y)), b = Math.hypot(...einzel(1, x, y)); if (!frei(x, y, 2)) continue;
+      const w = grad0(Math.atan2(einzel(0, x, y)[1], einzel(0, x, y)[0]) - Math.atan2(einzel(1, x, y)[1], einzel(1, x, y)[0])); if (Math.min(a, b) < 0.8 || Math.max(a, b) > 7 || a / b > 3.5 || b / a > 3.5 || (n < 300 && (w < 30 || w > 150)) || Math.hypot(x - S.probe.x, y - S.probe.y) < 3) continue; S.probe = { x, y }; break;
+    } S.pred.shown = false; S.pred.on = war; if (war) { S.welche = 3; S.pred.a = Math.PI / 2; } changed();
+  };
+  $("rMinus").onclick = () => { neuesRaetsel(S.ver.nr - 1); changed(); }; $("rPlus").onclick = () => { neuesRaetsel(S.ver.nr + 1); changed(); };
+  $("einz").onclick = () => { const v = S.ver, i = v.nadeln.findIndex(n => Math.hypot(n.x - v.c.x, n.y - v.c.y) < 0.5); if (i >= 0) v.nadeln.splice(i, 1); v.nadeln.push({ x:v.c.x, y:v.c.y, a:ziel() }); changed(); };
+  $("einzWeg").onclick = () => { S.ver.nadeln.pop(); changed(); }; $("verm").onclick = () => { S.ver.gOn = !S.ver.gOn; changed(); }; $("auf").onclick = () => { if (S.ver.auf) neuesRaetsel(S.ver.nr + 1); else S.ver.auf = true; changed(); };
+  $("umpol").onclick = () => { S.pol = -S.pol; changed(); }; $("merk").onclick = () => { if (S.merk.length < 3) S.merk.push({ name:spName(), k:spKurve(), b:B0() }); changed(); }; $("merkWeg").onclick = () => { S.merk = []; changed(); };
+  $("reset").onclick = () => {
+    const s = S.scene; if (s === "erf") { S.welche = 3; S.sel = 0; setPreset("ns"); } else if (s === "ver") neuesRaetsel(S.ver.nr); else if (s === "spule") { ["I", "N", "L"].forEach(k => { S.val[k] = DEF[k]; }); S.kern = "luft"; S.ber = 5; S.gr = "B"; S.pol = 1; S.hall = { x:0, y:0 }; S.merk = []; } else { S.val.J = DEF.J; S.val.ML = DEF.ML; S.lin = "B"; S.mp = { x:0, y:0 }; } haken(); changed(); resize();
+  };
+  function haken() { const t = S.teach, s = S.scene; $("cbNad").checked = s === "erf"; $("cbLin").checked = s === "spule"; $("cbPf").checked = true; $("cbSum").checked = false; $("cbErd").checked = $("cbLsg").checked = false; $("cbDia").checked = true; }
+
+  // ---------- Finger ----------
+  let drag = null; const evPos = e => { const r = cv.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }, nah = (x, y, p, r) => Math.hypot(x - p[0], y - p[1]) < r;
+  const imMag = (m, x, y) => { const dx = wx(x) - m.x, dy = wy(y) - m.y, co = Math.cos(m.a), si = Math.sin(m.a), r = Math.max(0.3, 22 / V.px - MAG.b); return Math.abs(dx * co + dy * si) < MAG.L2 + 0.3 && Math.abs(-dx * si + dy * co) < MAG.b + r; };
+  function greif(x, y) {
+    const s = S.scene, rk = Math.max(26, R_KOMP * V.px + 4), X = wx(x), Y = wy(y);
+    if (s === "erf") {
+      if (vorhersage()) return { k:"pred" }; const g = [S.sel, 1 - S.sel]; for (const i of g) { const q = griff(S.m[i]); if (nah(x, y, q, 24)) { S.sel = i; return { k:"dreh", i, s:q[2] }; } }
+      if (nah(x, y, [sx(S.probe.x), sy(S.probe.y)], rk)) return { k:"probe", ox:S.probe.x - X, oy:S.probe.y - Y }; for (const i of g) if (imMag(S.m[i], x, y)) { S.sel = i; return { k:"mag", i, ox:S.m[i].x - X, oy:S.m[i].y - Y }; } return { k:"probe", ox:0, oy:0 };
+    }
+    if (s === "ver") {
+      const v = S.ver, g = v.gOn && !v.auf; const q = griff(v.g); if (g && nah(x, y, q, 24)) return { k:"vdreh", s:q[2] }; if (nah(x, y, [sx(v.c.x), sy(v.c.y)], rk)) return { k:"komp", ox:v.c.x - X, oy:v.c.y - Y }; if (g && imMag(v.g, x, y)) return { k:"vmag", ox:v.g.x - X, oy:v.g.y - Y }; return { k:"komp", ox:0, oy:0 };
+    }
+    if (y > SZ.y + SZ.h) return { k:"dia" }; return { k:s === "spule" ? "hall" : "mp" };
+  }
+  function zieh(x, y) {
+    const X = wx(x) + (drag.ox || 0), Y = wy(y) + (drag.oy || 0), w = m => Math.atan2(wy(y) - m.y, wx(x) - m.x) + (drag.s < 0 ? Math.PI : 0), r5 = a => Math.round(a / G / 5) * 5 * G;
+    if (drag.k === "pred") { if (!nah(x, y, [sx(S.probe.x), sy(S.probe.y)], 8)) S.pred.a = w(S.probe); } else if (drag.k === "dreh") { const m = S.m[drag.i]; setMagnet(drag.i, m.x, m.y, r5(w(m))); } else if (drag.k === "mag") setMagnet(drag.i, X, Y, S.m[drag.i].a);
+    else if (drag.k === "probe") setProbe(X, Y); else if (drag.k === "komp") { S.ver.c = { x:clamp(X, -V.hw + 1.2, V.hw - 1.2), y:clamp(Y, -V.hh + 1.2, V.hh - 1.2) }; } else if (drag.k === "vdreh") S.ver.g.a = norm(r5(w(S.ver.g))); else if (drag.k === "vmag") { S.ver.g.x = clamp(X, -V.hw + 1, V.hw - 1); S.ver.g.y = clamp(Y, -V.hh + 1, V.hh - 1); }
+    else if (drag.k === "hall") setHall(X, Y); else if (drag.k === "mp") S.mp = { x:Math.round(clamp(X, -X_MAG, X_MAG) * 5) / 5, y:Math.round(clamp(Y, -V.hh + 0.3, V.hh - 0.3) * 5) / 5 }; else if (drag.k === "dia") { if (S.scene === "spule") setHall(X, S.hall.y); else S.mp.x = Math.round(clamp(X, -X_MAG, X_MAG) * 5) / 5; } changed();
+  }
+  cv.addEventListener("pointerdown", e => { const [x, y] = evPos(e); if (drag) return; drag = greif(x, y); drag.id = e.pointerId; try { cv.setPointerCapture(e.pointerId); } catch (err) {} e.preventDefault(); zieh(x, y); });
+  cv.addEventListener("pointermove", e => { if (drag && drag.id === e.pointerId) { const [x, y] = evPos(e); zieh(x, y); } }); const los = e => { if (drag && drag.id === e.pointerId) drag = null; }; cv.addEventListener("pointerup", los); cv.addEventListener("pointercancel", los);
+
+  // ---------- Texte ----------
+  const br = (a, b) => "<span class='frac'><span>" + a + "</span><span>" + b + "</span></span>", MU = "µ<sub>0</sub>";
+  const EXPL = {
+    erf:() => "<p><b>Auftrag:</b> Finde eine Regel, wie sich die Felder von zwei Magneten zusammensetzen.</p><ol><li>Schalte um: „nur 1“, „nur 2“, „beiden“. Beobachte den großen Kompass und die Pfeile.</li><li>Drücke „Nadel vorhersagen“ und drehe den violetten Pfeil.</li><li>Decke auf und vergleiche.</li><li>Wiederhole das an anderen Stellen.</li></ol><p class='nb'>Ein Pfeil zeigt, wohin der Nordpol der Nadel gezogen wird. Lang bedeutet: starkes Feld.</p>",
+    ver:() => S.ver.auf ? "<p>Vergleiche deine Nadeln mit dem aufgedeckten Magneten. Wo zeigen die Nadeln zum Magneten hin, wo von ihm weg? Woran erkennst du die beiden Pole?</p>" : "<p><b>Auftrag:</b> Unter der Platte liegt ein Stabmagnet. Finde seine Lage und seine Pole.</p><ol><li>Zeichne an mehreren Stellen die Nadel ein.</li><li>Lege mit „Meine Vermutung“ den violetten Umriss an die passende Stelle und drehe ihn.</li><li>Decke auf und vergleiche.</li></ol><p class='nb'>Rote Spitze: Nordpol der Kompassnadel.</p>",
+    spule:() => eisen() ? "<p><b>Eisenkern:</b> Die Spule magnetisiert das Eisen, B wird viel größer. Die Verstärkung ist aber deutlich kleiner als µ<sub>r</sub> = 1000, weil die Pole an den Enden des Stabs der Magnetisierung entgegenwirken. Je kürzer der Kern, desto stärker.</p><p>Umschalten auf H: Außen sind H und B/µ<sub>0</sub> gleich, im Eisen ist H fast null. H springt an der Stirnfläche, B nicht.</p><p class='nb'>Die Sonde passt nicht ins Eisen. Der Verlauf im Kern ist berechnet (Näherung, auf etwa 10 bis 20 %).</p>" : "<p>Ändere immer nur eine Größe und merke dir die Kurve zum Vergleich: I, N oder L verdoppeln oder halbieren.</p><p>Die grüne Linie gilt für eine sehr lange Spule. An den Enden sinkt B auf etwa die Hälfte. Ein Aluminiumkern ändert praktisch nichts (µ<sub>r</sub> = 1,00002).</p><p class='nb'>⊙ Strom kommt aus dem Bild, ⊗ Strom geht hinein. Doppeltes B bedeutet doppelt so viele Feldlinien, bis das Ende des Messbereichs erreicht ist.</p>",
+    mag:() => "<p>Ein gleichmäßig magnetisierter Magnet, aufgeschnitten gezeichnet (Querschnitt 4 cm × 4 cm).</p><p><b>M</b> gibt es nur im Material, vom Südpol zum Nordpol. <b>H</b> beginnt am Nordpol und endet am Südpol, im Inneren zeigt H also gegen M. <b>B</b> ist die Summe und hat geschlossene Linien.</p><p>Verkürze den Magneten: Das Gegenfeld H im Inneren wächst, B wird kleiner.</p>"
+  };
+  const FORM = {
+    erf:"Vektoren addieren: B = B<sub>1</sub> + B<sub>2</sub> (als Pfeile)<br>parallel: B = B<sub>1</sub> + B<sub>2</sub><br>entgegengesetzt: B = |B<sub>1</sub> − B<sub>2</sub>|<br>rechter Winkel: B = √(B<sub>1</sub>² + B<sub>2</sub>²)", ver:"Auf der Platte über dem Magneten zeigt die Nadel vom Nordpol zum Südpol des Magneten. An den Polen kehrt sich ihre Richtung um.",
+    spule:"lange Spule: H = " + br("N·I", "L") + ", &nbsp; B = " + MU + "·µ<sub>r</sub>·" + br("N·I", "L") + "<br>" + MU + " = 1,26·10<sup>−6</sup> Vs/(Am)<br>300 Windungen, 30 cm, 2 A: B ≈ 2,5 mT<br>Mit µ<sub>r</sub> gilt das nur, wenn der Kern sehr lang oder geschlossen ist.", mag:"B = " + MU + "·(H + M)<br>außen: M = 0, also B = " + MU + "·H"
+  };
+  function texte() { const h = EXPL[S.scene](); if (h !== texte.last) { $("expl").innerHTML = h; texte.last = h; } }
+
+  // ---------- Reiter, Direktlinks, Schrift, Ansicht ----------
+  const LINKS = { erf:"zwei-magnete", ver:"versteckter-magnet", spule:"spule", mag:"magnetisierung" }, NUR_T = ["spule", "mag"];
+  function linkParse() {
+    let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {} let t = false; if (h === "lehrer") return { k:null, t:true };
+    if (h.endsWith("-lehrer")) { t = true; h = h.slice(0, -7); } const k = Object.keys(LINKS).find(q => LINKS[q] === h); return { k, t:t || NUR_T.includes(k) };
+  }
+  function linkSet(k) { const want = "#" + LINKS[k] + (S.teach ? "-lehrer" : ""); try { if (location.hash !== want) history.replaceState(null, "", want); } catch (e) {} }
+  window.addEventListener("hashchange", () => { const L = linkParse(); if (L.t !== S.teach || (L.k && L.k !== S.scene)) { S.teach = L.t; setScene(L.k || S.scene); } });
+  function hoch() { document.body.classList.toggle("mittel", lagen() && $("cbDia").checked); }
+  function setScene(s) {
+    if (!S.teach && NUR_T.includes(s)) s = "erf"; S.scene = s; drag = null; linkSet(s);
+    document.querySelectorAll(".tabs button").forEach(b => { b.classList.toggle("on", b.dataset.tab === s); b.classList.toggle("hidden", b.classList.contains("nurT") && !S.teach); });
+    document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
+    $("zeigen").classList.toggle("hidden", !S.teach); $("noteBox").classList.toggle("hidden", !S.teach || s === "ver"); $("formel").innerHTML = FORM[s]; $("formelBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
+    haken(); hoch(); showOut.last = null; resize(); ND.a = ziel(); ND.v = 0; changed(); showNotes();
+  }
+  function resize() {
+    const dpr = window.devicePixelRatio || 1, w = cv.clientWidth, h = cv.clientHeight; if (!w || !h) return;
+    cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr); ctx.setTransform(dpr, 0, 0, dpr, 0, 0); V.w = w; V.h = h; layout();
+    if (!lagen()) { S.m.forEach(m => { m.x = clamp(m.x, -V.hw + 2, V.hw - 2); m.y = clamp(m.y, -V.hh + 1.2, V.hh - 1.2); }); for (const p of [S.probe, S.ver.c]) { p.x = clamp(p.x, -V.hw + R_KOMP, V.hw - R_KOMP); p.y = clamp(p.y, -V.hh + R_KOMP, V.hh - R_KOMP); } } dirty = false; draw();
+  }
+  function setFs(v) { S.fs = clamp(Math.round(v * 10) / 10, 0.8, 1.6); document.documentElement.style.fontSize = (14 * S.fs) + "px"; store.set("magnetfeld_fs", S.fs); resize(); }
+  function setView(v) { S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D"; $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln"; store.set("magnetfeld_view", v); dirty = true; }
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1); $("fsPlus").onclick = () => setFs(S.fs + 0.1); $("view").onclick = () => setView(S.view === "3d" ? "sym" : "3d"); $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  const docEl = document.documentElement, reqFS = docEl.requestFullscreen || docEl.webkitRequestFullscreen; if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => { const cur = document.fullscreenElement || document.webkitFullscreenElement; if (cur) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(docEl); };
+  $("rotGo").onclick = () => document.body.classList.add("quer"); document.querySelectorAll(".tabs button").forEach(b => { b.onclick = () => setScene(b.dataset.tab); });
+  window.addEventListener("resize", resize); if (window.ResizeObserver) new ResizeObserver(resize).observe(cv);
+
+  function schwing(dt) {                      // gedämpfte Schwingung der großen Nadel bis zur Feldrichtung
+    if (lagen() || vorhersage()) return false; const z = ziel(); let d = norm(z - ND.a); if (Math.abs(d) < 0.004 && Math.abs(ND.v) < 0.03) { if (d) { ND.a = z; ND.v = 0; return true; } return false; }
+    for (let i = 0; i < 4; i++) { d = norm(z - ND.a); ND.v += (260 * Math.sin(d / 2) * 2 - 13 * ND.v) * dt / 4; ND.a = norm(ND.a + ND.v * dt / 4); } return true;
+  }
+  let last = 0; function frame(now) { const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now; if (schwing(dt) || dirty) { dirty = false; draw(); } requestAnimationFrame(frame); }
+  neuesRaetsel(1); setPreset("ns"); setView(store.get("magnetfeld_view") === "sym" ? "sym" : "3d"); { const L = linkParse(); S.teach = L.t; setScene(L.k || "erf"); } setFs(+store.get("magnetfeld_fs") || 1); requestAnimationFrame(frame);
+  window.magnetTest = { S, V, ND, feldErf, feldVer, feldMag, spB, spHx, B0, kern, einzel, raetsel, verUrteil, hallWert, changed, setScene, setHall, griff, sx, sy };
+})();
+</script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#vorher,#weiter,#einz,#verm,#auf,#noteBtn";   // Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) -->
+<template id="vereinfachungen"><ul>
+  <li>Die Stabmagnete sind gleichmäßig magnetisiert und beeinflussen sich nicht gegenseitig. Die Kräfte zwischen ihnen sind nicht dargestellt: Echte Magnete würden sich verschieben oder drehen.</li>
+  <li>Das Magnetfeld der Erde ist ausgeschaltet. Ein echter Kompass zeigt weit weg vom Magneten nach Norden. In der Nähe des Magneten ist sein Feld viel stärker als das der Erde.</li>
+  <li>Die Kompassnadeln stören das Feld nicht und beeinflussen einander nicht. Gezeigt wird nur die Ebene durch die Mitte der Magnete, beim versteckten Magneten eine Ebene 2 cm darüber.</li>
+  <li>Farben der Pole: Nordpol rot, Südpol silberweiß, dazu immer die Buchstaben N und S. In vielen Schulsammlungen ist der Südpol grün.</li>
+  <li>Spule: Sie ist als gleichmäßiger Strombelag gerechnet, alle Lagen haben denselben Radius (2,5 cm). Der Eisenkern hat überall µ<sub>r</sub> = 1000, ohne Sättigung und ohne bleibende Magnetisierung.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
