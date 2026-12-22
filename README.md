@@ -29,6 +29,7 @@ mechanik/
     Kreisbewegung.html
     Kurvenlabor.html
     Stosslabor.html
+    Unfallgutachten.html       Stöße in der Ebene: Kreuzungsunfall, Impulspfeile, Gutachten aus der Rutschspur
     Wurflabor.html             Würfe senkrecht, waagerecht, schräg (auch Weitsprung), mit und ohne Luft, früher gedacht (Aristoteles, Impetus), Zielwurf
 elektrizitaet/
   mittelstufe/
@@ -231,6 +232,15 @@ Der Baukasten startet im **Standardmodus** (weniger Träger und Umlader, Ausschn
 | F: Gegenstoß | https://simulationen.familiemueller.space/mechanik/oberstufe/Stosslabor.html#fall-f |
 | G: plastischer Gegenstoß | https://simulationen.familiemueller.space/mechanik/oberstufe/Stosslabor.html#fall-g |
 | H: teilelastisch m/2m (früher „Hausaufgabe“) | https://simulationen.familiemueller.space/mechanik/oberstufe/Stosslabor.html#hausaufgabe |
+
+### Unfallgutachten
+
+| Reiter | Direktlink |
+|---|---|
+| Erforschen | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#erforschen |
+| Gutachten | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#gutachten |
+
+Lehreransicht mit Formeln und Luftkissentisch: `-lehrer` anhängen, z. B. `Unfallgutachten.html#gutachten-lehrer`.
 
 ### Wurflabor
 
