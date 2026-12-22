@@ -1,0 +1,421 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Vorlage: Federpendel</title>
+<!--
+  VORLAGE FÜR NEUE SIMULATIONEN (siehe MITMACHEN.md im Repository)
+  Diese Datei zeigt alle Pflichtbausteine an einem kleinen Beispiel (waagerechtes Federpendel).
+  Für eine neue Simulation: Datei kopieren, Modell, Zeichnung und Bedienfeld ersetzen.
+  Unverändert übernehmen: Werkzeugleiste (A−, A+, Ansicht, Vollbild, Bedienfeld), Drehhinweis,
+  Handy-Layout, Direktlinks, Startleiste, „Was ist vereinfacht?“ und KI-Hinweis.
+  Stellen zum Anpassen sind mit  ANPASSEN  markiert.
+-->
+<style>
+  :root { --bg:#f4f6f9; --panel:#ffffff; --ink:#1d2733; --muted:#5b6675; --line:#d5dbe3; --blue:#1F4E79; }
+  * { box-sizing:border-box; }
+  html { font-size:14px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink);
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; overflow:hidden;
+               -webkit-text-size-adjust:100%; }
+  /* Die Simulation endet über dem KI-Streifen (--ki, siehe unten) */
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100vw; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; background:#e9edf2; }
+  #cv { position:absolute; inset:0; display:block; width:100%; height:100%; touch-action:none; }
+  #panel { flex:0 0 23rem; max-width:50vw; background:var(--panel); border-left:1px solid var(--line);
+           padding:.6rem .85rem; display:flex; flex-direction:column; gap:.5rem; overflow-y:auto; }
+  body.nopanel #panel { display:none; }
+  h1 { font-size:1.2rem; margin:0; color:var(--blue); }
+  .seg { display:flex; gap:5px; }
+  .seg button { flex:1; }
+  button { font:inherit; font-size:1rem; padding:.45rem .6rem; border-radius:8px; border:1px solid var(--line);
+           background:#eef2f7; color:var(--ink); cursor:pointer; touch-action:manipulation; min-height:max(2.6rem,44px); }
+  button.on { background:var(--blue); color:#fff; border-color:var(--blue); }
+  button.go { background:#2E7D32; color:#fff; border-color:#2E7D32; }
+  .row { display:flex; align-items:center; gap:7px; font-size:1rem; }
+  .row label { flex:0 0 7.2rem; }
+  .row input[type=range] { flex:1; min-width:0; height:2rem; }
+  .row output { flex:0 0 4.8rem; text-align:right; font-variant-numeric:tabular-nums; font-weight:600; }
+  .btns { display:flex; gap:6px; flex-wrap:wrap; }
+  .btns button { flex:1 1 auto; }
+  table { border-collapse:collapse; width:100%; font-size:1rem; font-variant-numeric:tabular-nums; }
+  td { border-bottom:1px solid var(--line); padding:.25rem .3rem; text-align:right; white-space:nowrap; }
+  td:first-child { text-align:left; }
+  #expl { font-size:.95rem; background:#f1f6fc; border:1px solid #d3e2f3; border-radius:8px; padding:.45rem .6rem; line-height:1.4; }
+  .hidden { display:none !important; }
+
+  /* Werkzeugleiste oben rechts in der Hauptansicht */
+  #tools { position:absolute; top:8px; right:8px; display:flex; gap:6px; z-index:5; flex-wrap:wrap; justify-content:flex-end; }
+  #tools button { min-width:44px; height:44px; min-height:44px; padding:0 10px; font-size:16px; font-weight:600;
+                  background:rgba(255,255,255,.9); border:1px solid #c3ccd8; border-radius:10px;
+                  box-shadow:0 2px 6px rgba(0,0,0,.2); display:flex; align-items:center; justify-content:center; }
+  #tools button svg { width:22px; height:22px; stroke:var(--ink); fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #tools button:active { background:#dde5ef; }
+
+  @media (max-height: 800px) { h1 { display:none; } }
+
+  /* iPad hochkant: Simulation oben, Bedienfeld zweispaltig darunter */
+  @media (min-width: 641px) and (max-width: 900px) and (orientation: portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 auto; max-width:none; max-height:44vh; width:100%; border-left:0; border-top:1px solid var(--line);
+             display:grid; grid-template-columns:1fr 1fr; gap:.5rem 1.1rem; align-items:start; }
+    h1 { display:none; }
+  }
+
+  /* Handy hochkant: Simulation oben, Bedienfeld darunter, Seite darf scrollen */
+  @media (max-width: 640px) {
+    html, body { height:auto; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:100vh; }
+    #stage { flex:none; height:75vw; }
+    body.nopanel #stage { height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); }
+    #panel { flex:none; width:100%; max-width:none; border-left:0; border-top:1px solid var(--line); overflow:visible; }
+    h1 { display:block; }
+    #tools button { min-width:40px; height:40px; min-height:40px; padding:0 8px; }
+  }
+
+  /* Drehhinweis: Handy quer */
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(29,39,51,.94); color:#fff;
+            align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  #rotate button { font-size:17px; background:#fff; color:var(--ink); padding:10px 18px; }
+  @media (orientation: landscape) and (max-height: 500px) {
+    body:not(.quer) #rotate { display:flex; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <canvas id="cv" aria-label="Federpendel"></canvas>
+    <div id="tools">
+      <button id="fsMinus" title="Schrift kleiner">A−</button>
+      <button id="fsPlus" title="Schrift größer">A+</button>
+      <button id="view" title="Darstellung umschalten">Symbol</button>
+      <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+      <button id="panelBtn" title="Bedienfeld aus-/einblenden"><svg viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="2"/><path d="M15 4v16"/></svg></button>
+    </div>
+  </div>
+  <div id="panel">
+    <div style="display:flex;flex-direction:column;gap:.5rem;min-width:0">
+      <h1>Vorlage: Federpendel</h1>
+      <!-- ANPASSEN: Reiter. data-m = interner Name, Direktlink siehe LINKS im Skript -->
+      <div class="seg" id="tabs">
+        <button data-m="versuch">Versuch</button>
+        <button data-m="diagramm">t-x-Diagramm</button>
+      </div>
+      <!-- ANPASSEN: Regler mit realistischen Wertebereichen -->
+      <div class="row"><label for="m">Masse m</label><input id="m" type="range" min="0.1" max="1" step="0.05" value="0.5"><output id="mo"></output></div>
+      <div class="row"><label for="d">Federhärte D</label><input id="d" type="range" min="5" max="50" step="1" value="20"><output id="do"></output></div>
+      <div class="row"><label for="a">Amplitude A</label><input id="a" type="range" min="2" max="10" step="0.5" value="6"><output id="ao"></output></div>
+      <div class="btns">
+        <button id="go" class="go">▶ Start</button>
+        <button id="reset">Zurücksetzen</button>
+      </div>
+    </div>
+    <div style="display:flex;flex-direction:column;gap:.5rem;min-width:0">
+      <table id="vals"></table>
+      <div id="expl"></div>
+    </div>
+  </div>
+</div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  const $ = id => document.getElementById(id);
+  const cv = $("cv"), ctx = cv.getContext("2d"), stage = $("stage");
+  // localStorage nur für Anzeige-Einstellungen (Schriftgröße, Ansicht). ANPASSEN: eigenes Kürzel statt "vorlage_"
+  const store = {
+    get(k) { try { return localStorage.getItem("vorlage_" + k); } catch (e) { return null; } },
+    set(k, v) { try { localStorage.setItem("vorlage_" + k, v); } catch (e) {} }
+  };
+  const fmt = (v, n) => v.toFixed(n).replace(".", ",").replace("-", "−");   // Dezimalkomma, echtes Minuszeichen
+
+  // ---------- ANPASSEN: Modell ----------
+  // Waagerechtes Federpendel ohne Reibung: x(t) = A·cos(2π t / T), T = 2π·√(m / D)
+  const L0 = 20, CART = 8, VIEW = 46, LEFT = 2;  // Federlänge in Ruhe, Wagenbreite, sichtbarer Bereich, davon links der Wand (alles in cm)
+  const TWIN = 6, XMAX = 12;                     // Diagramm: feste Achsen 0 … 6 s und −12 … 12 cm
+  const S = { mode:"versuch", m:0.5, D:20, A:6, t:0, run:false, view:"3d", fs:1, pts:[] };
+  const period = () => 2 * Math.PI * Math.sqrt(S.m / S.D);
+  const xAt = t => S.A * Math.cos(2 * Math.PI * t / period());
+
+  // ---------- Zeichnen ----------
+  let CW = 0, CH = 0;
+  function resize() {
+    const phone = window.innerWidth <= 640 && !document.body.classList.contains("nopanel");
+    if (phone) { const w = stage.clientWidth || window.innerWidth; stage.style.height = Math.round(S.mode === "diagramm" ? w * 1.15 : w * 0.75) + "px"; }
+    else stage.style.height = "";
+    const dpr = window.devicePixelRatio || 1, r = cv.getBoundingClientRect();
+    CW = r.width; CH = r.height;
+    cv.width = Math.max(1, Math.round(CW * dpr)); cv.height = Math.max(1, Math.round(CH * dpr));
+    ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+    draw();
+  }
+  function layout() {
+    const fs = 14 * S.fs, top = 64;               // oben Platz für die Werkzeugleiste
+    const diag = S.mode === "diagramm";
+    const expH = diag ? Math.min(CH * 0.42, 260) : CH - top - 20;
+    // Fester Maßstab: hängt nur von der Fensterbreite ab, nie von den Reglern
+    const k = Math.min((CW - 40) / VIEW, Math.max(4, expH / 14));
+    return { fs, k, x0: (CW - VIEW * k) / 2 + LEFT * k, yRail: top + Math.min(expH * 0.62, expH - 20), diag,
+             dg: { l: 60, t: top + expH + 30, r: CW - 24, b: CH - 40 } };
+  }
+  function draw() {
+    const W = CW, H = CH; if (!W || !H) return;
+    ctx.clearRect(0, 0, W, H);
+    const L = layout(), x = xAt(S.t), sym = S.view === "sym";
+    const X = cm => L.x0 + cm * L.k, y = L.yRail;
+    // Wand
+    if (sym) { ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0), y - 6 * L.k); ctx.lineTo(X(0), y); ctx.stroke();
+      for (let i = 0; i < 6; i++) { ctx.beginPath(); ctx.moveTo(X(0), y - i * L.k); ctx.lineTo(X(0) - 8, y - i * L.k + 8); ctx.stroke(); } }
+    else { const g = ctx.createLinearGradient(X(-2), 0, X(0), 0); g.addColorStop(0, "#8d96a3"); g.addColorStop(1, "#c9d0d9");
+      ctx.fillStyle = g; ctx.fillRect(X(-2), y - 7 * L.k, 2 * L.k, 7 * L.k + 6); }
+    // Schiene
+    if (sym) { ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(X(0), y); ctx.lineTo(X(VIEW - LEFT - 1), y); ctx.stroke(); }
+    else { const g = ctx.createLinearGradient(0, y, 0, y + 12); g.addColorStop(0, "#f4f6f8"); g.addColorStop(.5, "#aab3bf"); g.addColorStop(1, "#6f7884");
+      ctx.fillStyle = g; ctx.fillRect(X(0), y, X(VIEW - LEFT - 1) - X(0), 12);
+      ctx.fillStyle = "rgba(0,0,0,.12)"; ctx.fillRect(X(0), y + 12, X(VIEW - LEFT - 1) - X(0), 5); }
+    // Ruhelage
+    ctx.setLineDash([5, 5]); ctx.strokeStyle = "#7a8594"; ctx.lineWidth = 1.2;
+    ctx.beginPath(); ctx.moveTo(X(L0 + CART / 2), y - 7 * L.k); ctx.lineTo(X(L0 + CART / 2), y + 22); ctx.stroke(); ctx.setLineDash([]);
+    ctx.fillStyle = "#5b6675"; ctx.font = `${L.fs * .9}px sans-serif`; ctx.textAlign = "center";
+    ctx.fillText("Ruhelage", X(L0 + CART / 2), y + 22 + L.fs);
+    // Feder
+    const s0 = X(0), s1 = X(L0 + x), yc = y - 2.5 * L.k, n = 14, amp = 1.1 * L.k;
+    ctx.lineWidth = sym ? 2 : 3; ctx.strokeStyle = sym ? "#333" : "#4d5866";
+    ctx.beginPath(); ctx.moveTo(s0, yc);
+    for (let i = 0; i <= n; i++) { const px = s0 + (s1 - s0) * (0.05 + 0.9 * i / n), py = yc + (i === 0 || i === n ? 0 : (i % 2 ? -amp : amp)); ctx.lineTo(px, py); }
+    ctx.lineTo(s1, yc); ctx.stroke();
+    if (!sym) { ctx.strokeStyle = "rgba(255,255,255,.55)"; ctx.lineWidth = 1; ctx.stroke(); }
+    // Wagen
+    const cx = X(L0 + x), cw = CART * L.k, ch = 4.5 * L.k;
+    if (sym) { ctx.strokeStyle = "#333"; ctx.lineWidth = 2; ctx.fillStyle = "#fff"; ctx.fillRect(cx, y - ch, cw, ch); ctx.strokeRect(cx, y - ch, cw, ch);
+      ctx.fillStyle = "#333"; ctx.textAlign = "center"; ctx.fillText("m", cx + cw / 2, y - ch / 2 + L.fs / 3); }
+    else {
+      ctx.fillStyle = "rgba(0,0,0,.18)"; ctx.beginPath(); ctx.ellipse(cx + cw / 2, y + 2, cw * .55, 5, 0, 0, 7); ctx.fill();
+      const g = ctx.createLinearGradient(0, y - ch, 0, y); g.addColorStop(0, "#4f86c6"); g.addColorStop(.45, "#1F4E79"); g.addColorStop(1, "#163a5c");
+      ctx.fillStyle = g; roundRect(cx, y - ch, cw, ch - 3, 6); ctx.fill();
+      ctx.fillStyle = "rgba(255,255,255,.28)"; roundRect(cx + 4, y - ch + 3, cw - 8, ch * .28, 4); ctx.fill();
+      ctx.fillStyle = "#fff"; ctx.textAlign = "center"; ctx.font = `bold ${L.fs}px sans-serif`;
+      ctx.fillText(fmt(S.m, 2) + " kg", cx + cw / 2, y - ch / 2 + L.fs / 3);
+    }
+    // Auslenkung x
+    ctx.strokeStyle = "#c0392b"; ctx.fillStyle = "#c0392b"; ctx.lineWidth = 2;
+    const ya = y - ch - 14, xa = X(L0 + CART / 2), xb = X(L0 + CART / 2 + x);
+    if (Math.abs(xb - xa) > 6) { ctx.beginPath(); ctx.moveTo(xa, ya); ctx.lineTo(xb, ya); ctx.stroke();
+      const dir = Math.sign(xb - xa); ctx.beginPath(); ctx.moveTo(xb, ya); ctx.lineTo(xb - dir * 9, ya - 5); ctx.lineTo(xb - dir * 9, ya + 5); ctx.fill(); }
+    ctx.font = `${L.fs}px sans-serif`; ctx.textAlign = "center"; ctx.fillText("x = " + fmt(x, 1) + " cm", (xa + xb) / 2, ya - 8);
+    // Maßstabsbalken (fester Maßstab)
+    const mb = 10 * L.k, mx = 16, my = 26;
+    ctx.fillStyle = "#1d2733"; ctx.fillRect(mx, my, mb, 4); ctx.fillRect(mx, my - 5, 2, 14); ctx.fillRect(mx + mb - 2, my - 5, 2, 14);
+    ctx.textAlign = "left"; ctx.font = `${L.fs * .95}px sans-serif`; ctx.fillText("10 cm", mx, my + 4 + L.fs * 1.1);
+    if (L.diag) drawDiagram(L);
+  }
+  function drawDiagram(L) {
+    const d = L.dg; if (d.b - d.t < 60) return;
+    const t0 = Math.max(0, S.t - TWIN), TX = t => d.l + (t - t0) / TWIN * (d.r - d.l), YX = x => (d.t + d.b) / 2 - x / XMAX * (d.b - d.t) / 2;
+    ctx.fillStyle = "#fff"; ctx.fillRect(d.l, d.t, d.r - d.l, d.b - d.t);
+    ctx.strokeStyle = "#dde3ea"; ctx.lineWidth = 1; ctx.font = `${L.fs * .85}px sans-serif`; ctx.fillStyle = "#5b6675";
+    for (let xv = -XMAX; xv <= XMAX; xv += 4) { ctx.beginPath(); ctx.moveTo(d.l, YX(xv)); ctx.lineTo(d.r, YX(xv)); ctx.stroke(); ctx.textAlign = "right"; ctx.fillText(fmt(xv, 0), d.l - 6, YX(xv) + 4); }
+    for (let tv = Math.ceil(t0); tv <= t0 + TWIN; tv++) { ctx.beginPath(); ctx.moveTo(TX(tv), d.t); ctx.lineTo(TX(tv), d.b); ctx.stroke(); ctx.textAlign = "center"; ctx.fillText(tv, TX(tv), d.b + L.fs); }
+    ctx.strokeStyle = "#1d2733"; ctx.lineWidth = 1.5; ctx.beginPath(); ctx.moveTo(d.l, YX(0)); ctx.lineTo(d.r, YX(0)); ctx.moveTo(d.l, d.t); ctx.lineTo(d.l, d.b); ctx.stroke();
+    ctx.fillStyle = "#1d2733"; ctx.textAlign = "left"; ctx.fillText("x in cm", d.l + 4, d.t - 6); ctx.textAlign = "right"; ctx.fillText("t in s", d.r, d.b + L.fs * 2.1);
+    ctx.strokeStyle = "#c0392b"; ctx.lineWidth = 2.5; ctx.beginPath();
+    S.pts.filter(p => p[0] >= t0).forEach((p, i) => i ? ctx.lineTo(TX(p[0]), YX(p[1])) : ctx.moveTo(TX(p[0]), YX(p[1]))); ctx.stroke();
+  }
+  function roundRect(x, y, w, h, r) { ctx.beginPath(); ctx.moveTo(x + r, y); ctx.arcTo(x + w, y, x + w, y + h, r); ctx.arcTo(x + w, y + h, x, y + h, r); ctx.arcTo(x, y + h, x, y, r); ctx.arcTo(x, y, x + w, y, r); ctx.closePath(); }
+
+  // ---------- Anzeige im Bedienfeld (Indizes mit <sub>) ----------
+  function outs() {
+    $("mo").textContent = fmt(S.m, 2) + " kg"; $("do").textContent = S.D + " N/m"; $("ao").textContent = fmt(S.A, 1) + " cm";
+    const T = period(), vmax = 2 * Math.PI * S.A / 100 / T;
+    $("vals").innerHTML = `<tr><td>Periodendauer T</td><td>${fmt(T, 2)} s</td></tr>` +
+      `<tr><td>Frequenz f</td><td>${fmt(1 / T, 2)} Hz</td></tr>` +
+      `<tr><td>größte Geschwindigkeit v<sub>max</sub></td><td>${fmt(vmax, 2)} m/s</td></tr>`;
+    $("expl").innerHTML = S.mode === "versuch"
+      ? "Stelle die Amplitude A ein und tippe auf Start. Je größer die Masse m, desto länger dauert eine Schwingung. Eine härtere Feder (größeres D) macht sie schneller."
+      : "Das Diagramm zeigt die Auslenkung x über der Zeit t. Die Achsen bleiben fest, damit du Einstellungen vergleichen kannst. T = 2π·√(m / D) hängt nicht von der Amplitude ab.";
+    $("go").textContent = S.run ? "❚❚ Pause" : "▶ Start";
+    document.querySelectorAll("#tabs button").forEach(b => b.classList.toggle("on", b.dataset.m === S.mode));
+  }
+
+  // ---------- Direktlinks zu den Reitern (Datei.html#versuch, #diagramm) ----------
+  const LINKS = { versuch:"versuch", diagramm:"diagramm" };   // ANPASSEN: Kleinbuchstaben, ae/oe/ue/ss, Bindestriche
+  function linkGet() { let h = ""; try { h = decodeURIComponent(location.hash.slice(1)).toLowerCase(); } catch (e) {} return Object.keys(LINKS).find(k => LINKS[k] === h); }
+  function linkSet(k) { try { if (location.hash !== "#" + LINKS[k]) history.replaceState(null, "", "#" + LINKS[k]); } catch (e) {} }
+  window.addEventListener("hashchange", () => { const k = linkGet(); if (k && k !== S.mode) setMode(k); });
+  function setMode(m) { S.mode = m; linkSet(m); outs(); resize(); }
+
+  // ---------- Bedienung ----------
+  function restart() { S.t = 0; S.pts = []; draw(); }
+  function setFs(v) {
+    S.fs = Math.max(0.8, Math.min(1.6, Math.round(v * 10) / 10));
+    document.documentElement.style.fontSize = (14 * S.fs) + "px";
+    store.set("fs", S.fs); resize();
+  }
+  function setView(v) {
+    S.view = v; $("view").textContent = v === "3d" ? "Symbol" : "3D";
+    $("view").title = v === "3d" ? "Zur Symbolansicht wechseln" : "Zur 3D-Ansicht wechseln";
+    store.set("view", v); draw();
+  }
+  document.querySelectorAll("#tabs button").forEach(b => b.onclick = () => setMode(b.dataset.m));
+  $("m").oninput = () => { S.m = +$("m").value; restart(); outs(); };
+  $("d").oninput = () => { S.D = +$("d").value; restart(); outs(); };
+  $("a").oninput = () => { S.A = +$("a").value; restart(); outs(); };
+  $("go").onclick = () => { S.run = !S.run; outs(); };
+  $("reset").onclick = () => { S.run = false; S.m = 0.5; S.D = 20; S.A = 6; $("m").value = 0.5; $("d").value = 20; $("a").value = 6; restart(); outs(); };
+  $("fsMinus").onclick = () => setFs(S.fs - 0.1);
+  $("fsPlus").onclick = () => setFs(S.fs + 0.1);
+  $("view").onclick = () => setView(S.view === "3d" ? "sym" : "3d");
+  $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); resize(); };
+  // Vollbild immer über documentElement, sonst verschwindet die KI-Zeile
+  const de = document.documentElement, reqFS = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => {
+    const c = document.fullscreenElement || document.webkitFullscreenElement;
+    if (c) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else reqFS.call(de);
+  };
+  $("rotGo").onclick = () => { document.body.classList.add("quer"); resize(); };
+
+  // ---------- Zeitschritt ----------
+  let last = 0;
+  function loop(now) {
+    const dt = Math.min(0.05, (now - last) / 1000 || 0); last = now;
+    if (S.run) { S.t += dt; S.pts.push([S.t, xAt(S.t)]); if (S.pts.length > 2000) S.pts.shift(); draw(); }
+    requestAnimationFrame(loop);
+  }
+  window.addEventListener("resize", resize);
+  if (window.ResizeObserver) new ResizeObserver(() => { const r = cv.getBoundingClientRect(); if (Math.abs(r.width - CW) > 0.5 || Math.abs(r.height - CH) > 0.5) resize(); }).observe(cv);
+  setView(store.get("view") === "sym" ? "sym" : "3d");
+  setFs(+store.get("fs") || 1);
+  setMode(linkGet() || "versuch");
+  requestAnimationFrame(loop);
+})();
+</script>
+<!-- Startleiste: Ist das Bedienfeld ausgeblendet, bleiben die wichtigsten Knöpfe als kleine Leiste in der Hauptansicht -->
+<style>
+#schnell{display:none;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+#schnell button{min-width:44px;min-height:44px;height:auto;padding:4px 14px;font:600 16px/1.2 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;color:#1d2330;
+  background:rgba(255,255,255,.92);border:1px solid #c3ccd8;border-radius:10px;box-shadow:0 2px 6px rgba(0,0,0,.2);cursor:pointer;touch-action:manipulation;white-space:nowrap}
+#schnell button.haupt{background:#1F4E79;border-color:#1F4E79;color:#fff}
+#schnell button.fertig{background:#2E7D32;border-color:#2E7D32;color:#fff}
+#schnell button:disabled{opacity:.45;cursor:default}
+#schnell.frei{position:absolute;right:12px;bottom:12px;z-index:5;max-width:70%}
+@media (max-width:640px){#tools #schnell{position:absolute;top:50px;right:0;width:calc(100vw - 16px)}#schnell button{font-size:15px;padding:4px 10px}}
+</style>
+<script>
+(function(){
+  var WAHL="#go,#reset";   // ANPASSEN: Knöpfe des Bedienfelds, die in die Startleiste gespiegelt werden
+  var panel=document.getElementById('panel'),stage=document.getElementById('stage'),tools=document.getElementById('tools');
+  if(!panel||!stage)return;
+  var leiste=document.createElement('div');leiste.id='schnell';
+  if(tools&&stage.contains(tools))tools.insertBefore(leiste,tools.firstChild);else{leiste.className='frei';stage.appendChild(leiste);}
+  var quellen=[],t=0;
+  function zu(){return getComputedStyle(panel).display==='none';}
+  function sichtbar(b){for(var e=b;e&&e!==panel;e=e.parentElement)if(getComputedStyle(e).display==='none')return false;return true;}
+  function bau(){
+    t=0;if(!zu()){leiste.style.display='none';return;}
+    var q=[].filter.call(panel.querySelectorAll(WAHL),sichtbar);
+    if(q.length!==quellen.length||q.some(function(b,i){return b!==quellen[i];})){
+      quellen=q;leiste.textContent='';
+      q.forEach(function(b,i){var k=document.createElement('button');k.type='button';
+        k.addEventListener('click',function(){b.click();if(/notieren|speichern|Messen/.test(b.textContent)&&!b.disabled){k.classList.add('fertig');setTimeout(function(){k.classList.remove('fertig');},500);}spaeter();});
+        leiste.appendChild(k);});
+    }
+    q.forEach(function(b,i){var k=leiste.children[i];if(k.innerHTML!==b.innerHTML)k.innerHTML=b.innerHTML;k.disabled=b.disabled;k.title=b.title;
+      k.classList.toggle('haupt',/(^| )(go|on|main|red)( |$)/.test(b.className)||i===0&&!q.some(function(x){return /(^| )(go|on|main|red)( |$)/.test(x.className);}));});
+    leiste.style.display=q.length?'flex':'none';
+  }
+  function spaeter(){if(!t)t=setTimeout(bau,60);}
+  new MutationObserver(function(){if(zu()||leiste.style.display!=='none')spaeter();}).observe(document.body,{subtree:true,childList:true,characterData:true,attributes:true,attributeFilter:['class','style','disabled','hidden']});
+  addEventListener('resize',spaeter);bau();
+})();
+</script>
+<!-- Was ist vereinfacht? (Inhalt für das Fenster am KI-Hinweis, je Simulation eigen) – ANPASSEN, mindestens 2 Punkte -->
+<template id="vereinfachungen"><ul>
+  <li>Keine Reibung und kein Luftwiderstand: Die Schwingung klingt nie ab.</li>
+  <li>Die Feder ist masselos und gehorcht genau dem Hookeschen Gesetz F = D · s, auch bei großer Auslenkung.</li>
+  <li>Der Wagen wird als Massenpunkt behandelt; die Räder drehen sich nicht mit.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
