@@ -260,14 +260,16 @@
   const FELDER = f => f === 1 ? ["eh", "er"] : ["eh", "er", "sh", "sr"];
 
   // ---------- Spielstand ----------
-  // Direktlinks: #fall3 beginnt bei Akte 3 (frühere Akten gelten als geprüft), #lehrer = Lehreransicht
-  const LEHRER = location.hash === "#lehrer", START = +(/^#fall([1-7])$/.exec(location.hash) || [0, 1])[1];
+  // Direktlinks: #fall3 beginnt bei Akte 3 (frühere Akten gelten als geprüft), #lehrer = Lehreransicht, #fall3-lehrer = dort gleich Akte 3
+  const LINK = /^#fall([1-7])(-lehrer)?$/.exec(location.hash) || [], START = +LINK[1] || 1;
+  const LEHRER = location.hash === "#lehrer" || !!LINK[2];
   const STAND = LEHRER ? "stand_lehrer" : "stand7";
   addEventListener("hashchange", () => location.reload());
-  const neu = () => ({ raum:"buero", offen:0, start:START, fertig:ALLE.filter(k => !LEHRER && k < START), tab:"brief", eindruck:{}, gelesen:Object.fromEntries(ALLE.map(k => [k, []])), werte:Object.fromEntries(ALLE.map(k => [k, {}])), urteil:{}, falsch:[], text:{},
-                       regel2:LEHRER || START > 2, stabX:0, stabMin:0, stabMax:0, vers:"stab", nutz:0, maschGut:false, maschZuviel:false });
-  let S = Object.assign(neu(), laden(sitzung, STAND) || {});
-  if (S.start !== START) S = neu();                            // anderer Einstieg: neu beginnen
+  const neu = start => ({ raum:"buero", offen:0, start, fertig:ALLE.filter(k => !LEHRER && k < start), tab:"brief", eindruck:{}, gelesen:Object.fromEntries(ALLE.map(k => [k, []])), werte:Object.fromEntries(ALLE.map(k => [k, {}])), urteil:{}, falsch:[], text:{},
+                       regel2:LEHRER || start > 2, stabX:0, stabMin:0, stabMax:0, vers:"stab", nutz:0, maschGut:false, maschZuviel:false });
+  let S = Object.assign(neu(START), laden(sitzung, STAND) || {});
+  if (!LEHRER && ALLE.some(k => k < START && !S.fertig.includes(k))) S = neu(START);   // Spielstand reicht noch nicht bis hierher
+  if (LEHRER) Object.assign(S, { offen:+LINK[1] || 0, raum:LINK[1] ? "labor" : S.raum, tab:S.eindruck[START] ? "bogen" : "brief", falsch:[] });
   let fs = +laden(lokal, "fs") || 1, view = laden(lokal, "view") === "sym" ? "sym" : "3d", feld = null, fenster = null;
   const F = () => FAELLE[S.offen];
   const versuchOffen = () => S.offen >= 2 || S.fertig.includes(2) || S.regel2;
@@ -858,7 +860,7 @@ return zeig("info", `<h2>Die Registratur gibt die Akte zurück</h2>${S.falsch.ma
         kette([[`η = ${bruch(Pn, Pz)}`, "Was ist nutzbar?"], [`= ${bruch(Pz + " − " + Pa, Pz)}`, "Energiebilanz"], [`= 1 − ${bruch(Pa, Pz)}`, ""], [`≤ 1 − ${bruch(Tk, Th)}`, `Entropiebilanz: ${Pa} ≥ ${Pz} · ${Tk} : ${Th}`], [`= 1 − ${bruch("300 K", "600 K")} = 0,5`, "Werte der Akten 4 und 5"]]) + `<p>Der Supermotor verlangt 60 % und scheitert. Der Brave Motor schafft 30 % und ist möglich. Gleichheit gilt nur, wenn die Maschine keine Entropie erzeugt.</p>`],
       eps:["Höchste Leistungszahl (Akte 6 und 7)", `<p><b>Voraussetzungen</b><br>Energie: ${PH} = ${PE} + ${PL}<br>Entropie: ${bruch(PH, Tw)} ≥ ${bruch(PL, Tk)}, im besten Fall gleich</p>` +
         kette([[`ε = ${bruch(PH, PE)}`, "„Aus 1 mach …“"], [`= ${bruch(PH, PH + " − " + PL)}`, "Energiebilanz"], [`= ${bruch("1", `1 − ${PL} : ${PH}`)}`, `gekürzt durch ${PH}`], [`≤ ${bruch("1", `1 − ${Tk} : ${Tw}`)}`, `Entropiebilanz: ${PL} : ${PH} ≤ ${Tk} : ${Tw}`], [`= ${bruch(Tw, `${Tw} − ${Tk}`)}`, `erweitert mit ${Tw}`], [`= ${bruch("308 K", "35 K")} = 8,8`, "Werte der Akten 6 und 7"]]) + `<p>„Aus 1 mach 5“ liegt darunter und ist möglich, „Aus 1 mach 10“ liegt darüber. Echte Wärmepumpen liegen unter der Grenze, weil sie selbst Entropie erzeugen.</p>`],
-      plan:["Einsatz im Unterricht", `<table><tbody><tr><td>Phase&nbsp;1</td><td>Akte 1 zum Ankommen, dann Akte 2: Die Energiebilanz stimmt. Darf man genehmigen?</td></tr><tr><td>Phase&nbsp;2</td><td>Abstimmen und begründen. Akte 2 bleibt offen liegen.</td></tr><tr><td>Phase&nbsp;3</td><td>Regel 2 bei den Versuchen finden, Bescheid zu Akte 2 schreiben, dazu ein echter Versuch.</td></tr><tr><td>Phase&nbsp;4</td><td>Bescheide vergleichen: Welche Begründung überzeugt?</td></tr><tr><td>Phase&nbsp;5</td><td>Wirkungsgrad herleiten, dann Akte 3 bis 7. Direktlink für diese Stunde: <b>#fall3</b> an die Adresse hängen.</td></tr><tr><td>Phase&nbsp;6</td><td>Selbst einen Antrag erfinden, die Nachbargruppe prüft ihn.</td></tr></tbody></table><p style="margin-top:.7rem"><b>Paare:</b> Akte 2 und 3 (vollständig umladen geht nur in eine Richtung), Akte 4 und 5 (Wirkungsgrad), Akte 6 und 7 (Leistungszahl).</p><p><b>Grenze:</b> Regel 2 ist im Spiel einprogrammiert. Der Beleg muss aus dem Unterricht kommen. Der Spielstand bleibt nur, bis der Tab geschlossen wird.</p>`]
+      plan:["Einsatz im Unterricht", `<table><tbody><tr><td>Phase&nbsp;1</td><td>Akte 1 zum Ankommen, dann Akte 2: Die Energiebilanz stimmt. Darf man genehmigen?</td></tr><tr><td>Phase&nbsp;2</td><td>Abstimmen und begründen. Akte 2 bleibt offen liegen.</td></tr><tr><td>Phase&nbsp;3</td><td>Regel 2 bei den Versuchen finden, Bescheid zu Akte 2 schreiben, dazu ein echter Versuch.</td></tr><tr><td>Phase&nbsp;4</td><td>Bescheide vergleichen: Welche Begründung überzeugt?</td></tr><tr><td>Phase&nbsp;5</td><td>Wirkungsgrad herleiten, dann Akte 3 bis 7. Direktlink für diese Stunde: <b>#fall3</b> an die Adresse hängen (statt der Lehreransicht).</td></tr><tr><td>Phase&nbsp;6</td><td>Selbst einen Antrag erfinden, die Nachbargruppe prüft ihn.</td></tr></tbody></table><p style="margin-top:.7rem"><b>Paare:</b> Akte 2 und 3 (vollständig umladen geht nur in eine Richtung), Akte 4 und 5 (Wirkungsgrad), Akte 6 und 7 (Leistungszahl).</p><p><b>Grenze:</b> Regel 2 ist im Spiel einprogrammiert. Der Beleg muss aus dem Unterricht kommen. Der Spielstand bleibt nur, bis der Tab geschlossen wird.</p>`]
     }[w];
     zeig("info", `<h2>${T[0]}</h2>${T[1]}<div class="btns"><button class="go" data-zu>Schließen</button></div>`);
   }
@@ -868,19 +870,23 @@ return zeig("info", `<h2>Die Registratur gibt die Akte zurück</h2>${S.falsch.ma
   $("fsMinus").onclick = () => setFs(fs - .1); $("fsPlus").onclick = () => setFs(fs + .1);
   $("view").onclick = () => { view = view === "3d" ? "sym" : "3d"; sichern(lokal, "view", view); alles(); if (S.raum === "versuch") leeren(); };
   $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); masse(); };
-  $("neu").onclick = () => { zeig("neu", `<h2>Neu beginnen?</h2><p>Alle Eintragungen in den Akten werden gelöscht.</p><div class="btns"><button class="go" id="jaNeu">Neu beginnen</button><button data-zu>Weiterspielen</button></div>`); $("jaNeu").onclick = () => { S = neu(); feld = null; document.body.classList.remove("nopanel"); zu(); }; };
+  $("neu").onclick = () => { zeig("neu", `<h2>Neu beginnen?</h2><p>Alle Eintragungen in den Akten werden gelöscht.</p><div class="btns"><button class="go" id="jaNeu">Neu beginnen</button><button data-zu>Weiterspielen</button></div>`); $("jaNeu").onclick = () => { S = neu(S.start); feld = null; document.body.classList.remove("nopanel"); zu(); }; };
   const de = document.documentElement, reqFS = de.requestFullscreen || de.webkitRequestFullscreen;
   if (!reqFS) $("full").classList.add("hidden");
   $("full").onclick = () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const q = reqFS.call(de); if (q && q.catch) q.catch(() => {}); } };
   $("rotGo").onclick = () => { document.body.classList.add("quer"); masse(); };
   $("nav").onclick = e => { const b = e.target.closest("button"); if (b) gehe(b.dataset.r); };
 
+  function linkSetzen() {                                       // Adresszeile zeigt den Direktlink der offenen Akte
+    const h = S.offen ? `#fall${S.offen}${LEHRER ? "-lehrer" : ""}` : LEHRER ? "#lehrer" : S.fertig.length ? "" : location.hash && `#fall${S.start}`;
+    try { if (h && location.hash !== h) history.replaceState(null, "", h); } catch (e) {}
+  }
   const speichern = () => sichern(sitzung, STAND, S);
   function alles() {
     if (S.raum === "versuch" && !versuchOffen()) S.raum = "labor";
     $("nav").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.raum); if (b.dataset.r === "versuch") { b.classList.toggle("hidden", !versuchOffen()); b.classList.toggle("neu", S.offen === 2 && !S.regel2 && voll(["eh", "er"]) && S.raum !== "versuch"); } });
     $("view").textContent = view === "3d" ? "Symbol" : "3D"; $("view").classList.toggle("hidden", S.raum === "buero");
-    akte(); pultZeigen(); hinweis(); szene(); masse(); speichern();
+    akte(); pultZeigen(); hinweis(); szene(); masse(); speichern(); linkSetzen();
   }
   addEventListener("resize", masse);
   if (window.ResizeObserver) { const ro = new ResizeObserver(masse); ro.observe(sc); }

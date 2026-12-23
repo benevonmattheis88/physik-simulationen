@@ -248,15 +248,19 @@ Lehreransicht mit Formeln und Luftkissentisch: `-lehrer` anhängen, z. B. `Unfal
 
 ### Patentamt
 
-Ohne `#…` beginnt das Spiel bei Akte 1. Der Spielstand bleibt nur, bis der Tab geschlossen wird. Für eine spätere Stunde kann man deshalb bei einer anderen Akte einsteigen, die früheren gelten dann als geprüft.
+Ohne `#…` beginnt das Spiel bei Akte 1. Der Spielstand bleibt nur, bis der Tab geschlossen wird. Für eine spätere Stunde kann man deshalb bei einer anderen Akte einsteigen, die früheren gelten dann als geprüft. Ab `#fall3` ist die Entropieregel schon im Regelbuch.
 
 | Einstieg | Direktlink |
 |---|---|
-| ab Akte 3 (Entropieregel ist schon bekannt) | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall3 |
-| ab Akte 4 (Wirkungsgrad) | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall4 |
-| ab Akte 6 (Wärmepumpen) | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall6 |
+| Akte 1: Dauerläufer | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall1 |
+| Akte 2: Meeresmotor | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall2 |
+| Akte 3: Alles-Heizer | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall3 |
+| Akte 4: Supermotor | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall4 |
+| Akte 5: Braver Motor | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall5 |
+| Akte 6: Aus 1 mach 5 | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall6 |
+| Akte 7: Aus 1 mach 10 | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall7 |
 
-Lehreransicht mit freier Aktenwahl, Lösungen, Herleitungen und Einsatzhinweisen: `Patentamt.html#lehrer`.
+Lehreransicht mit freier Aktenwahl, Lösungen, Herleitungen und Einsatzhinweisen: `Patentamt.html#lehrer`, einzelne Akte z. B. `Patentamt.html#fall4-lehrer`.
 
 ### Wurflabor
 
