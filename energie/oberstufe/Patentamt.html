@@ -1,0 +1,979 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<title>Patentamt: Wundermaschinen prüfen</title>
+<meta name="claude:search" content="Lernspiel zum Antippen: Im Patentamt prüfen Lernende angebliche Wundermaschinen mit Energiebilanz und Entropiebilanz. Büro, Labor mit Prüfstand und Versuchen, Prüfbogen, Stempel. Sieben Anträge, druckbare Bescheide, Lehreransicht, Physik Oberstufe, Entropie, Perpetuum mobile.">
+<style>
+  :root { --r:min(1rem, 18px); --bg:#20474b; --panel:#f8f2e4; --ink:#22282c; --muted:#5d6468; --line:#d8cdb6; --petrol:#1f5358; --rot:#b3261e; --gelb:#F2C230; --gruen:#2E9A45; --u:16; color-scheme:light; }
+  * { box-sizing:border-box; }
+  html { font-size:15px; }
+  html, body { margin:0; height:100%; background:var(--bg); color:var(--ink); overflow:hidden;
+               font-family:-apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-text-size-adjust:100%; }
+  button { font:inherit; font-size:1rem; padding:.45rem .7rem; border-radius:9px; border:1px solid #bfb497; background:#fffdf7; color:var(--ink);
+           cursor:pointer; touch-action:manipulation; min-height:44px; }
+  button.on { background:#ffd84d; border:2px solid #22282c; color:#22282c; font-weight:700; }
+  button.ziel, input.ziel { animation:ring 1.5s ease-in-out infinite; }
+  @keyframes ring { 0%, 100% { box-shadow:0 0 0 3px #e8a900; } 50% { box-shadow:0 0 0 7px rgba(232,169,0,.25); } }
+  button.go { background:var(--petrol); border-color:var(--petrol); color:#fff; font-weight:600; }
+  button:disabled { opacity:.5; cursor:default; }
+  button:focus-visible, .hot:focus-visible, textarea:focus-visible { outline:3px solid #1d7ff0; outline-offset:2px; }
+  .hidden { display:none !important; }
+  sub { font-size:.72em; line-height:0; }
+
+  #app { display:flex; height:calc(100vh - var(--ki, 22px)); height:calc(100dvh - var(--ki, 22px)); width:100%; }
+  #stage { flex:1 1 auto; position:relative; min-width:0; min-height:0; display:flex; flex-direction:column; overflow:hidden; }
+  #bar { position:absolute; z-index:5; top:calc(8px + env(safe-area-inset-top)); left:8px; right:8px; display:flex; flex-wrap:wrap; gap:6px; justify-content:space-between; pointer-events:none; }
+  #bar > div { display:flex; gap:6px; pointer-events:auto; }
+  #bar button { height:44px; min-width:44px; padding:0 11px; font-size:16px; font-weight:600; background:rgba(255,253,247,.95); border-color:#b9b09a; box-shadow:0 2px 6px rgba(0,0,0,.28); display:flex; align-items:center; justify-content:center; }
+  #nav button { background:rgba(24,46,50,.86); color:#fff; border-color:rgba(255,255,255,.45); }
+  #bar button.on { background:#ffd84d; color:#22282c; border:2px solid #22282c; }
+  #bar button.neu::after { content:""; width:9px; height:9px; border-radius:50%; background:#e2542c; margin-left:7px; }
+  #bar svg { width:22px; height:22px; stroke:currentColor; fill:none; stroke-width:2; stroke-linecap:round; stroke-linejoin:round; }
+  #sc { flex:1 1 0; min-height:0; width:100%; display:block; overflow:hidden; }
+  #sc text { font-size:calc(var(--u) * 1px); font-family:inherit; user-select:none; -webkit-user-select:none; }
+  #sc .big { font-size:calc(var(--u) * 1.2px); font-weight:700; }
+  .hot { cursor:pointer; }
+  .hot .rand { fill:none; stroke:transparent; stroke-width:5; }
+  .hot:hover .rand { stroke:rgba(255,236,170,.8); }
+  .hot.ziel .rand { stroke:#ffd84d; animation:puls 1.5s ease-in-out infinite; }
+  #fuehler { cursor:grab; touch-action:none; } .zieht, .zieht #fuehler { cursor:grabbing; }
+  #fuehler .rand { fill:none; stroke:transparent; stroke-width:5; } #fuehler:hover .rand { stroke:rgba(255,216,77,.8); }
+  #fuehler.ziel .rand { stroke:#e8a900; animation:puls 1.5s ease-in-out infinite; }
+  .hot:focus { outline:none; } .hot:focus-visible .rand { stroke:#6db3ff; }
+  @keyframes puls { 50% { stroke-opacity:.15; } }
+  @keyframes dreh { to { transform:rotate(360deg); } }
+  @keyframes lauf { to { stroke-dashoffset:-48; } }
+  .dreh { transform-box:fill-box; transform-origin:center; animation:dreh 1.6s linear infinite; }
+  .lauf { stroke-dasharray:14 10; animation:lauf 1.6s linear infinite; }
+
+  /* Auftragszeile und Instrumentenpult */
+  #auftrag { flex:none; background:#fff3c4; color:#22282c; border-top:4px solid #ffd84d; padding:calc(var(--r) * .6) calc(var(--r) * .9); line-height:1.35; min-height:calc(var(--r) * 4.6); display:flex; align-items:center; gap:calc(var(--r) * .9); }
+  #auftrag .a { flex:1; min-width:0; } #auftrag b { font-size:calc(var(--r) * .95); color:#6b5200; } #auftrag .a > b { display:block; }
+  #atext { font-size:calc(var(--r) * 1.28); font-weight:600; }
+  #atipps { list-style:none; margin:0; padding:0; font-size:calc(var(--r) * 1.1); } #atipps li { margin-top:.35em; }
+  #tipp { flex:none; font-size:calc(var(--r) * 1.05); font-weight:600; min-width:4.6em; }
+  #pult { flex:none; background:linear-gradient(#4d565c, #343b40 12%, #2a3034); color:#eef1f2; padding:calc(var(--r) * .7) calc(var(--r) * .9); border-top:3px solid #7e898f; }
+  #pult .seg { display:flex; gap:6px; margin-bottom:calc(var(--r) * .5); }
+  #pult .lcds { display:grid; grid-template-columns:repeat(3, minmax(0,1fr)); gap:8px; }
+  .lcd { background:#c9d8bd; color:#1c2a1a; border-radius:7px; padding:calc(var(--r) * .3) calc(var(--r) * .6) calc(var(--r) * .35); box-shadow:inset 0 2px 5px rgba(0,0,0,.45); min-width:0; }
+  .lcd small { display:block; font-size:calc(var(--r) * .86); color:#33452f; }
+  .lcd b { font-size:calc(var(--r) * 1.35); font-variant-numeric:tabular-nums; }
+  .lcd.warn { background:#f6b7a9; color:#4d0f07; } .lcd.warn small { color:#6b2013; }
+  #pult button { font-size:calc(var(--r) * 1.05); }
+  #pult .seg button { background:transparent; color:#cfd6d9; border:2px solid #6b767c; }
+  #pult .seg button.on { background:#ffd84d; color:#22282c; border-color:#ffd84d; }
+  .regler { display:flex; align-items:center; gap:calc(var(--r) * .7); margin-bottom:calc(var(--r) * .5); font-size:calc(var(--r) * 1); }
+  .regler input { flex:1; min-width:0; height:44px; margin:0; border-radius:8px; accent-color:#ffd84d; touch-action:pan-y; }
+  #pult p { margin:calc(var(--r) * .5) 0 0; font-size:calc(var(--r) * 1.02); line-height:1.35; min-height:2.7em; }
+
+  /* Akte = Bedienfeld */
+  #panel { flex:0 0 24rem; max-width:max(320px, calc(100vw - 650px)); background:var(--panel); border-left:10px solid #c99a55; box-shadow:-6px 0 18px rgba(0,0,0,.35); z-index:6;
+           padding:.7rem .9rem; overflow-y:auto; display:flex; flex-direction:column; gap:.6rem; }
+  body.nopanel #panel, body.ohneakte #panel, body.ohneakte #panelBtn { display:none; }
+  #panel h1 { font:700 1.3rem/1.2 Georgia, "Iowan Old Style", serif; margin:0; }
+  #panel h2 { font-size:1rem; margin:.2rem 0 .35rem; }
+  .seg { display:flex; gap:6px; } .seg button { flex:1; }
+  .brief { background:#fffdf8; border:1px solid var(--line); box-shadow:0 2px 6px rgba(90,70,30,.18); padding:.8rem 1rem; font:1.07rem/1.5 Georgia, "Iowan Old Style", serif; }
+  .brief p { margin:0 0 .6rem; } .brief .sig { font-style:italic; margin:0; }
+  table { border-collapse:collapse; width:100%; font-size:1rem; font-variant-numeric:tabular-nums; }
+  th { font-weight:600; font-size:.9rem; color:var(--muted); text-align:left; }
+  td, th { border-bottom:1px solid var(--line); padding:.3rem .25rem; }
+  .bil { display:grid; grid-template-columns:minmax(0,1.15fr) minmax(0,1fr) minmax(0,1fr); gap:6px; align-items:center; font-size:1rem; }
+  .bil .k { font-size:.9rem; color:var(--muted); font-weight:600; }
+  .feld { width:100%; text-align:right; font-weight:600; font-variant-numeric:tabular-nums; min-height:44px; padding:.3rem .55rem; }
+  .feld.akt { outline:3px solid #1d7ff0; } .feld.falsch { border:2px solid var(--rot); background:#fdebe7; }
+  .pad { display:grid; grid-template-columns:repeat(4, 1fr) 1.15fr; gap:6px; } .pad .go { grid-column:5; grid-row:1 / span 3; }
+  .pad button { font-size:1.2rem; font-weight:600; padding:0; }
+  .wahl { display:flex; flex-direction:column; gap:6px; } .wahl button { text-align:left; }
+  .note { background:#fff3c4; border:1px solid #e4cd75; border-radius:8px; padding:.5rem .7rem; line-height:1.4; margin:0; }
+
+  .note.fehler { background:#fdebe7; border:2px solid var(--rot); font-size:1.07rem; }
+
+  /* Fenster: Regelbuch, Bescheid, Post */
+  #dlg { position:fixed; inset:0; z-index:40; display:none; align-items:center; justify-content:center; background:rgba(12,28,30,.62); padding:14px 14px calc(var(--ki, 22px) + 14px); }
+  #dlg.offen { display:flex; }
+  #blatt { position:relative; background:#fffdf8; width:100%; max-width:46rem; max-height:100%; overflow:auto; border-radius:6px; padding:1.1rem 1.4rem; box-shadow:0 14px 50px rgba(0,0,0,.5); font-size:1.07rem; line-height:1.5; }
+  #blatt h2 { font:700 1.45rem/1.2 Georgia, "Iowan Old Style", serif; margin:0 0 .5rem; padding-right:3rem; }
+  #blatt p { margin:0 0 .6rem; } #blatt .btns { display:flex; gap:8px; flex-wrap:wrap; margin-top:.7rem; }
+  #blatt textarea { width:100%; min-height:4.6rem; font:inherit; font-size:max(16px,1rem); padding:.5rem .6rem; border:1px solid #bfb497; border-radius:8px; background:#fff; color:inherit; resize:vertical; }
+  #blatt svg { width:100%; height:auto; max-height:17.5rem; display:block; } #blatt label { display:block; margin-bottom:.4rem; } #blatt svg text { font-size:22px; }
+  .regel { border-left:0; background:#f3ecda; border-radius:8px; padding:.6rem .9rem; margin:0 0 .6rem; }
+  .regel.leer { color:var(--muted); font-style:italic; }
+  .stempel { position:absolute; right:1.4rem; top:3.2rem; font:800 1.9rem/1 "Courier New", Courier, monospace; letter-spacing:.06em; color:var(--rot); border:5px double var(--rot); padding:.45rem .7rem .35rem; border-radius:6px; transform:rotate(-9deg); opacity:.9; background:rgba(255,253,248,.75); animation:stempel .45s cubic-bezier(.3,1.5,.6,1) both; }
+  @keyframes stempel { from { transform:rotate(-9deg) scale(2.6); opacity:0; } }
+
+  /* iPad hochkant */
+  @media (min-width:641px) and (max-width:900px) and (orientation:portrait) {
+    #app { flex-direction:column; }
+    #panel { flex:0 0 46%; max-width:none; width:100%; border-left:0; border-top:10px solid #c99a55; }
+    body[data-raum=versuch] #panel { flex-basis:38%; }
+  }
+  /* Handy hochkant: Szene oben, Akte darunter, Seite darf scrollen */
+  @media (max-width:640px) {
+    html, body { height:auto; min-height:100%; overflow:auto; }
+    #app { flex-direction:column; height:auto; min-height:calc(100vh - var(--ki, 22px)); }
+    #stage { flex:none; }
+    #sc { flex:none; height:auto; aspect-ratio:4/4.1; }
+    body:not([data-raum=buero]) #sc { aspect-ratio:4/3.5; }
+    #panel { flex:1 0 auto; width:100%; max-width:none; border-left:0; border-top:10px solid #c99a55; overflow:visible; }
+    #auftrag { display:grid; grid-template-columns:minmax(0,1fr) auto; gap:4px 10px; } #auftrag .a { display:contents; }
+    #atext, #atipps { grid-column:1 / -1; } #atipps:empty { display:none; } #tipp { grid-row:1; grid-column:2; }
+    #bar { gap:5px; } #bar > div { gap:5px; } #bar button { min-width:40px; padding:0 9px; font-size:15px; height:42px; min-height:42px; }
+    .stempel { position:relative; right:auto; top:auto; display:inline-block; margin:.2rem 0 .6rem; font-size:1.5rem; }
+    .lcd b { font-size:calc(var(--r) * 1.12); } .lcd { padding:calc(var(--r) * .3) calc(var(--r) * .45); }
+    #blatt { padding:1rem; }
+  }
+  #rotate { display:none; position:fixed; inset:0; z-index:50; background:rgba(20,45,48,.96); color:#fff; align-items:center; justify-content:center; text-align:center; padding:20px; }
+  #rotate .box { max-width:420px; display:flex; flex-direction:column; align-items:center; gap:14px; font-size:18px; }
+  #rotate svg { width:80px; height:80px; stroke:#fff; fill:none; stroke-width:2.2; stroke-linecap:round; stroke-linejoin:round; }
+  @media (orientation:landscape) and (max-height:500px) { body:not(.quer) #rotate { display:flex; } }
+  @media (prefers-reduced-motion:reduce) { .dreh, .lauf, .stempel, .hot.ziel .rand, #fuehler.ziel .rand { animation:none; } button.ziel, input.ziel { animation:none; box-shadow:0 0 0 4px #e8a900; } }
+  .stempel.ja { color:#1e7a34; border-color:#1e7a34; }
+  .klein { font-size:.9rem; color:var(--muted); }
+  .denk { margin-top:.7rem; background:#f3ecda; border-radius:8px; padding:.2rem .9rem; } .denk summary { cursor:pointer; padding:.6rem 0; min-height:44px; font-weight:600; } .denk p { margin:0 0 .6rem; }
+  .ueb { margin-bottom:.8rem; } .ueb td { vertical-align:middle; } .ueb td button { width:100%; text-align:left; } .ueb .ja { color:#1e6a30; font-weight:600; } .ueb .nein { color:var(--rot); font-weight:600; }
+  .br { display:inline-flex; flex-direction:column; vertical-align:middle; text-align:center; line-height:1.35; } .br > span:first-child { border-bottom:1.5px solid currentColor; padding:0 .3em .1em; } .br > span:last-child { padding:.1em .3em 0; }
+  .kette { display:grid; grid-template-columns:auto minmax(0,1fr); gap:.55rem 1.2rem; align-items:center; margin:.4rem 0 .9rem; font-size:1.15rem; } .kette small { color:var(--muted); font-size:.95rem; }
+  #panel .wahl small { color:var(--muted); font-size:.9rem; font-weight:400; }
+  #druck { display:none; }
+  @media print {
+    @page { size:A4 portrait; margin:12mm; }
+    html, body { height:auto !important; overflow:visible !important; background:#fff !important; }
+    body > *:not(#druck) { display:none !important; }
+    #druck { display:block; color:#000; font:10.5pt/1.35 -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif; -webkit-print-color-adjust:exact; print-color-adjust:exact; }
+    #druck p { margin:0 0 1.5mm; } #druck h2 { font:700 14pt/1.2 Georgia, serif; margin:0 0 1.5mm; }
+    #druck section { position:relative; break-inside:avoid; border:1px solid #999; border-radius:2mm; padding:4mm 5mm; margin:0 0 5mm; }
+    #druck svg { display:block; height:52mm; width:auto; max-width:100%; margin:0 0 1.5mm; } #druck svg text { font-size:22px; }
+    #druck .st { position:absolute; right:5mm; top:4mm; font:800 15pt/1 "Courier New", monospace; color:#b3261e; border:1.2mm double #b3261e; padding:2mm 3mm 1.4mm; transform:rotate(-6deg); } #druck .st.ja { color:#1e7a34; border-color:#1e7a34; }
+    #druck .klein { font-size:8.5pt; color:#444; }
+    #druck .zeile { height:8.5mm; border-bottom:1px solid #999; } #druck .text { white-space:pre-wrap; }
+    #druck .wer { margin-bottom:4mm; } #druck .wer span { display:inline-block; width:85mm; border-bottom:1px solid #666; margin-right:5mm; } #druck .wer .kurz { width:35mm; margin:0; }
+    .lauf { animation:none; stroke-dasharray:none; }
+  }
+</style>
+</head>
+<body>
+<div id="app">
+  <div id="stage">
+    <div id="bar">
+      <div id="nav">
+        <button data-r="buero">Büro</button>
+        <button data-r="labor">Prüfstand</button>
+        <button data-r="versuch">Versuche</button>
+      </div>
+      <div id="tools">
+        <button id="fsMinus" title="Schrift kleiner">A−</button>
+        <button id="fsPlus" title="Schrift größer">A+</button>
+        <button id="view" title="Darstellung umschalten">Symbol</button>
+        <button id="neu" title="Spiel neu beginnen"><svg viewBox="0 0 24 24"><path d="M4 12a8 8 0 1 0 3-6.2M4 4v4h4"/></svg></button>
+        <button id="full" title="Vollbild"><svg viewBox="0 0 24 24"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
+        <button id="panelBtn" title="Bedienfeld (Akte) aus-/einblenden"><svg viewBox="0 0 24 24"><path d="M3 6h7l2 3h9v10H3z"/></svg></button>
+      </div>
+    </div>
+    <svg id="sc" viewBox="0 0 800 600" preserveAspectRatio="xMidYMid meet" aria-label="Spielszene"></svg>
+    <div id="pult" class="hidden"></div>
+    <div id="auftrag"><div class="a" role="status"><b>Dein Auftrag</b><span id="atext"></span><ul id="atipps"></ul></div><button id="tipp">Tipp</button></div>
+  </div>
+  <div id="panel" aria-label="Akte"></div>
+</div>
+<div id="dlg" role="dialog" aria-modal="true"><div id="blatt" tabindex="-1"></div></div>
+<div id="druck"></div>
+<div id="rotate">
+  <div class="box">
+    <svg viewBox="0 0 64 64"><rect x="20" y="6" width="24" height="42" rx="4"/><path d="M29 42h6"/><path d="M50 30a20 20 0 0 1-12 22M38 52l1-6M38 52l-6-1"/></svg>
+    <div>Bitte das Handy hochkant halten.</div>
+    <button id="rotGo">Trotzdem quer weiter</button>
+  </div>
+</div>
+<script>
+(function () {
+  "use strict";
+  const $ = id => document.getElementById(id);
+  const sc = $("sc"), panel = $("panel"), pult = $("pult"), dlg = $("dlg"), blatt = $("blatt");
+  const fmt = (v, n) => v.toFixed(n).replace(".", ",").replace("-", "−");
+  // Anzeige-Einstellungen bleiben auf dem Gerät, der Spielstand nur bis der Tab geschlossen wird.
+  const laden = (st, k) => { try { return JSON.parse(st().getItem("patentamt_" + k)); } catch (e) { return null; } };
+  const sichern = (st, k, v) => { try { st().setItem("patentamt_" + k, JSON.stringify(v)); } catch (e) {} };
+  const lokal = () => localStorage, sitzung = () => sessionStorage;
+
+  // ---------- Physik ----------
+  // Entropiestrom I_S = Energiestrom P / Temperatur T, Einheit Ct/s (1 Ct = 1 J/K, also 1 W/K = 1 Ct/s)
+  const IS = (P, T) => P / T;
+  const TH = 600, TK = 300, PZU = 1000;                       // Versuche: heiß, kalt, zugeführter Energiestrom
+  const stabT = x => TH - (TH - TK) * x;                      // Temperatur im Stab, x von 0 (heiß) bis 1 (kalt)
+
+  // ---------- Anträge ----------
+  // tore: P in W, T in K nur dort, wo Entropie der Träger ist. post = Brief nach einem falschen Urteil, denk = Frage zum Weiterdenken
+  const FAELLE = {
+    1: { name:"Dauerläufer", von:"V. Unruh", bei:"beim Dauerläufer", kasten:["Motor und", "Generator"], urteil:"energie",
+      brief:["Sehr geehrtes Patentamt,", "ein Motor treibt einen Generator an. Aus dem Generator kommt mehr heraus, als der Motor braucht! Mit dem einen Teil versorge ich den Motor gleich wieder selbst. Der Rest lässt eine Lampe leuchten, Tag und Nacht, ganz umsonst.", "Ein Modell steht in Ihrem Labor. Die Werte stehen an den Toren."],
+      tore:[ { nr:1, wo:"hinein", P:500, traeger:"Elektrizität", kreis:true }, { nr:2, wo:"heraus", P:600, traeger:"Elektrizität", kreis:true } ],
+      post:{ ja:["Beschwerde eines Käufers", "Ich habe den genehmigten „Dauerläufer“ gekauft. Kaum angeworfen, blieb er stehen. Bitte prüfen Sie noch einmal, was an den Toren hinein- und herausfließt!"] },
+      denk:["Wie viel Energie bliebe im besten Fall für die Lampe übrig?", "Gar keine. Der Generator kann höchstens 500 W abgeben, und die braucht der Motor schon selbst."] },
+    2: { name:"Meeresmotor", von:"M. Tiefgang", bei:"beim Boot", kasten:["Meeres-", "motor"], urteil:"entropie",
+      brief:["Sehr geehrtes Patentamt,", "das Meer ist voller Energie. Mein Motor holt sie aus dem 7 °C kühlen Wasser und treibt damit das Boot an. Kein Tank, kein Abgas, keine Abwärme!", "Rechnen Sie ruhig nach: Es kommt genauso viel Energie heraus, wie hineinfließt. Das Modell schwimmt schon in Ihrem Labor."],
+      tore:[ { nr:1, wo:"hinein", P:1000, traeger:"Entropie", T:280 }, { nr:2, wo:"heraus", P:1000, traeger:"Impuls", kreis:true } ],
+      post:{ energie:["Widerspruch gegen Ihren Bescheid", "Energie aus dem Nichts? Hinein fließen 1000 W, heraus fließen 1000 W. Zeigen Sie mir doch, wo da Energie entstehen soll! M. Tiefgang"],
+        ja:["Beschwerde aus dem Hafen", "Das genehmigte Boot liegt seit Tagen still am Steg. Der Motor bekommt Entropie aus dem Wasser. Wohin soll sie denn wieder hinaus?"] },
+      denk:["Was müsste man am Boot ergänzen, damit es fahren kann?", "Es braucht einen zweiten Ort, der kälter ist als das Wasser. Dorthin kann die Entropie abfließen, zusammen mit einem Teil der Energie. Der Rest der Energie treibt dann das Boot an."] },
+    3: { name:"Alles-Heizer", von:"W. Ohlig", bei:"beim Alles-Heizer", kasten:["Alles-", "Heizer"], urteil:"ja",
+      brief:["Sehr geehrtes Patentamt,", "alle sagen: Keine Maschine kann die Energie vollständig nutzen. Meine schon! Aus der Steckdose fließen 1000 W hinein, und im Zimmer kommen 1000 W an. Nichts geht verloren.", "Mein Nachbar nennt mich einen Schwindler. Bitte bestätigen Sie mir, dass es geht."],
+      tore:[ { nr:1, wo:"hinein", P:1000, traeger:"Elektrizität", kreis:true }, { nr:2, wo:"heraus", P:1000, traeger:"Entropie", T:293 } ],
+      post:{ energie:["Widerspruch gegen Ihren Bescheid", "Energie aus dem Nichts? Aus der Steckdose fließen 1000 W hinein, ins Zimmer fließen 1000 W. Das ist doch genau gleich viel! W. Ohlig"],
+        entropie:["Widerspruch gegen Ihren Bescheid", "Bei mir soll Entropie verschwinden? Aus der Steckdose kommt gar keine, im Zimmer kommt aber welche an. Lesen Sie bitte Ihre eigene Regel 2 noch einmal! W. Ohlig"] },
+      denk:["Könnte eine Maschine aus diesen 1000 W wieder 1000 W mit dem Träger Elektrizität machen?", "Nein. Dafür müssten 3,41 Ct/s Entropie verschwinden. Die Energie lässt sich also vollständig auf den Träger Entropie umladen, aber nicht vollständig zurück. Vergleiche mit dem Meeresmotor!"] },
+    4: { name:"Supermotor", von:"P. Rahlhans", bei:"beim Supermotor", kasten:["Super-", "motor"], urteil:"entropie",
+      brief:["Sehr geehrtes Patentamt,", "mein Motor läuft mit einem heißen Kessel von 600 K. Andere Motoren vergeuden den größten Teil der Energie. Meiner macht 60 % davon nutzbar! Nur 400 W fließen ins Kühlwasser.", "Ich weiß, dass Sie streng sind. Darum gebe ich brav Entropie ab, und kein Watt kommt aus dem Nichts."],
+      tore:[ { nr:1, wo:"hinein", P:1000, traeger:"Entropie", T:600 }, { nr:2, wo:"heraus", P:600, traeger:"Drehimpuls", kreis:true }, { nr:3, wo:"heraus", P:400, traeger:"Entropie", T:300 } ],
+      post:{ energie:["Widerspruch gegen Ihren Bescheid", "Sie haben wohl ein Tor vergessen! Heraus fließen 600 W an der Welle und 400 W ins Kühlwasser. Das sind genau die 1000 W, die hineinfließen. P. Rahlhans"],
+        ja:["Beschwerde aus der Werkstatt", "Der genehmigte Supermotor bleibt immer wieder stehen. Er bekommt aus dem Kessel mehr Entropie, als er ins Kühlwasser abgibt. Was passiert mit dem Rest?"] },
+      denk:["Wie viel Energie könnte ein Motor zwischen 600 K und 300 K höchstens nutzbar machen?", "Hinein fließen 1000 W : 600 K = 1,67 Ct/s. Mindestens so viel Entropie muss bei 300 K wieder heraus. Dafür sind 1,67 Ct/s · 300 K = 500 W nötig. Es bleiben höchstens 500 W, also 50 %."] },
+    5: { name:"Braver Motor", von:"B. Escheiden", bei:"beim Braven Motor", kasten:["Braver", "Motor"], urteil:"ja",
+      brief:["Sehr geehrtes Patentamt,", "ich traue mich kaum zu schreiben. Mein Motor bekommt 1000 W aus einem Kessel mit 600 K und macht nur 300 W nutzbar. Die anderen 700 W landen im Kühlwasser.", "Meine Schwester meint, bei so viel Verlust könne etwas mit der Physik nicht stimmen. Hat sie recht?"],
+      tore:[ { nr:1, wo:"hinein", P:1000, traeger:"Entropie", T:600 }, { nr:2, wo:"heraus", P:300, traeger:"Drehimpuls", kreis:true }, { nr:3, wo:"heraus", P:700, traeger:"Entropie", T:300 } ],
+      post:{ energie:["Widerspruch gegen Ihren Bescheid", "Ich habe noch einmal nachgezählt: 300 W an der Welle und 700 W im Kühlwasser. Hinein fließen 1000 W. Da fehlt nichts, und da ist nichts zu viel. B. Escheiden"],
+        entropie:["Widerspruch gegen Ihren Bescheid", "Bei mir verschwindet keine Entropie. Im Gegenteil, es kommt mehr heraus, als hineinfließt. Ist das denn verboten? B. Escheiden"] },
+      denk:["Wie viel Entropie erzeugt dieser Motor in jeder Sekunde? Wodurch könnte sie entstehen?", "2,33 Ct/s − 1,67 Ct/s ≈ 0,67 Ct/s, also in jeder Sekunde etwa 0,67 Ct. Sie entsteht zum Beispiel durch Reibung und überall dort, wo Entropie von heißen zu kälteren Teilen fließt, wie im Metallstab. (Mit gerundeten Werten kommst du auf 0,66.)"] },
+    6: { name:"Aus 1 mach 5", von:"F. Röstel", bei:"bei der Wärmepumpe", kasten:["Wärme-", "pumpe"], urteil:"ja",
+      brief:["Sehr geehrtes Patentamt,", "ich brauche nur 1000 W aus der Steckdose und heize mein Haus mit 5000 W! Und das im Winter, bei 0 °C. Die übrige Energie hole ich aus der kalten Luft vor der Tür. Das Heizwasser wird 35 °C warm.", "Mein Vermieter lacht mich aus: Aus kalter Luft könne man nicht heizen."],
+      tore:[ { nr:1, wo:"hinein", P:1000, traeger:"Elektrizität", kreis:true }, { nr:2, wo:"hinein", P:4000, traeger:"Entropie", T:273 }, { nr:3, wo:"heraus", P:5000, traeger:"Entropie", T:308 } ],
+      post:{ energie:["Widerspruch gegen Ihren Bescheid", "Ich mache keine Energie aus dem Nichts! Sie haben die Luft vor dem Haus vergessen. Auch von dort fließt Energie in mein Gerät. F. Röstel"],
+        entropie:["Widerspruch gegen Ihren Bescheid", "Rechnen Sie bitte noch einmal: Aus der Außenluft kommt Entropie, und ins Heizwasser fließt sie wieder hinaus. Wo ist es mehr? F. Röstel"] },
+      denk:["Vergleiche mit dem Alles-Heizer: Wie viel Energie aus der Steckdose braucht er für 5000 W Heizung?", "Er bräuchte 5000 W aus der Steckdose, die Wärmepumpe nur 1000 W. Der Alles-Heizer erzeugt die ganze Entropie neu. Die Wärmepumpe holt den größten Teil fertig von draußen."] },
+    7: { name:"Aus 1 mach 10", von:"F. Röstel", bei:"bei der Turbo-Pumpe", kasten:["Turbo-", "Pumpe"], urteil:"entropie",
+      brief:["Sehr geehrtes Patentamt,", "vielen Dank für Ihren freundlichen Bescheid! Ich habe sofort weitergebastelt. Meine neue Turbo-Pumpe braucht nur noch 500 W aus der Steckdose und liefert trotzdem 5000 W. Aus 1 mach 10!", "Draußen sind es wieder 0 °C, das Heizwasser hat 35 °C. Alles wie beim letzten Mal, nur besser."],
+      tore:[ { nr:1, wo:"hinein", P:500, traeger:"Elektrizität", kreis:true }, { nr:2, wo:"hinein", P:4500, traeger:"Entropie", T:273 }, { nr:3, wo:"heraus", P:5000, traeger:"Entropie", T:308 } ],
+      post:{ energie:["Widerspruch gegen Ihren Bescheid", "Das hatten wir doch schon: 500 W aus der Steckdose und 4500 W aus der Luft sind zusammen 5000 W. Da entsteht nichts aus dem Nichts. F. Röstel"],
+        ja:["Beschwerde aus der Nachbarschaft", "Die genehmigte Turbo-Pumpe heizt nicht wie versprochen. Bei der alten Pumpe kam mehr Entropie heraus, als hineinfloss. Und bei dieser hier? Es ist knapp, schauen Sie genau hin!"] },
+      denk:["Wie viel Energie aus der Steckdose braucht eine Wärmepumpe hier mindestens für 5000 W Heizung?", "Heraus fließen 5000 W : 308 K = 16,23 Ct/s. Höchstens so viel Entropie darf von draußen kommen, das sind 16,23 Ct/s · 273 K ≈ 4430 W. Den Rest, etwa 570 W, muss die Steckdose liefern. Möglich ist also höchstens „aus 1 mach 8,8“."] }
+  };
+  const ALLE = [1, 2, 3, 4, 5, 6, 7];
+  const SEITE = k => k[1] === "h" ? "hinein" : "heraus";
+  const seite = (f, k) => FAELLE[f].tore.filter(t => t.wo === SEITE(k));
+  const torNamen = ts => ts.length > 1 ? "Tor " + ts.map(t => t.nr).join(" und Tor ") : "Tor " + ts[0].nr;
+  const soll = (f, k) => seite(f, k).reduce((s, t) => s + (k[0] === "e" ? t.P : t.T ? IS(t.P, t.T) : 0), 0);   // k: eh, er, sh, sr
+  const richtig = (f, k, txt) => { const v = parseFloat(String(txt).replace(",", ".")), s = soll(f, k); return Math.abs(v - s) <= (k[0] === "e" ? 0.5 : 0.045); };
+  const ct = (f, k) => soll(f, k) ? fmt(soll(f, k), 2) : "0";
+  const FELDER = f => f === 1 ? ["eh", "er"] : ["eh", "er", "sh", "sr"];
+
+  // ---------- Spielstand ----------
+  // Direktlinks: #fall3 beginnt bei Akte 3 (frühere Akten gelten als geprüft), #lehrer = Lehreransicht
+  const LEHRER = location.hash === "#lehrer", START = +(/^#fall([1-7])$/.exec(location.hash) || [0, 1])[1];
+  const STAND = LEHRER ? "stand_lehrer" : "stand7";
+  addEventListener("hashchange", () => location.reload());
+  const neu = () => ({ raum:"buero", offen:0, start:START, fertig:ALLE.filter(k => !LEHRER && k < START), tab:"brief", eindruck:{}, gelesen:Object.fromEntries(ALLE.map(k => [k, []])), werte:Object.fromEntries(ALLE.map(k => [k, {}])), urteil:{}, falsch:[], text:{},
+                       regel2:LEHRER || START > 2, stabX:0, stabMin:0, stabMax:0, vers:"stab", nutz:0, maschGut:false, maschZuviel:false });
+  let S = Object.assign(neu(), laden(sitzung, STAND) || {});
+  if (S.start !== START) S = neu();                            // anderer Einstieg: neu beginnen
+  let fs = +laden(lokal, "fs") || 1, view = laden(lokal, "view") === "sym" ? "sym" : "3d", feld = null, fenster = null;
+  const F = () => FAELLE[S.offen];
+  const versuchOffen = () => S.offen >= 2 || S.fertig.includes(2) || S.regel2;
+  const naechste = () => ALLE.find(k => !S.fertig.includes(k)) || 0;
+  const alleGelesen = () => S.offen && S.gelesen[S.offen].length === F().tore.length;
+  const voll = ks => ks.every(k => S.werte[S.offen][k] !== undefined && S.werte[S.offen][k] !== "");
+  const bilanzVoll = () => S.offen && voll(FELDER(S.offen));
+  const stempelBereit = () => bilanzVoll() && !S.falsch.length && !!S.urteil[S.offen];
+  const versucheGemacht = () => S.stabMin < 0.05 && S.stabMax > 0.95 && S.maschGut && S.maschZuviel;
+
+  // ---------- Fehlerdiagnose: Was wurde vermutlich verwechselt? ----------
+  const zahl = txt => parseFloat(String(txt).replace(",", "."));
+  function fehlertext(f, k) {
+    const v = zahl(S.werte[f][k]), ts = seite(f, k), t = ts.find(q => q.T) || ts[0], bei = FAELLE[f].bei, nah = (x, tol) => Math.abs(v - x) <= (tol || .02);
+    const wo = `Gefragt ${ts.length > 1 ? "sind" : "ist"} ${torNamen(ts)} ${bei}`, andere = k[0] + (k[1] === "h" ? "r" : "h"), ein = S.werte[f][k];
+    if (isNaN(v)) return "Hier fehlt noch eine Zahl.";
+    if (k[0] === "e") {
+      if (ts.length > 1 && ts.some(q => nah(q.P))) return `Das ist nur ein Teil der Energie. ${wo}. Addiere beide Energieströme.`;
+      if (nah(soll(f, andere)) && soll(f, andere) !== soll(f, k)) return `${wo}. Du hast den Wert von der anderen Seite genommen.`;
+      return `${wo}. Lies in der Tabelle oben nach, wie viel Energie dort ${SEITE(k)}fließt.`;
+    }
+    const versuch = f <= 3 && [IS(PZU, TH), IS(PZU, TK), IS(PZU, stabT(S.stabX)), IS(PZU - S.nutz, TK)].some(x => x > .02 && nah(x));
+    if (!t.T) return `${wo}. ` + (versuch ? `${ein} Ct/s gehört zu den Versuchen. ` : nah(soll(f, andere), .045) ? `Diese Entropie fließt an ${torNamen(seite(f, andere).filter(q => q.T))} ${SEITE(andere)}. ` : "") + `Welcher Träger bringt an ${torNamen(ts)} die Energie ${SEITE(k)}? Schau in die Tabelle oben. Fließt dort überhaupt Entropie?`;
+    const nur = ts.length > 1 ? `Entropie fließt nur an Tor ${t.nr} ${bei}` : wo;
+    if (versuch) return `${ein} Ct/s ist ein Wert aus den Versuchen mit dem Metallstab und der Testmaschine. ${wo}. Welche Temperatur gehört dazu? Rechne damit neu.`;
+    if (v === 0) return `${nur}. Teile dort den Energiestrom durch die Temperatur.`;
+    if (ts.length > 1 && nah(soll(f, "e" + k[1]) / t.T, .045)) return `Du hast die ganze Energie genommen. ${nur}. Rechne nur mit dem Energiestrom von diesem Tor.`;
+    if (ts.some(q => !q.T && nah(q.P / t.T, .045))) return `Du hast den Energiestrom vom falschen Tor genommen. ${nur}.`;
+    if (nah(soll(f, andere), .045) && soll(f, andere)) return `Das ist die Entropie, die ${SEITE(andere)}fließt. ${nur}.`;
+    if (FAELLE[f].tore.some(q => q.T && q.T !== t.T && nah(t.P / q.T, .045))) return `${nur}. Du hast die Temperatur von einem anderen Tor genommen.`;
+    if (nah(t.T / t.P, .03)) return `${nur}. Du hast andersherum geteilt. Richtig ist Energiestrom : Temperatur.`;
+    if (nah(t.P / (t.T - 273), 1)) return `${nur}. Du hast mit °C gerechnet. Nimm die Temperatur in Kelvin aus der Tabelle oben.`;
+    if (nah(soll(f, k), .1)) return `${nur}. Fast! Runde auf zwei Stellen nach dem Komma.`;
+    return `${nur}. Teile den Energiestrom an diesem Tor durch die Temperatur an diesem Tor. Beide Werte stehen in der Tabelle oben.`;
+  }
+
+  // ---------- Was ist als Nächstes zu tun? t = Auftrag, z = Ziel in der Szene, h = Ziel in Akte/Leiste, tipps = Hilfen in Stufen ----------
+  function auftrag() {
+    const f = S.offen, b = S.raum === "buero", A = (t, z, h, ...tipps) => ({ t, z:z || "", h:h || "", tipps });
+    if (!f) {
+      const k = naechste();
+      if (LEHRER) return A("Lehreransicht: Wähle in der Liste einen Antrag.", "", "", "In der Liste stehen auch die Lösungen, die Herleitungen und Hinweise für den Unterricht.");
+      if (!k) return A("Alle sieben Anträge sind geprüft! Schau dir die erledigten Akten an.", "archiv", "", "Der Stapel „Erledigt“ liegt auf dem Schreibtisch. Dort kannst du auch alle Bescheide drucken.");
+      return b ? A((k === 1 ? "Willkommen im Patentamt! " : "") + `Tippe auf dem Schreibtisch auf Akte ${k}.`, "akte" + k, "", "Die Akte leuchtet gelb. Darin liegt ein Brief, in dem jemand seine Erfindung beschreibt.")
+        : A("Geh zurück ins Büro. Dort liegt Akte " + k + ".", "", '#nav [data-r=buero]', "Tippe oben links auf „Büro“.");
+    }
+    if (!S.eindruck[f]) return A("Lies den Brief. Wähle darunter: Kann diese Maschine funktionieren?", "", "[data-ein]", "Du musst noch nichts rechnen. Dein Bauchgefühl reicht, es wird nicht bewertet.");
+    if (!alleGelesen()) return S.raum === "labor" ? A(F().tore.length > 2 ? "Diese Maschine hat drei Tore. Tippe sie nacheinander an." : "Tippe nacheinander auf Tor 1 und Tor 2 am Modell.", "tor", "", "Die Tore sind die goldenen Kreise mit dem Fragezeichen.", F().tore.map(t => `An Tor ${t.nr} fließt Energie ${t.wo}.`).join(" ") + " Die Werte erscheinen danach im Prüfbogen.")
+      : A("Geh zum Prüfstand. Dort steht das Modell der Maschine.", "tuer", '[data-geh=labor], #nav [data-r=labor]', "Tippe oben links auf „Prüfstand“ oder im Büro auf die Tür.");
+    if (!["eh", "er"].every(k => richtig(f, k, S.werte[f][k])))
+      return A("Fülle im Prüfbogen die Zeile „Energie“ aus: Was fließt hinein, was heraus?", "", S.tab === "bogen" ? "[data-feld^=e]" : "[data-tab=bogen]", F().tore.length > 2 ? "Auf einer Seite gibt es zwei Tore. Addiere dort beide Energieströme aus der Tabelle." : "Beide Zahlen stehen in der Tabelle im Prüfbogen, in der Spalte „Energiestrom“.", ["eh", "er"].map(k => { const ts = seite(f, k); return `${k === "eh" ? "Hinein" : "Heraus"}: ${torNamen(ts)}, ${ts.length > 1 ? ts.map(t => t.P + " W").join(" + ") + " = " : ""}${soll(f, k)} W.`; }).join(" "));
+    if (f === 2 && !S.regel2) {
+      if (S.raum !== "versuch") return A("Die Energiebilanz des Boots stimmt. Reicht das schon? Dir fehlt noch Regel 2. Finde sie bei den Versuchen.", "tuer", '[data-geh=versuch], #nav [data-r=versuch]', "Tippe oben auf „Versuche“. Dort stehen zwei Geräte, an denen du die Regel für Entropie findest.");
+      if (!(S.stabMin < .05 && S.stabMax > .95)) return S.vers === "stab" ? A("Versuch 1: Schiebe den Messfühler ganz nach rechts. Achte auf Energiestrom und Entropiestrom.", "fuehler", "#rg", view === "sym" ? "Ziehe den gelben Punkt am Regler von links nach rechts." : "Greife den orangefarbenen Griff unter dem Stab und ziehe ihn nach rechts. Der Regler darunter geht genauso.", "Der Energiestrom bleibt bei 1000 W. Und der Entropiestrom?") : A("Mach zuerst Versuch 1 mit dem Metallstab.", "", "[data-v=stab]", "Tippe auf „Metallstab“.");
+      if (S.vers !== "masch" && !(S.maschGut && S.maschZuviel)) return A("Am kalten Ende fließt mehr Entropie als am heißen. Wechsle jetzt zu Versuch 2, der Maschine.", "", "[data-v=masch]", "Tippe auf „Maschine“.");
+      if (!S.maschZuviel) return A("Versuch 2: Mach immer mehr Energie nutzbar, bis die Maschine stehen bleibt.", "", "#rg", "Ziehe den Regler langsam nach rechts und beobachte die drei Anzeigen.");
+      if (!S.maschGut) return A("Das war zu viel, sie steht. Schiebe zurück, bis sie gerade wieder läuft.", "", "#rg", "Vergleiche „Entropie hinein“ und „Entropie heraus“. Wann bleibt die Maschine stehen?", "Bei 500 W läuft sie gerade noch.");
+      return A("Du hast genug gesehen. Schreibe Regel 2 ins Regelbuch.", "", "#regelknopf button", "Beim Metallstab kam mehr Entropie heraus als hinein. Die Maschine blieb stehen, sobald weniger herausgekommen wäre.");
+    }
+    if (f > 1 && !["sh", "sr"].every(k => richtig(f, k, S.werte[f][k]))) {
+      const teil = (k, mit) => { const t = seite(f, k).find(q => q.T); return `${k === "sh" ? "Hinein" : "Heraus"}: ` + (t ? `Tor ${t.nr}, ${t.P} W : ${t.T} K${mit ? " = " + ct(f, k) + " Ct/s" : ""}.` : `${torNamen(seite(f, k))}, Träger ist ${seite(f, k)[0].traeger}, dort fließt keine Entropie. Trage 0 ein.`); };
+      const ziel = S.tab === "bogen" ? "[data-feld^=s]" : "[data-tab=bogen]";
+      if (f === 2) return A("Zurück zum Boot: Berechne, wie viel Entropie an Tor 1 hineinfließt und an Tor 2 heraus.", "", ziel, "Nimm die Werte des Boots aus der Tabelle im Prüfbogen, nicht die Werte aus den Versuchen.", "Tor 1: Energiestrom 1000 W, das Wasser hat 280 K. Teile Energiestrom durch Temperatur.", "Tor 1: 1000 W : 280 K = 3,57 Ct/s. An Tor 2 ist der Impuls der Träger, dort fließt keine Entropie. Trage 0 ein.");
+      return A("Die Energiebilanz ist fertig. Berechne jetzt, wie viel Entropie hineinfließt und wie viel heraus.", "", ziel, "Suche in der Tabelle die Tore mit dem Träger Entropie. Nur dort fließt Entropie. Teile dort Energiestrom durch Temperatur.", teil("sh") + " " + teil("sr"), teil("sh", 1) + " " + teil("sr", 1));
+    }
+    if (!S.urteil[f]) return A("Die Bilanz ist fertig. Vergleiche hinein und heraus und wähle im Prüfbogen dein Urteil.", "", S.tab === "bogen" ? "[data-urt]" : "[data-tab=bogen]", ...(f === 1 ? ["Regel 1: Es muss genauso viel Energie herausfließen, wie hineinfließt. Ist das hier so?"] : ["Prüfe beide Regeln nacheinander, erst Energie, dann Entropie.", `Regel 1 verlangt gleich viel Energie. Hier: ${soll(f, "eh")} W hinein, ${soll(f, "er")} W heraus. Regel 2 verlangt mindestens so viel Entropie heraus wie hinein. Hier: ${ct(f, "sh")} Ct/s hinein, ${ct(f, "sr")} Ct/s heraus.`]));
+    return b ? A("Dein Urteil steht. Tippe auf den Stempel.", "stempel", "", "Der Stempel steht rechts auf dem Schreibtisch.") : A("Dein Urteil steht. Hol dir im Büro den Stempel.", "", '[data-geh=buero], #nav [data-r=buero]', "Tippe oben links auf „Büro“.");
+  }
+
+  // ---------- Zeichenhilfen ----------
+  const r = (x, y, w, h, f, rx, extra) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${f}"${rx ? ` rx="${rx}"` : ""} ${extra || ""}/>`;
+  const c = (x, y, rad, f, extra) => `<circle cx="${x}" cy="${y}" r="${rad}" fill="${f}" ${extra || ""}/>`;
+  const p = (d, f, extra) => `<path d="${d}" fill="${f || "none"}" ${extra || ""}/>`;
+  const strich = (col, w, extra) => `stroke="${col}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round" ${extra || ""}`;
+  // Schild mit Text, die Größe wird nach dem Zeichnen an den Text angepasst
+  const schild = (x, y, txt, cls) => `<g class="schild ${cls || ""}" data-x="${x}" data-y="${y}"><rect/><text x="${x}" y="${y}" text-anchor="middle">${txt}</text></g>`;
+  const hot = (id, name, inhalt, ziel) => `<g class="hot${ziel === id || (ziel === "tor" && /^tor/.test(id) && !S.gelesen[S.offen].includes(+id.slice(3))) ? " ziel" : ""}" data-hot="${id}" role="button" tabindex="0" aria-label="${name}">${inhalt}</g>`;
+  const grad = (id, stops, dir) => `<linearGradient id="${id}" ${dir === "h" ? 'x2="1" y2="0"' : 'x2="0" y2="1"'}>${stops.map(s => `<stop offset="${s[0]}" stop-color="${s[1]}"/>`).join("")}</linearGradient>`;
+  const DEFS = "<defs>" + grad("holz", [[0, "#a9713f"], [.5, "#8f5b2f"], [1, "#6f4320"]]) + grad("holzv", [[0, "#7b4b25"], [1, "#5b3517"]]) + grad("wand", [[0, "#2c686d"], [1, "#3b7c7f"]]) +
+    grad("boden", [[0, "#7a5330"], [1, "#4b2f18"]]) + grad("himmel", [[0, "#36507d"], [.55, "#d98f6c"], [1, "#f4c98a"]]) + grad("stahl", [[0, "#eef2f4"], [.45, "#aeb8be"], [1, "#6d787f"]]) +
+    grad("blau", [[0, "#8db7e6"], [.35, "#2f69ad"], [1, "#163a66"]]) + grad("orange", [[0, "#ffcf98"], [.35, "#d9782a"], [1, "#84400f"]]) + grad("messing", [[0, "#fff0b8"], [.4, "#d5a63c"], [1, "#7c5a12"]]) +
+    grad("tisch", [[0, "#f3f6f7"], [.12, "#c5cdd2"], [1, "#87929a"]]) + grad("labor", [[0, "#dfe9ea"], [1, "#c3d3d6"]]) + grad("wasser", [[0, "#8fd0e6"], [1, "#1f6f9b"]]) + grad("rumpf", [[0, "#fdfdfb"], [.6, "#d9dcd8"], [.61, "#b23a2e"], [1, "#74201a"]]) +
+    grad("stab", [[0, "#f0642a"], [.5, "#c08a78"], [1, "#6f93b8"]], "h") + grad("heiss", [[0, "#ffb173"], [.5, "#e2491d"], [1, "#8d2208"]]) + grad("kalt", [[0, "#bfd9ee"], [.5, "#5f8db8"], [1, "#2d5379"]]) +
+    grad("creme", [[0, "#fffdf2"], [.6, "#eadfbe"], [1, "#b8ab86"]]) + grad("kupfer", [[0, "#f3b98d"], [.45, "#c9743c"], [1, "#6f3413"]]) + grad("rohrb", [[0, "#d7e8f5"], [.45, "#7fa9cc"], [1, "#2d5379"]]) + grad("rotlack", [[0, "#ff8a72"], [.3, "#d8322a"], [1, "#7a140f"]]) + grad("guss", [[0, "#7ea68b"], [.35, "#3f6b50"], [1, "#1f3a2a"]]) + grad("weiss", [[0, "#ffffff"], [.6, "#e4eaec"], [1, "#aab5ba"]]) + grad("winter", [[0, "#8fb4d6"], [.8, "#d6e6f2"], [1, "#eef5fa"]]) +
+    `<radialGradient id="schein"><stop offset="0" stop-color="#ffe9a8" stop-opacity=".75"/><stop offset="1" stop-color="#ffe9a8" stop-opacity="0"/></radialGradient>` +
+    `<radialGradient id="glut"><stop offset="0" stop-color="#ff8a3a" stop-opacity=".55"/><stop offset="1" stop-color="#ff8a3a" stop-opacity="0"/></radialGradient>` +
+    `<marker id="pf" viewBox="0 0 10 10" refX="6" refY="5" markerWidth="3.4" markerHeight="3.4" orient="auto"><path d="M0 0L10 5L0 10z" fill="#d9a40f"/></marker></defs>`;
+
+  // ---------- Büro ----------
+  function buero(ziel) {
+    let s = DEFS + r(-1500, -900, 3800, 1330, "url(#wand)");
+    for (let x = -1500; x < 2300; x += 60) s += r(x, -900, 26, 1240, "#fff", 0, 'opacity=".035"');
+    s += r(-1500, 330, 3800, 110, "url(#holzv)") + r(-1500, 324, 3800, 10, "#a9713f");
+    for (let x = -1500; x < 2300; x += 116) s += r(x + 10, 350, 96, 72, "none", 3, strich("#8f5b2f", 3));
+    s += r(-1500, 440, 3800, 1200, "url(#boden)");
+    for (let i = 0; i < 9; i++) s += r(-1500, 452 + i * i * 7, 3800, 2 + i * .4, "#3a2412", 0, 'opacity=".4"');
+    s += `<ellipse cx="410" cy="585" rx="430" ry="52" fill="#8c2f2a"/><ellipse cx="410" cy="585" rx="396" ry="42" fill="none" stroke="#e3b660" stroke-width="4"/>`;
+    // Fenster mit Abendhimmel
+    s += r(296, 74, 196, 186, "#5b3517", 4) + r(306, 84, 176, 166, "url(#himmel)");
+    s += p("M306 250V214H326V196H346V222H362V180L372 168L382 180V226H402V204H426V218H444V190H462V226H482V250Z", "#2a3350");
+    [[332, 206], [370, 192], [410, 214], [452, 202], [450, 230], [330, 232]].forEach(q => s += r(q[0], q[1], 6, 8, "#ffd97a"));
+    s += r(390, 84, 8, 166, "#5b3517") + r(306, 160, 176, 7, "#5b3517") + r(286, 256, 216, 12, "#a9713f", 3);
+    // Bild an der Wand: Rad mit Übergewicht
+    s += r(520, 84, 92, 112, "url(#messing)", 3) + r(529, 93, 74, 94, "#f3e7cb") + c(566, 134, 26, "none", strich("#6a4a22", 2.5));
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4, x = 566 + 26 * Math.cos(a), y = 134 + 26 * Math.sin(a); s += p(`M566 134L${x} ${y}l${8 * Math.cos(a + .9)} ${8 * Math.sin(a + .9)}`, "none", strich("#6a4a22", 1.8)) + c(x + 8 * Math.cos(a + .9), y + 8 * Math.sin(a + .9), 3, "#6a4a22"); }
+    s += p("M566 160L556 178H576Z", "#6a4a22");
+    // Regal mit Regelbuch
+    s += r(52, 86, 202, 360, "url(#holz)", 4) + r(62, 96, 182, 340, "#3f2510");
+    [196, 300, 404].forEach(y => s += r(62, y, 182, 9, "#a9713f"));
+    const farben = ["#7b2f2a", "#2f5a4a", "#c08a2d", "#31507e", "#6d4a7a", "#8b8f5a"];
+    [[196, 66, 9], [404, 66, 9]].forEach(q => { let x = q[1]; for (let i = 0; i < q[2]; i++) { const w = 13 + (i * 7) % 8, h = 66 + (i * 13) % 24; s += r(x, q[0] - h, w, h, farben[(i + q[0]) % 6], 2) + r(x + 2, q[0] - h + 10, w - 4, 3, "#e8d9ae", 0, 'opacity=".7"'); x += w + 2; } });
+    s += r(66, 236, 16, 64, "#31507e", 2) + r(84, 228, 14, 72, "#2f5a4a", 2) + r(220, 232, 18, 68, "#6d4a7a", 2);
+    s += hot("regelbuch", "Regelbuch öffnen", r(106, 214, 106, 86, "#9c1f1a", 5) + r(106, 214, 12, 86, "#6f120e", 4) + r(126, 224, 78, 66, "none", 3, strich("#e9c25f", 2)) + r(110, 296, 100, 4, "#f7edd2") + r(100, 208, 118, 98, "transparent", 9, 'class="rand"') + schild(159, 262, "Regeln"), ziel);
+    // Tür zum Labor
+    s += hot("tuer", "Zum Labor", r(642, 92, 142, 356, "#5b3517", 4) + r(654, 104, 118, 340, "url(#holz)", 2) + r(670, 122, 86, 118, "#dff3f2", 3) + r(670, 122, 86, 118, "none", 3, strich("#6f4320", 5)) + p("M678 232L718 130H738L698 232Z", "#fff", 'opacity=".55"') +
+      r(670, 268, 86, 150, "none", 3, strich("#6f4320", 4)) + c(666, 306, 7, "url(#messing)") + r(634, 84, 158, 372, "transparent", 10, 'class="rand"') + schild(713, 192, "Labor"), ziel);
+    // Lampe mit Schein
+    s += `<ellipse cx="300" cy="400" rx="230" ry="120" fill="url(#schein)"/>`;
+    // Schreibtisch
+    s += r(150, 462, 40, 122, "url(#holzv)", 3) + r(560, 462, 40, 122, "url(#holzv)", 3) + r(196, 466, 358, 60, "#5b3517") + r(330, 482, 90, 26, "url(#holz)", 3) + r(366, 492, 18, 6, "url(#messing)", 3);
+    s += p("M118 414H632L650 462H100Z", "url(#holz)") + r(100, 460, 550, 16, "#6f4320", 3) + p("M118 414H632L634 420H116Z", "#d9a26c", 'opacity=".6"');
+    s += `<ellipse cx="178" cy="438" rx="36" ry="9" fill="url(#messing)"/>` + r(174, 322, 8, 116, "url(#messing)") + p("M132 330Q178 270 224 330Z", "#2f7a57") + p("M132 330Q178 270 224 330", "none", strich("#8fd0ae", 2)) + `<ellipse cx="178" cy="330" rx="46" ry="7" fill="#fff2c0"/>`;
+    // Akten: links der Eingang (oben die nächste Akte), rechts die erledigten
+    const mappe = (x, y, col) => p(`M${x} ${y}L${x + 14} ${y - 52}H${x + 56}L${x + 62} ${y - 60}H${x + 104}L${x + 108} ${y - 52}H${x + 118}L${x + 128} ${y}Z`, col, strich("#7c5a22", 1.5));
+    const flach = (x, y, i) => p(`M${x} ${y}l4 -7H${x + 124}l4 7Z`, ["#cfa564", "#dcb272", "#c4975a"][i % 3], strich("#7c5a22", 1.2)) + p(`M${x + 6} ${y - 3}H${x + 122}`, "none", strich("#fffaf0", 2));
+    const k = LEHRER ? S.offen : S.offen && !S.fertig.includes(S.offen) ? S.offen : naechste(), rest = LEHRER ? 0 : ALLE.filter(q => q > k && !S.fertig.includes(q)).length, erl = S.fertig.length;
+    if (k) { let st = ""; for (let i = 0; i < rest; i++) st += flach(238 + (i % 2) * 3, 454 - i * 7, i);
+      const y = 452 - rest * 7;
+      s += hot("akte" + k, "Akte " + k, st + mappe(238, y, "#e3b978") + p(`M248 ${y - 8}L258 ${y - 44}H350L357 ${y - 8}Z`, "#fffaf0") + [36, 27, 18].map((d, i) => p(`M${262 - i * 2} ${y - d}H${326 + i * 3}`, "none", strich("#a59b84", 2))).join("") +
+        r(230, y - 68, 144, 76 + rest * 7, "transparent", 9, 'class="rand"') + schild(303, 506, "Akte " + k), ziel); }
+    if (erl) { let st = ""; for (let i = 0; i < erl; i++) st += flach(386 + (i % 2) * 3, 454 - i * 7, i);
+      s += hot("archiv", "Erledigte Akten ansehen", st + `<g transform="rotate(-4 450 ${440 - erl * 7})">${r(408, 433 - erl * 7, 84, 8, "#1e7a34", 2)}</g>` + r(378, 432 - erl * 7, 146, 30 + erl * 7, "transparent", 9, 'class="rand"') + schild(450, 506, "Erledigt: " + erl), ziel); }
+    // Stempel
+    s += hot("stempel", "Stempel", r(544, 440, 62, 12, "#4a1512", 3) + r(548, 436, 54, 6, "#8e1f18", 2) + r(556, 420, 38, 16, "#3a2412", 3) + p("M568 420C572 404 562 396 563 384A12 12 0 0 1 587 384C588 396 578 404 582 420Z", "url(#holz)", strich("#4b2f18", 1.5)) + r(534, 366, 82, 92, "transparent", 9, 'class="rand"') + schild(590, 506, "Stempel"), ziel);
+    return s;
+  }
+
+  // ---------- Labor: gemeinsamer Hintergrund ----------
+  function labor() {
+    let s = DEFS + r(-1500, -900, 3800, 1500, "url(#labor)");
+    for (let x = -1480; x < 2300; x += 80) s += r(x, -900, 2, 1330, "#fff", 0, 'opacity=".75"');
+    for (let y = -880; y < 430; y += 80) s += r(-1500, y, 3800, 2, "#fff", 0, 'opacity=".75"');
+    s += r(-1500, 440, 3800, 1200, "#566469") + r(-1500, 440, 3800, 8, "#fff") + r(-1500, 448, 3800, 34, "url(#tisch)");
+    for (let x = -1480; x < 2300; x += 260) s += r(x, 500, 240, 400, "#6b7a80", 6) + r(x + 90, 520, 60, 10, "url(#stahl)", 5);
+    return s;
+  }
+  const tor = (t, x, y, ty, ziel, tx) => { const g = S.gelesen[S.offen].includes(t.nr);
+    return hot("tor" + t.nr, "Tor " + t.nr + " ablesen", c(x, y, 30, "url(#messing)") + c(x, y, 21, g ? "#e3f3df" : "#fff8df") + (g ? p(`M${x - 9} ${y}l7 8l13 -16`, "none", strich("#1e7a34", 5)) : `<text x="${x}" y="${y}" dy=".36em" text-anchor="middle" font-weight="800" fill="#4a3a00">?</text>`) + c(x, y, 38, "transparent", 'class="rand"') +
+      schild(tx || x, tx ? y + 6 : ty, g && view !== "sym" ? "Tor " + t.nr + ": " + t.P + " W" : "Tor " + t.nr, tx ? "links" : ""), ziel); };
+
+  function pruefstand(ziel) {
+    let s = labor(); const f = S.offen;
+    if (!f) return s + r(250, 418, 300, 22, "url(#stahl)", 5) + schild(400, 340, "Hier steht das Modell, sobald du eine Akte öffnest.".replace(", ", ",</text><text x=\"400\" dy=\"1.4em\" y=\"340\" text-anchor=\"middle\">"));
+    if (view === "sym") return s + r(20, 92, 760, 336, "#fffdf8", 12, strich("#aeb8be", 2)) + `<g transform="translate(20 88) scale(.95)">${fluss(f, false, 150)}</g>` + (f > 5 ? schild(400, 470, "Pfeile halb so dick gezeichnet wie bei Akte 1 bis 5") : "") + F().tore.map(t => { const y = 88 + .95 * lage(f).y[t.nr]; return tor(t, t.wo === "hinein" ? 78 : 722, y, y + 58, ziel); }).join("");
+    if (f === 1) {
+      s += r(140, 414, 520, 26, "url(#stahl)", 5) + `<ellipse cx="400" cy="442" rx="280" ry="7" fill="#000" opacity=".18"/>`;
+      // Kabel: Generator → Verteiler → Lampe und zurück zum Motor (zwei Adern)
+      s += p("M690 352V170Q690 146 666 146H134Q110 146 110 170V262", "none", strich("#2a2f33", 9)) + p("M690 352V170Q690 146 666 146H134Q110 146 110 170V262", "none", strich("#c8412f", 4)) + p("M678 352V178Q678 160 660 160H140Q122 160 122 178V262", "none", strich("#2a2f33", 9)) + p("M678 352V178Q678 160 660 160H140Q122 160 122 178V262", "none", strich("#3d6fb5", 4));
+      s += p("M116 318Q120 352 214 352", "none", strich("#2a2f33", 12)) + p("M588 352H650", "none", strich("#2a2f33", 12));
+      // Motor, Schwungrad, Generator
+      const zyl = (x, farbe, text) => r(x + 18, 398, 26, 20, "#4d565c", 2) + r(x + 106, 398, 26, 20, "#4d565c", 2) + r(x, 296, 150, 108, `url(#${farbe})`, 16) + [0, 1, 2, 3, 4].map(i => r(x + 24 + i * 24, 300, 5, 100, "#000", 2, 'opacity=".16"')).join("") + r(x + 10, 304, 130, 14, "#fff", 7, 'opacity=".4"') + schild(x + 75, 356, text);
+      s += r(350, 344, 100, 14, "url(#stahl)", 3) + zyl(208, "blau", "Motor") + zyl(442, "orange", "Generator");
+      s += c(400, 351, 46, "url(#stahl)", strich("#5b666c", 3)) + `<g class="dreh">${c(400, 351, 34, "none", strich("#7d898f", 10, 'stroke-dasharray="26 27.4"'))}</g>` + c(400, 351, 10, "#4d565c");
+      // Verteiler mit Lampe
+      s += r(648, 336, 86, 104, "#e9e2d2", 8, strich("#8b8067", 2)) + `<circle cx="726" cy="262" r="86" fill="url(#schein)"/>` + p("M712 300C690 280 694 236 726 236S762 280 740 300Z", "#fff3b4", strich("#c79c2c", 2.5)) + p("M716 288L722 264L730 280L736 262", "none", strich("#d06a12", 2.5)) + r(714, 300, 24, 36, "url(#messing)", 3);
+      s += tor(F().tore[0], 116, 290, 236, ziel) + tor(F().tore[1], 620, 352, 288, ziel);
+    } else if (f === 2) {
+      // Wasserbecken
+      s += r(70, 232, 660, 208, "url(#wasser)", 8, 'opacity=".92"') + p("M70 236Q90 228 110 236T150 236T190 236T230 236T270 236T310 236T350 236T390 236T430 236T470 236T510 236T550 236T590 236T630 236T670 236T710 236L730 236", "none", strich("#e8faff", 4));
+      for (let i = 0; i < 14; i++) s += c(90 + (i * 167) % 620, 380 + (i * 37) % 52, 2 + i % 4, "none", strich("#d5f3fb", 1.5, 'opacity=".7"'));
+      s += r(62, 170, 676, 272, "none", 10, strich("#f7fcfd", 8, 'opacity=".9"')) + p("M84 190V420", "none", strich("#fff", 8, 'opacity=".35"')) + schild(236, 416, "Wasser: 280 K");
+      // Boot mit aufgeschnittenem Rumpf
+      s += p("M188 206H612L560 312Q552 322 536 322H252Q222 322 210 292Z", "url(#rumpf)", strich("#4a4f4d", 2.5)) + p("M262 206L276 140H404L424 206Z", "#f3ead4", strich("#7c6b48", 2.5)) + [292, 334, 376].map(x => r(x, 156, 28, 26, "#8cc3d8", 4, strich("#5d6d72", 2.5))).join("") + r(256, 200, 178, 8, "url(#holz)") + p("M470 206V118L540 144L470 166", "#e2542c", strich("#4a4f4d", 3));
+      s += r(268, 222, 246, 78, "#26343a", 9) + r(292, 230, 200, 62, "url(#messing)", 12) + schild(392, 268, "Meeresmotor");
+      // Welle und Schraube
+      s += r(150, 268, 122, 10, "url(#stahl)", 3) + `<g><g class="dreh"><ellipse cx="146" cy="251" rx="9" ry="22" fill="url(#messing)"/><ellipse cx="146" cy="295" rx="9" ry="22" fill="url(#messing)"/></g>${c(146, 273, 8, "#7c5a12")}</g>`;
+      // Kupferrohr im Wasser
+      s += p("M420 300V350H560V372H420V394H560V336Q560 330 552 330H500V300", "none", strich("#7a3a16", 13)) + p("M420 300V350H560V372H420V394H560V336Q560 330 552 330H500V300", "none", strich("#dd8a52", 7));
+      s += tor(F().tore[0], 600, 372, 424, ziel) + tor(F().tore[1], 104, 318, 376, ziel);
+    } else if (f === 3) s += heizer(ziel);
+    else if (f < 6) s += motor(f, ziel);
+    else s += pumpe(f, ziel);
+    return s;
+  }
+  const kabel = (d, w) => p(d, "none", strich("#1d2226", w || 11)) + p(d, "none", strich("#59646b", (w || 11) * .35));
+  const dose = (x, y) => r(x - 27, y - 27, 54, 54, "#fbfaf5", 9, strich("#a9a390", 2)) + c(x, y, 19, "#e9e6da", strich("#b9b29c", 2)) + c(x - 7, y, 3, "#3a3a36") + c(x + 7, y, 3, "#3a3a36");
+  function heizer(ziel) {
+    let s = `<circle cx="452" cy="300" r="250" fill="url(#glut)"/>`;
+    // Fenster mit Abendhimmel
+    s += r(616, 116, 150, 116, "#fffdf6", 5, strich("#9aa6a9", 3)) + r(628, 128, 126, 92, "url(#himmel)") + r(688, 128, 6, 92, "#fffdf6");
+    // Zimmerluft steigt auf
+    [356, 408, 460, 512].forEach((x, i) => s += p(`M${x} 196q-14 -16 0 -32t0 -32`, "none", strich("#e2712f", 7, `opacity="${.75 - i % 2 * .2}"`)) + p(`M${x - 9} ${142}L${x} 126L${x + 9} 142`, "none", strich("#e2712f", 7, `opacity="${.75 - i % 2 * .2}"`)));
+    // Ölradiator mit Rippen
+    s += `<ellipse cx="444" cy="444" rx="170" ry="8" fill="#000" opacity=".22"/>` + r(322, 420, 30, 20, "#4d565c", 4) + r(520, 420, 30, 20, "#4d565c", 4);
+    for (let i = 0; i < 7; i++) s += r(312 + i * 32, 212, 28, 212, "url(#creme)", 13, strich("#8d8468", 2)) + r(317 + i * 32, 224, 5, 186, "#fff", 3, 'opacity=".75"') + r(334 + i * 32, 224, 3, 186, "#6b5f3f", 2, 'opacity=".25"');
+    s += r(306, 250, 238, 9, "#b9ad8a", 4) + r(306, 384, 238, 9, "#b9ad8a", 4) + r(536, 206, 62, 224, "url(#creme)", 10, strich("#8d8468", 2.5)) + c(567, 252, 19, "#4a4437") + c(567, 252, 14, "#6d6552") + p("M567 252L577 242", "none", strich("#fff", 4)) + c(567, 300, 8, "#ff6a3a", strich("#7a2410", 2)) + [330, 344, 358].map(y => r(551, y, 32, 5, "#a89d7d", 2)).join("");
+    s += schild(424, 330, "Alles-Heizer");
+    // Kabel und Steckdose
+    s += dose(92, 236) + r(76, 222, 32, 28, "#2a2f33", 7) + kabel("M92 250V372Q92 410 130 410H270Q306 410 312 396");
+    return s + schild(691, 266, "Zimmerluft: 293 K") + tor(F().tore[0], 190, 410, 350, ziel) + tor(F().tore[1], 434, 152, 100, ziel);
+  }
+  function motor(f, ziel) {
+    const sup = f === 4;
+    let s = `<circle cx="120" cy="330" r="180" fill="url(#glut)"/>`;
+    // Kessel mit Feuerloch
+    s += r(100, 150, 34, 96, "url(#stahl)", 4, strich("#4b545a", 2)) + r(94, 144, 46, 12, "#6d787f", 4) + r(44, 236, 148, 204, "url(#heiss)", 22, strich("#3a1a10", 3)) + r(56, 248, 124, 12, "#fff", 6, 'opacity=".35"') + [270, 416].map(y => r(44, y, 148, 7, "#5b1a0a", 0, 'opacity=".55"')).join("") +
+      r(82, 346, 72, 56, "#2b1009", 10, strich("#5b1a0a", 4)) + p("M92 398Q88 376 102 364Q104 376 110 372Q108 356 122 350Q122 366 132 370Q138 366 136 360Q148 376 144 398Z", "#ffb52e") + p("M106 398Q104 384 116 374Q120 384 126 382Q134 390 130 398Z", "#fff0a0") + schild(118, 312, "Kessel: 600 K");
+    // Rohre
+    s += r(186, 318, 112, 30, "url(#kupfer)", 4, strich("#6b3212", 2)) + r(466, 374, 132, 28, "url(#rohrb)", 4, strich("#2d5379", 2));
+    // Schwungrad mit Welle, dreht sich je nach Energiestrom
+    s += r(470, 214, 150, 14, "url(#stahl)", 3) + c(648, 220, 66, "none", strich("#3f484d", 15)) + `<g class="dreh" style="animation-duration:${sup ? 1.1 : 2.4}s">${c(648, 220, 66, "none", strich(sup ? "#e9c25f" : "#8b979d", 9))}${[0, 60, 120].map(a => `<path d="M582 220H714" transform="rotate(${a} 648 220)" ${strich(sup ? "#d5a63c" : "#6d787f", 7)}/>`).join("")}${c(648, 220, 14, "#4d565c")}</g>`;
+    // Kühlwasser
+    s += r(590, 330, 156, 110, "#e6f3f8", 8, strich("#7f97a3", 3)) + r(596, 350, 144, 86, "url(#wasser)", 5) + p("M596 352q12 -8 24 0t24 0t24 0t24 0t24 0t24 0", "none", strich("#e8faff", 4)) + schild(680, 416, "Kühlwasser: 300 K");
+    // Motorblock
+    if (sup) {
+      s += p("M300 214L262 150H330L352 214Z", "url(#rotlack)", strich("#5a0f0b", 2.5)) + r(288, 206, 190, 234, "url(#rotlack)", 26, strich("#5a0f0b", 3)) + r(304, 218, 158, 16, "#fff", 8, 'opacity=".5"') + [0, 1, 2, 3].map(i => r(350 + i * 28, 150, 16, 60, "url(#stahl)", 6, strich("#5b666c", 1.5))).join("") + r(340, 142, 118, 14, "url(#messing)", 6) +
+        p("M396 244L362 302H384L372 344L418 282H394L408 244Z", "#ffd84d", strich("#7c5a12", 2.5)) + p("M288 366H478V384H288Z", "url(#messing)") + schild(383, 414, "Supermotor");
+    } else {
+      s += r(288, 214, 190, 226, "url(#guss)", 8, strich("#1c3325", 3)) + r(300, 224, 166, 9, "#fff", 5, 'opacity=".22"') + r(324, 150, 74, 70, "url(#guss)", 8, strich("#1c3325", 3)) + [164, 180, 196].map(y => r(316, y, 90, 7, "#22402e", 3)).join("") +
+        [[302, 246], [464, 246], [302, 426], [464, 426], [302, 336], [464, 336]].map(q => c(q[0], q[1], 5, "#9fb5a5", strich("#1c3325", 1.5))).join("") + p("M412 262q26 -8 34 12q8 20 -12 26q-30 8 -34 -12q-2 -20 12 -26Z", "#9a5a2c", 'opacity=".75"') + `<g transform="rotate(-28 356 290)">${r(322, 278, 68, 22, "#e9d3a8", 9, strich("#a08657", 1.5))}${r(344, 278, 24, 22, "#d8bd87")}</g>` + schild(383, 376, "Braver Motor");
+    }
+    return s + tor(F().tore[0], 240, 333, 396, ziel) + tor(F().tore[1], 530, 221, 280, ziel) + tor(F().tore[2], 532, 388, 450, ziel);
+  }
+  function pumpe(f, ziel) {
+    const t = f === 7, m = t ? "messing" : "weiss";
+    // links Winter, rechts Zimmer
+    let s = r(-1500, -900, 1840, 1348, "url(#winter)") + r(340, -900, 1960, 1340, "#f3e2c2");
+    for (let x = 372; x < 2300; x += 64) s += r(x, -900, 26, 1340, "#e9d2a6", 0, 'opacity=".6"');
+    s += p("M-1500 330Q-700 280 0 318Q180 336 340 300V448H-1500Z", "#fff") + p("M-1500 392Q-600 372 60 396Q220 404 340 388V448H-1500Z", "#e3eef5");
+    s += r(44, 266, 12, 60, "#6b4a2c") + p("M50 128L86 194H70L98 244H80L106 296H-6L20 244H2L30 194H14Z", "#2f6b52") + p("M50 128L66 158Q50 166 34 158ZM30 194L40 184Q50 196 60 184L70 194ZM20 244Q34 226 50 240T80 244Z", "#fff");
+    for (let i = 0; i < 22; i++) s += c((i * 83) % 330, 100 + (i * 57) % 210, 2 + i % 3, "#fff", 'opacity=".95"');
+    // Hauswand im Schnitt
+    s += r(326, -900, 34, 1348, "#b5654a"); for (let y = 96; y < 440; y += 20) s += p(`M326 ${y}H360M${y % 40 < 20 ? 337 : 349} ${y}v20`, "none", strich("#e7c1ae", 2));
+    s += r(360, 440, 1940, 12, "#9a6a3c") + r(-1500, 440, 1826, 10, "#cfdfe9");
+    // Außengerät mit Lüfter
+    const fan = (x, y, q) => c(x, y, q + 6, "#2c353a") + `<g class="dreh" style="animation-duration:${t ? .5 : 1}s">${c(x, y, q, "transparent")}${[0, 72, 144, 216, 288].map(a => `<path d="M${x} ${y}Q${x + q * .7} ${y - q * .75} ${x + q * .15} ${y - q}Q${x - q * .25} ${y - q * .55} ${x} ${y}Z" fill="#a9b6bc" transform="rotate(${a} ${x} ${y})"/>`).join("")}</g>` + [1, .68, .36].map(e => c(x, y, q * e, "none", strich("#dfe6ea", 2))).join("") + c(x, y, 7, "#dfe6ea");
+    s += r(140, 426, 24, 16, "#4d565c") + r(262, 426, 24, 16, "#4d565c") + r(122, 270, 182, 158, `url(#${m})`, 12, strich("#6d787f", 2.5)) + r(132, 278, 162, 9, "#fff", 5, 'opacity=".8"') + (t ? fan(168, 352, 36) + fan(256, 352, 36) : fan(196, 354, 52) + [310, 326, 342, 358, 374, 390].map(y => r(264, y, 28, 6, "#9aa6ab", 2)).join(""));
+    // Leitungen und Innengerät
+    s += r(300, 372, 92, 22, "url(#kupfer)", 4, strich("#6b3212", 1.5)) + r(486, 372, 130, 24, "url(#kupfer)", 4, strich("#6b3212", 1.5));
+    s += kabel("M440 158V236") + dose(440, 134) + r(425, 122, 30, 26, "#2a2f33", 7);
+    s += r(386, 232, 108, 208, `url(#${m})`, 12, strich("#6d787f", 2.5)) + r(394, 240, 92, 9, "#fff", 5, 'opacity=".8"') + r(404, 262, 72, 30, "#1d2a24", 5) + `<g fill="#8cf09c">${[0, 1, 2, 3, 4].map(i => r(410 + i * 13, 270 + (t ? 0 : (4 - i) * 2), 8, 14 - (t ? 0 : (4 - i) * 2), "#8cf09c")).join("")}</g>`;
+    if (t) s += `<g transform="rotate(-12 440 414)">${p("M440 392l6 13 14 2 -10 10 2 14 -12 -7 -12 7 2 -14 -10 -10 14 -2Z", "#d8322a", strich("#7a140f", 1.5))}</g>`;
+    s += schild(440, 334, t ? "Turbo" : "Pumpe");
+    // Heizkörper
+    s += `<circle cx="676" cy="340" r="150" fill="url(#glut)" opacity=".8"/>`; for (let i = 0; i < 6; i++) s += r(606 + i * 25, 268, 21, 158, "url(#creme)", 9, strich("#8d8468", 1.8)) + r(610 + i * 25, 278, 4, 138, "#fff", 2, 'opacity=".8"');
+    s += r(600, 290, 160, 8, "#b9ad8a", 4) + r(600, 396, 160, 8, "#b9ad8a", 4) + [636, 682, 728].map(x => p(`M${x} 252q-11 -12 0 -24t0 -24`, "none", strich("#e2712f", 6, 'opacity=".6"'))).join("");
+    return s + schild(680, 350, "Wasser: 308 K") + schild(196, 244, "Außenluft: 273 K") + tor(F().tore[0], 440, 196, 0, ziel, 476) + tor(F().tore[1], 78, 352, 414, ziel) + tor(F().tore[2], 550, 384, 446, ziel);
+  }
+
+  // ---------- Energieflussbild nach KPK (Umlader rot, Energie grün, Träger gelb), Breite ∝ Energiestrom ----------
+  const BR = 0.062;                                             // fest: 1000 W = 62 Einheiten, bei Akte 6 und 7 (bis 5000 W) genau die Hälfte
+  const br = f => f > 5 ? BR / 2 : BR;
+  function pfeil(x1, x2, y, P, txt, b) {
+    const h = Math.max(3, P * (b || BR)), k = Math.min(48, Math.max(12, h * .55)), e = x2 - 4;
+    return P < 1 ? "" : p(`M${x1} ${y - h / 2}H${e - k}V${y - h / 2 - 9}L${e} ${y}L${e - k} ${y + h / 2 + 9}V${y + h / 2}H${x1}Z`, "#2E9A45", strich("#1e7a34", 1.5)) + (txt ? `<text x="${(x1 + x2) / 2 - 6}" y="${y}" dy=".36em" text-anchor="middle" font-weight="700" fill="#fff" ${h < 34 ? 'stroke="#1e7a34" stroke-width="5" paint-order="stroke"' : ""}>${txt}</text>` : "");
+  }
+  const kreis = (cx, y, rx, ry) => `<ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="#8a6b00" stroke-width="10"/><ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="#F2C230" stroke-width="7" class="lauf"/><ellipse cx="${cx}" cy="${y}" rx="${rx}" ry="${ry}" fill="none" stroke="#F2C230" stroke-width="7" opacity=".55"/>`;
+  const offen = (x1, x2, y) => p(`M${x1} ${y}H${x2 - 14}`, "none", strich("#8a6b00", 10)) + p(`M${x1} ${y}H${x2 - 14}`, "none", strich("#F2C230", 7)) + p(`M${x2 - 20} ${y - 13}L${x2} ${y}L${x2 - 20} ${y + 13}Z`, "#F2C230", strich("#8a6b00", 1.5));
+  const kasten = (zeilen, o, u) => { o = o === undefined ? 100 : o; u = u || 280; return r(320, o, 160, u - o, "#fde3df", 12, strich("#C8382B", 5)) + zeilen.map((z, i) => `<text x="400" y="${(o + u) / 2 + (i - (zeilen.length - 1) / 2) * 30}" dy=".36em" text-anchor="middle" font-weight="700" fill="#7d1c12">${z}</text>`).join(""); };
+  // Höhen der Pfeile: ein Tor je Seite in der Mitte, zwei Tore untereinander
+  function lage(f) {
+    const y = {}, ry = {}, A = FAELLE[f]; let o = 100, u = 280, min = 76, max = 270;
+    ["hinein", "heraus"].forEach(w => {
+      const ts = A.tore.filter(t => t.wo === w), h = t => t.P * br(f) / 2;
+      if (ts.length === 1) { const t = ts[0]; y[t.nr] = 190; ry[t.nr] = 74; o = Math.min(o, 190 - h(t) - 26); u = Math.max(u, 190 + h(t) + 44); max = Math.max(max, 190 + h(t) + 44); min = Math.min(min, 190 - h(t) - 48); return; }
+      const oben = t => 30 + (t.kreis ? 44 : h(t) + 10), unten = t => t.kreis ? 44 : h(t) + 38, summe = ts.reduce((s, t) => s + oben(t) + unten(t), 0), luft = Math.max(0, Math.min(40, 330 - summe)), ges = summe + luft;
+      let q = 190 - ges / 2; min = Math.min(min, q); max = Math.max(max, q + ges);
+      ts.forEach(t => { y[t.nr] = q + oben(t); ry[t.nr] = 44; q += oben(t) + unten(t) + luft; o = Math.min(o, y[t.nr] - h(t) - 26); u = Math.max(u, y[t.nr] + h(t) + (t.kreis ? 26 : 40)); });
+    });
+    return { y, ry, o, u, min, max };
+  }
+  function fluss(f, werte, x0) {
+    const L = lage(f), l = x0 || 84, zeig = t => werte || S.gelesen[f].includes(t.nr) ? t.P + " W" : "";
+    return FAELLE[f].tore.map(t => {
+      const [x1, x2] = t.wo === "hinein" ? [l, 320] : [480, 800 - l], y = L.y[t.nr], h = t.P * br(f) / 2;
+      return (t.kreis ? kreis((x1 + x2) / 2, y, (x2 - x1) / 2 + 8, L.ry[t.nr]) : offen(x1, x2, y + h + 27)) + pfeil(x1 + 18, x2 - (t.wo === "heraus" ? 18 : 0), y, t.P, zeig(t), br(f)) + `<text x="${(x1 + x2) / 2}" y="${y - (t.kreis ? L.ry[t.nr] + 14 : h + 20)}" text-anchor="middle" fill="#6b5200" font-weight="600">${t.traeger}${t.T && zeig(t) && !(x0 && innerWidth <= 640) ? ", " + t.T + " K" : ""}</text>`;
+    }).join("") + kasten(FAELLE[f].kasten, L.o, L.u);
+  }
+  const flussBild = f => { const L = lage(f), y = L.min - 24; return `<svg viewBox="0 ${y.toFixed(0)} 800 ${(L.max - y + 14).toFixed(0)}" role="img" aria-label="Energieflussbild">${fluss(f, true)}</svg>`; };
+
+  // ---------- Versuchsstand ----------
+  const RAND = { l:196, r:604 };                               // Stab von … bis …
+  function versuch() {
+    let s = labor();
+    const bad = (x, w, g, T, y0) => r(x, y0 || 210, w, y0 ? 440 - y0 : 230, `url(#${g})`, 10, strich("#3a4247", 2.5)) + r(x + 8, (y0 || 210) + 7, w - 16, 12, "#fff", 6, 'opacity=".35"') + schild(x + w / 2, (y0 || 210) + 60, T + " K");
+    if (S.vers === "stab") {
+      if (view === "sym") {
+        s += r(20, 92, 760, 336, "#fffdf8", 12, strich("#aeb8be", 2)) + `<g transform="translate(20 88) scale(.95)">` + offen(84, 320, 248) + pfeil(84, 320, 190, PZU, "1000 W") + offen(480, 716, 248) + pfeil(480, 716, 190, PZU, "1000 W") + kasten(["Metall-", "stab"]) +
+          `<text x="202" y="302" text-anchor="middle" fill="#6b5200" font-weight="700">1,67 Ct/s</text><text x="598" y="302" text-anchor="middle" fill="#6b5200" font-weight="700">3,33 Ct/s</text><text x="202" y="110" text-anchor="middle" fill="#6b5200" font-weight="600">600 K</text><text x="598" y="110" text-anchor="middle" fill="#6b5200" font-weight="600">300 K</text></g>`;
+        return s;
+      }
+      s += `<circle cx="120" cy="320" r="190" fill="url(#glut)"/>` + bad(56, 148, "heiss", TH) + bad(596, 148, "kalt", TK) + r(RAND.l, 292, RAND.r - RAND.l, 76, "url(#stab)", 4, strich("#4b545a", 2)) + r(RAND.l, 297, RAND.r - RAND.l, 9, "#fff", 4, 'opacity=".4"');
+      s += `<g id="punkte"></g>` + `<g opacity=".95">${pfeil(236, 564, 246, PZU, "1000 W")}</g>`;
+      s += `<g id="fuehler">${p("M0 292V398", "none", strich("#1b2226", 7))}${p("M0 292V398", "none", strich("#dfe6ea", 3))}${r(-26, 392, 52, 30, "#e2542c", 8, strich("#7a2410", 2))}${p("M-10 401L-17 407L-10 413M10 401L17 407L10 413M-3 401V413M3 401V413", "none", strich("#fff", 2.5))}${r(-31, 387, 62, 40, "none", 12, 'class="rand"')}${r(-44, 284, 88, 156, "transparent")}</g>`;
+      return s;
+    }
+    const raus = PZU - S.nutz, steht = S.nutz > 500;
+    if (view === "sym") {
+      const y1 = 130, y2 = 270;
+      s += r(20, 92, 760, 336, "#fffdf8", 12, strich("#aeb8be", 2)) + `<g transform="translate(20 88) scale(.95)" ${steht ? 'opacity=".55"' : ""}>` + offen(84, 320, 248) + pfeil(84, 320, 190, PZU, "1000 W") + (S.nutz ? kreis(598, y1, 126, 48) + pfeil(494, 698, y1, S.nutz, S.nutz + " W") : "") +
+        (raus ? pfeil(480, 716, y2, raus, raus + " W") + offen(480, 716, y2 + Math.max(30, raus * BR / 2 + 20)) : "") + kasten(["Maschine"]) + `<text x="202" y="302" text-anchor="middle" fill="#6b5200" font-weight="600">Entropie, 600 K</text></g>`;
+      return s;
+    }
+    s += `<circle cx="120" cy="320" r="190" fill="url(#glut)"/>` + bad(56, 128, "heiss", TH) + bad(580, 164, "kalt", TK, 322);
+    s += r(184, 300, 130, 64, "#c9d2d7", 4, strich("#4b545a", 2)) + r(470, 356, 112, 64, "#c9d2d7", 4, strich("#4b545a", 2)) + `<g id="punkte"></g>`;
+    // Maschine mit Schwungrad
+    s += r(306, 210, 172, 230, "url(#stahl)", 14, strich("#4b545a", 3)) + r(320, 222, 144, 14, "#fff", 7, 'opacity=".6"') + schild(392, 266, "Maschine") + c(392, 350, 12, steht ? "#5a1c12" : "#2f6b3c", strich("#2a3034", 3)) + c(392, 350, 6, steht ? "#ff5a3c" : "#8cf09c");
+    s += r(478, 232, 140, 13, "url(#stahl)", 3) + c(640, 238, 62, "none", strich("#4b545a", 14)) + `<g id="rad" ${steht || !S.nutz ? "" : `class="dreh" style="animation-duration:${(700 / S.nutz).toFixed(2)}s"`}>${c(640, 238, 62, "none", strich("#aeb8be", 9))}${[0, 60, 120].map(a => `<path d="M578 238H702" transform="rotate(${a} 640 238)" ${strich("#7d898f", 7)}/>`).join("")}${c(640, 238, 14, "#4d565c")}</g>`;
+    if (S.nutz) s += pfeil(486, 576, 196, S.nutz, "") + schild(530, 152, S.nutz + " W");
+    s += schild(248, 396, PZU + " W") + schild(524, 340, raus + " W");
+    return s;
+  }
+  // Gelbe Punkte = Entropiemengen. Im Stab kommen unterwegs neue dazu, keiner verschwindet.
+  let punkte = [], akkA = 0, akkB = 0, akkC = 0, letzte = 0;
+  const RATE = 1.9;                                             // Punkte pro Sekunde je Ct/s, für alle Rohre gleich
+  function takt(t) {
+    const dt = Math.min(.05, (t - letzte) / 1000 || 0); letzte = t;
+    const g = $("punkte");
+    if (g && !matchMedia("(prefers-reduced-motion: reduce)").matches) schritt(dt, g);
+    requestAnimationFrame(takt);
+  }
+  function schritt(dt, g) {
+    const v = 62, stab = S.vers === "stab", steht = !stab && S.nutz > 500, yv = i => [0, 18, -18, 9, -9, 24, -24][i % 7];
+    if (!steht) {
+      punkte.forEach(q => q.x += v * dt);
+      if (stab) {
+        punkte = punkte.filter(q => q.x < RAND.r - 6);
+        akkA += RATE * IS(PZU, TH) * dt; while (akkA >= 1) { akkA--; punkte.push({ x:RAND.l + 8, y:330 + yv(n++), a:1 }); }
+        akkB += RATE * (IS(PZU, TK) - IS(PZU, TH)) * dt;       // unterwegs erzeugt, Verteilung dI_S/dx
+        while (akkB >= 1) { akkB--; const i = IS(PZU, TH) + Math.random() * (IS(PZU, TK) - IS(PZU, TH)), x = (TH - PZU / i) / (TH - TK); punkte.push({ x:RAND.l + x * (RAND.r - RAND.l), y:330 + yv(n++), a:0 }); }
+      } else {
+        punkte = punkte.filter(q => q.rohr ? q.x < 584 : q.x < 312);
+        akkA += RATE * IS(PZU, TH) * dt; while (akkA >= 1) { akkA--; punkte.push({ x:188, y:332 + yv(n++) * .8, a:1 }); }
+        akkC += RATE * IS(PZU - S.nutz, TK) * dt; while (akkC >= 1) { akkC--; punkte.push({ x:478, y:388 + yv(n++) * .8, a:1, rohr:1 }); }
+      }
+    }
+    punkte.forEach(q => q.a = Math.min(1, q.a + dt * 3));
+    g.innerHTML = steht ? "" : punkte.map(q => `<circle cx="${q.x.toFixed(1)}" cy="${q.y}" r="${(3 + 4.5 * q.a).toFixed(1)}" fill="#F2C230" stroke="#5e4800" stroke-width="1.8"/>`).join("");
+  }
+  let n = 0;
+  const leeren = () => { punkte = []; akkA = akkB = akkC = 0; const g = $("punkte"); if (g) for (let i = 0; i < 200; i++) schritt(.05, g); };
+
+  function pultZeigen() {
+    const an = S.raum === "versuch"; pult.classList.toggle("hidden", !an); if (!an) { pult.dataset.v = ""; return; }
+    if (pult.dataset.v !== S.vers) {
+      pult.dataset.v = S.vers;
+      pult.innerHTML = `<div class="seg"><button data-v="stab">1 Metallstab</button><button data-v="masch">2 Maschine</button></div><div class="regler"><label for="rg">${S.vers === "stab" ? "Messfühler" : "Nutzbare Energie"}</label><input id="rg" type="range" min="0" max="${S.vers === "stab" ? 100 : 1000}" step="${S.vers === "stab" ? 1 : 50}" value="${S.vers === "stab" ? S.stabX * 100 : S.nutz}"></div><div class="lcds" id="lcds"></div><p id="satz"></p><div id="regelknopf"></div>`;
+      pult.querySelectorAll("[data-v]").forEach(b => { b.classList.toggle("on", b.dataset.v === S.vers); b.setAttribute("aria-pressed", b.dataset.v === S.vers); b.onclick = () => { S.vers = b.dataset.v; punkte = []; alles(); leeren(); }; });
+      $("rg").oninput = () => { const v = +$("rg").value; if (S.vers === "stab") return messen(v / 100); S.nutz = v; merken(); szene(); pultWerte(); hinweis(); speichern(); };
+    }
+    pultWerte();
+  }
+  function merken() {
+    if (S.vers === "stab") { S.stabMin = Math.min(S.stabMin, S.stabX); S.stabMax = Math.max(S.stabMax, S.stabX); }
+    else { if (S.nutz >= 450 && S.nutz <= 500) S.maschGut = true; if (S.nutz > 500) S.maschZuviel = true; }
+  }
+  const lcd = (k, w, warn) => `<div class="lcd${warn ? " warn" : ""}"><small>${k}</small><b>${w}</b></div>`;
+  function pultWerte() {
+    if (S.vers === "stab") {
+      const T = stabT(S.stabX), i = IS(PZU, T);
+      $("lcds").innerHTML = lcd("Energiestrom", "1000 W") + lcd("Temperatur", fmt(T, 0) + " K") + lcd("Entropiestrom", fmt(i, 2) + " Ct/s");
+      $("satz").textContent = "Rechnung am Messfühler: 1000 W : " + fmt(T, 0) + " K = " + fmt(i, 2) + " Ct/s";
+    } else {
+      const rein = IS(PZU, TH), raus = IS(PZU - S.nutz, TK), d = raus - rein, zuviel = S.nutz > 500;
+      $("lcds").innerHTML = lcd("Entropie hinein", fmt(rein, 2) + " Ct/s") + lcd("Entropie heraus", fmt(raus, 2) + " Ct/s", zuviel) + (zuviel ? lcd("müsste verschwinden", fmt(-d, 2) + " Ct/s", true) : lcd("neu erzeugt", fmt(Math.abs(d), 2) + " Ct/s"));
+      $("satz").textContent = zuviel ? "Die Maschine steht. So kann sie nicht laufen: Es käme weniger Entropie heraus, als hineinfließt." : S.nutz === 500 ? "Sie läuft gerade noch. Es kommt genau so viel Entropie heraus, wie hineinfließt." : S.nutz ? "Die Maschine läuft. " + (PZU - S.nutz) + " W : 300 K = " + fmt(raus, 2) + " Ct/s fließen heraus." : "Noch macht die Maschine nichts nutzbar. Schiebe den Regler nach rechts.";
+    }
+    const k = $("regelknopf"), zeig = versucheGemacht() && !S.regel2;
+    if (zeig !== !!k.firstChild) { k.innerHTML = zeig ? `<button class="go" style="width:100%;margin-top:.4rem">Regel ins Regelbuch schreiben</button>` : ""; if (zeig) k.firstChild.onclick = () => regelbuch(); }
+  }
+  const WEG = { l:RAND.l + 14, b:RAND.r - RAND.l - 28 };       // Weg des Messfühlers in der Szene
+  const fuehler = () => { const g = $("fuehler"); if (g) g.setAttribute("transform", `translate(${WEG.l + S.stabX * WEG.b} 0)`); };
+  function messen(x) { S.stabX = Math.max(0, Math.min(1, x)); merken(); fuehler(); pultWerte(); hinweis(); speichern(); }
+
+  // ---------- Messfühler direkt am Griff ziehen (Finger, Stift, Maus) ----------
+  let griff = null;                                             // { id, dx }: dx = Abstand zwischen Finger und Fühler beim Anfassen
+  const szeneX = e => new DOMPoint(e.clientX, e.clientY).matrixTransform(sc.getScreenCTM().inverse()).x;
+  sc.addEventListener("pointerdown", e => {
+    if (griff || !e.target.closest("#fuehler")) return;
+    griff = { id:e.pointerId, dx:szeneX(e) - WEG.l - S.stabX * WEG.b }; sc.classList.add("zieht");
+    try { sc.setPointerCapture(e.pointerId); } catch (x) {}
+    e.preventDefault();
+  });
+  sc.addEventListener("pointermove", e => {
+    if (!griff || e.pointerId !== griff.id) return;
+    messen(Math.round((szeneX(e) - griff.dx - WEG.l) / WEG.b * 100) / 100); $("rg").value = S.stabX * 100;
+  });
+  ["pointerup", "pointercancel", "lostpointercapture"].forEach(n => sc.addEventListener(n, e => { if (griff && e.pointerId === griff.id) { griff = null; sc.classList.remove("zieht"); } }));
+  // Auf dem Handy darf die Seite beim Ziehen am Griff nicht mitscrollen
+  sc.addEventListener("touchstart", e => { if (e.target.closest("#fuehler")) e.preventDefault(); }, { passive:false });
+
+  // ---------- Szene zeigen ----------
+  let VB = [0, 0, 800, 600];
+  function szene() {
+    const z = auftrag().z;
+    const akt = document.activeElement && document.activeElement.dataset && document.activeElement.dataset.hot;
+    VB = S.raum === "buero" ? [0, 0, 800, 600] : S.raum === "labor" ? [0, 20, 800, 470] : [10, 0, 780, 462];
+    sc.setAttribute("viewBox", VB.join(" ")); sc.setAttribute("preserveAspectRatio", innerWidth <= 640 && S.raum !== "buero" ? "xMidYMax meet" : "xMidYMid meet"); document.body.dataset.raum = S.raum;
+    sc.innerHTML = S.raum === "buero" ? buero(z) : S.raum === "labor" ? pruefstand(z) : versuch();
+    fuehler(); if ($("fuehler")) $("fuehler").classList.toggle("ziel", z === "fuehler"); schilder();
+    if (akt) { const e = sc.querySelector(`[data-hot="${akt}"]`); if (e) e.focus({ preventScroll:true }); }
+  }
+  function schilder() {
+    sc.querySelectorAll(".schild").forEach(g => {
+      const re = g.querySelector("rect"), ts = [...g.querySelectorAll("text")].map(t => t.getBBox()); if (!ts.length || !ts[0].width) return;
+      const x0 = Math.min(...ts.map(b => b.x)), y0 = Math.min(...ts.map(b => b.y)), x1 = Math.max(...ts.map(b => b.x + b.width)), y1 = Math.max(...ts.map(b => b.y + b.height));
+      // Schilder bleiben im Bild; mit der Klasse „links“ beginnt das Schild rechts neben seinem Tor
+      const l = x0 - 9, w = x1 - x0 + 18; let dx = g.classList.contains("links") ? +g.dataset.x - l : 0;
+      dx = Math.max(VB[0] + 3 - l, Math.min(VB[0] + VB[2] - 3 - l - w, dx)); g.setAttribute("transform", `translate(${dx.toFixed(1)} 0)`);
+      Object.entries({ x:x0 - 9, y:y0 - 3, width:x1 - x0 + 18, height:y1 - y0 + 6, rx:6, fill:"#fffdf3", stroke:"#8b7a4d", "stroke-width":1.5 }).forEach(e => re.setAttribute(e[0], e[1]));
+    });
+  }
+  function masse() {                                            // Schrift in der Szene: am Bildschirm immer gut lesbar
+    const b = sc.getBoundingClientRect(); if (!b.width) return;
+    const k = Math.min(b.width / VB[2], b.height / VB[3]), handy = innerWidth <= 640;
+    document.documentElement.style.setProperty("--u", Math.max(15, Math.min(34, (handy ? 12.5 : 15.5) * fs / k)).toFixed(1));
+    schilder();
+  }
+  let tippFuer = "", tippZahl = 0;
+  function hinweis() {
+    const a = auftrag(); if (a.t !== tippFuer) { tippFuer = a.t; tippZahl = 0; }
+    if ($("atext").textContent !== a.t) $("atext").textContent = a.t;
+    $("atipps").innerHTML = a.tipps.slice(0, tippZahl).map((t, i) => `<li>${a.tipps.length > 1 ? `<b>Tipp ${i + 1}:</b> ` : ""}${t}</li>`).join("");
+    const k = $("tipp"); k.classList.toggle("hidden", tippZahl >= a.tipps.length); k.textContent = tippZahl ? "Noch ein Tipp" : "Tipp";
+    document.querySelectorAll("button.ziel, input.ziel").forEach(e => e.classList.remove("ziel"));
+    if ($("fuehler")) $("fuehler").classList.toggle("ziel", a.z === "fuehler");
+    if (a.h && !feld) document.querySelectorAll(a.h).forEach(e => { if (!e.classList.contains("on") && !(e.dataset.feld && S.werte[S.offen][e.dataset.feld] && !S.falsch.includes(e.dataset.feld))) e.classList.add("ziel"); });
+  }
+  $("tipp").onclick = () => { tippZahl++; hinweis(); masse(); };
+
+  // ---------- Akte (Bedienfeld) ----------
+  const EIN = { ja:"geht", nein:"geht nicht", unsicher:"weiß nicht" };
+  const URT = { energie:"Ablehnen: Energie aus dem Nichts", entropie:"Ablehnen: Entropie müsste verschwinden", ja:"Genehmigen: physikalisch möglich" };
+  const FNAME = { eh:"Energie hinein", er:"Energie heraus", sh:"Entropie hinein", sr:"Entropie heraus" };
+  function akte() {
+    document.body.classList.toggle("ohneakte", !S.offen && !LEHRER);
+    if (!S.offen) { panel.innerHTML = LEHRER ? lehrerListe() : ""; return; }
+    const f = S.offen, A = F(), oben = panel.scrollTop;
+    let h = (LEHRER ? `<div class="seg"><button data-liste>Alle Anträge</button><button data-loes>Lösung einsetzen</button></div>` : "") + `<h1>Akte ${f}: ${A.name}</h1><div class="seg"><button data-tab="brief" class="${S.tab === "brief" ? "on" : ""}">Antrag</button><button data-tab="bogen" class="${S.tab === "bogen" ? "on" : ""}" ${S.eindruck[f] ? "" : "disabled"}>Prüfbogen</button></div>`;
+    if (S.tab === "brief") {
+      h += `<div class="brief">${A.brief.map(x => `<p>${x.replace(/(\d) (W|K|°C|%)/g, "$1\u00a0$2")}</p>`).join("")}<p class="sig">Hochachtungsvoll, ${A.von}</p></div><div><h2>Dein erster Eindruck: Kann das gehen?</h2><div class="seg">${Object.keys(EIN).map(k => `<button data-ein="${k}" class="${S.eindruck[f] === k ? "on" : ""}">${EIN[k]}</button>`).join("")}</div></div>`;
+      if (S.eindruck[f] && !alleGelesen() && S.raum !== "labor") h += `<button class="go" data-geh="labor">Zum Prüfstand gehen</button>`;
+    } else {
+      h += `<table><thead><tr><th>Laut Antrag</th><th>Energie&shy;strom</th><th>Träger</th></tr></thead><tbody>${A.tore.map(t => S.gelesen[f].includes(t.nr) ? `<tr><td>Tor\u00a0${t.nr} ${t.wo}</td><td>${t.P} W</td><td>${t.traeger}${t.T ? " bei " + t.T + "\u00a0K" : ""}</td></tr>` : `<tr><td>Tor\u00a0${t.nr} ${t.wo}</td><td colspan="2" style="color:var(--muted)">noch nicht abgelesen</td></tr>`).join("")}</tbody></table>`;
+      if (!alleGelesen()) h += S.raum === "labor" ? "" : `<button class="go" data-geh="labor">Zum Prüfstand gehen</button>`;
+      else {
+        const zelle = k => `<button class="feld${feld === k ? " akt" : ""}${S.falsch.includes(k) ? " falsch" : ""}" data-feld="${k}" aria-label="${FNAME[k]}">${S.werte[f][k] || (feld === k ? "" : "…")}${feld === k ? "|" : ""}</button>`;
+        h += `<div class="bil"><span class="k">Bilanz</span><span class="k">hinein</span><span class="k">heraus</span><span>Energie in W</span>${zelle("eh")}${zelle("er")}` + (f > 1 && S.regel2 ? `<span>Entropie in Ct/s</span>${zelle("sh")}${zelle("sr")}` : "") + `</div>`;
+        const fk = feld && S.falsch.includes(feld) ? feld : !feld && S.falsch[0];
+        if (fk) h += `<p class="note fehler" role="alert"><b>${FNAME[fk]} stimmt noch nicht.</b> ${fehlertext(f, fk)}</p>`;
+        else if (feld) { const ts = seite(f, feld); h += `<p class="note"><b>${FNAME[feld]}</b>, ${A.bei} an ${torNamen(ts)}.${feld[0] === "s" ? " Entropiestrom = Energiestrom : Temperatur. Wo Entropie nicht der Träger ist, " + (ts.length > 1 ? "zählt das Tor nicht mit." : "trägst du 0 ein.") : ts.length > 1 ? " Addiere beide Energieströme." : ""}</p>`; }
+        if (feld) h += `<div class="pad">${["7", "8", "9", "⌫", "ok", "4", "5", "6", ",", "1", "2", "3", "0"].map(x => `<button data-pad="${x}" ${x === "⌫" ? 'aria-label="Löschen"' : x === "ok" ? 'class="go" aria-label="Eintragen"' : ""}>${x === "ok" ? "OK" : x}</button>`).join("")}</div>`;
+        else if (f === 2 && !S.regel2 && voll(["eh", "er"])) h += `<p class="note">Für ein Urteil fehlt noch eine Regel. Im Labor steht jetzt ein Versuchsstand bereit.</p>${S.raum === "versuch" ? "" : '<button class="go" data-geh="versuch">Zu den Versuchen gehen</button>'}`;
+        else if (bilanzVoll() && !S.falsch.length) h += `<div><h2>Dein Urteil</h2><div class="wahl">${Object.keys(URT).filter(k => f > 1 || k !== "entropie").map(k => `<button data-urt="${k}" class="${S.urteil[f] === k ? "on" : ""}">${URT[k]}</button>`).join("")}</div></div>` + (stempelBereit() && S.raum !== "buero" ? `<button class="go" data-geh="buero">Zum Stempel ins Büro</button>` : "");
+      }
+      h += `<button data-regeln>Regelbuch ansehen</button>`;
+    }
+    panel.innerHTML = h; panel.scrollTop = oben;
+  }
+  function taste(x) {
+    if (!feld) return; const w = S.werte[S.offen]; let v = w[feld] || "";
+    if (x === "ok" && w[feld] && !richtig(S.offen, feld, w[feld])) { if (!S.falsch.includes(feld)) S.falsch.push(feld); }
+    else if (x === "ok") { const ks = FELDER(S.offen).filter(k => k[0] === "e" || S.regel2); feld = ks.slice(ks.indexOf(feld) + 1).find(k => !w[k]) || ks.find(k => !w[k] && k !== feld) || null; }
+    else { if (x === "⌫") v = v.slice(0, -1); else if (x === ",") { if (!v.includes(",")) v = (v || "0") + ","; } else if (v.length < 7) v = v === "0" ? x : v + x; w[feld] = v; S.falsch = S.falsch.filter(k => k !== feld); }
+    alles();
+  }
+  panel.addEventListener("click", e => {
+    const b = e.target.closest("button"); if (!b) return; const d = b.dataset;
+    if ("liste" in d) { S.offen = 0; feld = null; S.falsch = []; panel.scrollTop = 0; }
+    else if ("loes" in d) loesen(S.offen);
+    else if (d.fall) { oeffnen(+d.fall); return; }
+    else if (d.info) { info(d.info); return; }
+    else if (d.tab) { S.tab = d.tab; feld = null; panel.scrollTop = 0; }
+    else if (d.ein) S.eindruck[S.offen] = d.ein;
+    else if (d.geh) { gehe(d.geh); return; }
+    else if (d.feld) { if (feld && feld !== d.feld && S.werte[S.offen][feld] && !richtig(S.offen, feld, S.werte[S.offen][feld]) && !S.falsch.includes(feld)) S.falsch.push(feld); feld = d.feld; }
+    else if (d.pad) { taste(d.pad); return; }
+    else if (d.urt) S.urteil[S.offen] = d.urt;
+    else if ("regeln" in d) { regelbuch(); return; }
+    alles();
+  });
+  addEventListener("keydown", e => {
+    if (dlg.classList.contains("offen")) { if (e.key === "Escape" && fenster !== "bescheid") zu(); return; }
+    if (feld) { const x = /^[0-9]$/.test(e.key) ? e.key : { ",":",", ".":",", Backspace:"⌫", Enter:"ok", Tab:"ok" }[e.key]; if (x) { e.preventDefault(); taste(x); } }
+    else if ((e.key === "Enter" || e.key === " ") && e.target.dataset && e.target.dataset.hot) { e.preventDefault(); tippe(e.target.dataset.hot); }
+  });
+
+  // ---------- Antippen in der Szene ----------
+  sc.addEventListener("click", e => { const g = e.target.closest("[data-hot]"); if (g) tippe(g.dataset.hot); });
+  function tippe(id) {
+    if (id === "regelbuch") return regelbuch();
+    if (id === "tuer") return gehe(S.offen === 2 && alleGelesen() && voll(["eh", "er"]) && !S.regel2 ? "versuch" : "labor");
+    if (id === "stempel") {
+      if (stempelBereit()) return stempeln();
+      return melden("Noch nicht", !S.offen && !naechste() ? "Alle Anträge sind schon gestempelt." : S.offen ? "Den Stempel bekommst du erst, wenn die Bilanz ausgefüllt ist und dein Urteil feststeht." : "Öffne zuerst eine Akte.");
+    }
+    if (id === "archiv") return uebersicht();
+    if (/^akte/.test(id)) return oeffnen(+id.slice(4));
+    if (/^tor/.test(id)) { const k = +id.slice(3), g = S.gelesen[S.offen]; if (!g.includes(k)) g.push(k); if (!S.eindruck[S.offen]) S.eindruck[S.offen] = "unsicher"; S.tab = "bogen"; document.body.classList.remove("nopanel"); if (alleGelesen() && !S.werte[S.offen].eh) feld = "eh"; alles(); if (alleGelesen()) zeigAkte(); }
+  }
+  function oeffnen(k) {
+    if (S.offen !== k) { S.offen = k; S.tab = S.eindruck[k] ? "bogen" : "brief"; feld = null; S.falsch = []; if (LEHRER) S.raum = "labor"; }
+    document.body.classList.remove("nopanel"); panel.scrollTop = 0; alles(); zeigAkte();
+  }
+  const zeigAkte = () => { if (innerWidth <= 640) panel.scrollIntoView({ behavior:"smooth", block:"start" }); };
+  function gehe(raum) { S.raum = raum; feld = null; alles(); if (raum === "versuch") leeren(); if (innerWidth <= 640) scrollTo({ top:0, behavior:"smooth" }); }
+
+  // ---------- Fenster ----------
+  function zeig(art, html) { fenster = art; blatt.innerHTML = html; dlg.classList.add("offen"); blatt.scrollTop = 0; blatt.focus({ preventScroll:true }); }
+  function zu() { const ende = fenster === "bescheid" && nachher; nachher = false; dlg.classList.remove("offen"); fenster = null; alles(); if (ende) uebersicht(); }
+  let nachher = false;                                          // nach dem letzten Bescheid folgt die Übersicht
+  dlg.addEventListener("click", e => { if (e.target.closest("[data-zu]") || (e.target === dlg && fenster !== "bescheid" && fenster !== "neu")) zu(); });
+  const melden = (t, x) => zeig("info", `<h2>${t}</h2><p>${x}</p><div class="btns"><button class="go" data-zu>Verstanden</button></div>`);
+  function regelbuch(eben) {
+    eben = eben === true;
+    const quiz = !S.regel2 && versucheGemacht();
+    zeig("regeln", `<h2>Regelbuch für Prüferinnen und Prüfer</h2><div class="regel"><b>Regel 1, Energie:</b> Es muss genauso viel Energie herausfließen, wie hineinfließt.</div>` +
+      (S.regel2 ? `<div class="regel"><b>Regel 2, Entropie:</b> Es muss mindestens so viel Entropie herausfließen, wie hineinfließt. Entropie kann erzeugt werden, aber nie verschwinden.</div><p>Entropiestrom berechnen: I<sub>S</sub> = P : T, also Energiestrom durch Temperatur. Entropie fließt nur dort, wo sie der Energieträger ist.</p><p>Entropie misst man in Carnot (Ct), den Entropiestrom in Carnot pro Sekunde (Ct/s). Es gilt 1 Ct = 1 J/K. Deshalb ergibt 1 W : 1 K genau 1 Ct/s.</p>${eben ? `<p class="note">Regel 2 ist gefunden! Wende sie jetzt auf das <b>Boot</b> an. Dafür brauchst du die Werte an den Toren des Boots, nicht die aus den Versuchen.</p>` : ""}`
+        : quiz ? `<p><b>Regel 2, Entropie:</b> Denk an den Metallstab und an die Maschine. Was passt zu beiden Versuchen?</p><div class="wahl"><button data-q="gleich">Es fließt immer genauso viel Entropie heraus, wie hineinfließt.</button><button data-q="mind">Es fließt mindestens so viel Entropie heraus, wie hineinfließt.</button><button data-q="hoch">Es fließt höchstens so viel Entropie heraus, wie hineinfließt.</button></div><p id="qa" class="note hidden" style="margin-top:.6rem"></p>`
+        : `<div class="regel leer">Regel 2: Diese Seite ist noch leer.${versuchOffen() ? " Du findest die Regel bei den Versuchen im Labor." : ""}</div>`) + `<div class="btns"><button class="${quiz ? "" : "go"}" data-zu>${eben && S.offen === 2 ? "Zurück zum Boot" : "Schließen"}</button></div>`);
+    blatt.querySelectorAll("[data-q]").forEach(b => b.onclick = () => {
+      if (b.dataset.q === "mind") { S.regel2 = true; S.tab = "bogen"; if (S.offen === 2) S.raum = "labor"; document.body.classList.remove("nopanel"); alles(); regelbuch(true); return; }
+      $("qa").classList.remove("hidden");
+      $("qa").textContent = b.dataset.q === "gleich" ? "Schau noch einmal auf den Metallstab: Hinein fließen 1,67 Ct/s, heraus 3,33 Ct/s." : "Die Maschine blieb gerade dann stehen, wenn weniger Entropie herausgekommen wäre. Und beim Metallstab kam mehr heraus.";
+    });
+  }
+  function stempeln() {
+    const f = S.offen; S.falsch = FELDER(f).filter(k => !richtig(f, k, S.werte[f][k]));
+    if (S.falsch.length) {
+      S.tab = "bogen"; feld = null;
+return zeig("info", `<h2>Die Registratur gibt die Akte zurück</h2>${S.falsch.map(k => `<p><b>${FNAME[k]}:</b> ${fehlertext(f, k)}</p>`).join("")}<div class="btns"><button class="go" data-zu>Noch einmal rechnen</button></div>`);
+    }
+    if (S.urteil[f] !== F().urteil) {
+      const post = F().post[S.urteil[f]];
+      S.urteil[f] = null; S.tab = "bogen";
+      return zeig("post", `<h2>${post[0]}</h2><div class="brief"><p style="margin:0">${post[1]}</p></div><p style="margin-top:.7rem">Vergleiche deine Bilanz mit dem Regelbuch und entscheide neu.</p><div class="btns"><button class="go" data-zu>Akte wieder öffnen</button></div>`);
+    }
+    if (!S.fertig.includes(f)) S.fertig.push(f); nachher = !LEHRER && !naechste(); S.offen = 0; S.tab = "brief"; feld = null; speichern(); bescheid(f, true);
+  }
+  const JA = f => FAELLE[f].urteil === "ja";
+  const bilanzText = f => `Energie: ${soll(f, "eh")} W hinein, ${soll(f, "er")} W heraus` + (f > 1 ? `<br>Entropie: ${ct(f, "sh")} Ct/s hinein, ${ct(f, "sr")} Ct/s heraus` : "");
+  const URTKURZ = { energie:"abgelehnt, Energie aus dem Nichts", entropie:"abgelehnt, Entropie müsste verschwinden", ja:"genehmigt" };
+  function bescheid(f, frisch) {
+    const A = FAELLE[f];
+    zeig("bescheid", `<h2>Prüfbescheid ${f}: „${A.name}“</h2><div class="stempel${JA(f) ? " ja" : ""}">${JA(f) ? "GENEHMIGT" : "ABGELEHNT"}</div><p>Antrag von ${A.von}<br>Dein erster Eindruck: ${EIN[S.eindruck[f]] || "–"}</p>${flussBild(f)}${f > 5 ? `<p class="klein">Pfeile halb so dick gezeichnet wie bei Akte 1 bis 5</p>` : ""}<p><b>Deine Bilanz.</b> ${bilanzText(f)}${A.urteil === "ja" ? "" : `<br><b>Grund:</b> ${A.urteil === "energie" ? "Energie müsste aus dem Nichts kommen." : "Entropie müsste verschwinden."}`}</p>
+      <label for="grund"><b>Begründe die ${JA(f) ? "Genehmigung" : "Ablehnung"} in deinen eigenen Worten:</b></label><textarea id="grund" placeholder="Ihre Maschine ${JA(f) ? "ist möglich" : "kann nicht funktionieren"}, weil …"></textarea>
+      <details class="denk"><summary>Zum Weiterdenken: ${A.denk[0]}</summary><p>${A.denk[1]}</p></details>
+      <div class="btns"><button class="go" data-zu>${!frisch || LEHRER ? "Schließen" : nachher ? "Zur Übersicht" : "Weiter zum nächsten Antrag"}</button><button id="druckEin">Bescheid drucken</button>${frisch || LEHRER ? "" : `<button id="zurUe">Alle erledigten Akten</button>`}</div>`);
+    textfeld("grund", f); $("druckEin").onclick = () => drucken([f]); if ($("zurUe")) $("zurUe").onclick = uebersicht;
+  }
+  const textfeld = (id, k) => { $(id).value = S.text[k] || ""; $(id).oninput = () => { S.text[k] = $(id).value; speichern(); }; };
+  // Übersicht: erledigte Akten, am Ende mit Leitfrage und Zusatzfrage
+  function uebersicht() {
+    const da = ALLE.filter(k => S.fertig.includes(k)), eig = da.filter(k => S.eindruck[k]), ende = !naechste();
+    zeig("ueb", `<h2>${ende ? "Alle Anträge sind geprüft" : "Erledigte Akten"}</h2>${ende ? "<p>Gut gemacht! Vergleiche deinen ersten Eindruck mit dem Ergebnis. Wo hast du dich getäuscht?</p>" : ""}
+      <table class="ueb"><thead><tr><th>Akte</th><th>Dein Eindruck</th><th>Bescheid</th></tr></thead><tbody>${da.map(k => S.eindruck[k] ? `<tr><td><button data-b="${k}">${k} ${FAELLE[k].name}</button></td><td>${EIN[S.eindruck[k]]}</td><td class="${JA(k) ? "ja" : "nein"}">${URTKURZ[FAELLE[k].urteil]}</td></tr>` : `<tr><td>${k} ${FAELLE[k].name}</td><td colspan="2">übersprungen</td></tr>`).join("")}</tbody></table>` +
+      (ende ? `<label for="leit"><b>Woran erkennt man eine Maschine, die es nicht geben kann?</b></label><textarea id="leit" placeholder="Eine Maschine kann es nicht geben, wenn …"></textarea>
+        <p style="margin-top:.7rem"><b>Zusatzfrage:</b> Jemand will im Sommer das Zimmer kühlen und lässt dafür die Kühlschranktür offen. Was passiert mit der Temperatur im Zimmer?</p><div class="seg" id="zus"><button data-z="k">wird kälter</button><button data-z="g">bleibt gleich</button><button data-z="w">wird wärmer</button></div><p id="za" class="note hidden" style="margin-top:.6rem"></p>` : "") +
+      `<div class="btns"><button class="go" data-zu>Zurück ins Büro</button>${eig.length ? `<button id="druckAlle">${eig.length > 1 ? "Alle Bescheide" : "Bescheid"} drucken</button>` : ""}</div>`);
+    blatt.querySelectorAll("[data-b]").forEach(b => b.onclick = () => bescheid(+b.dataset.b, false));
+    if ($("druckAlle")) $("druckAlle").onclick = () => drucken(eig, ende);
+    if (ende) { textfeld("leit", "ende"); const ZA = { k:"Vor dem Kühlschrank ist es kurz kühler, aber betrachte das ganze Zimmer: Fließt irgendwo Energie hinaus? Und was kommt durch das Kabel herein?", g:"Fast. Was der Kühlschrank vorn kühlt, heizt er hinten. Aber durch das Kabel kommt noch etwas dazu.", w:"Richtig. Betrachte das ganze Zimmer als Maschine: Durch das Kabel fließt Energie hinein, hinaus fließt keine (Türen und Fenster zu). Der Kühlschrank erzeugt außerdem Entropie. Beides bleibt im Zimmer, es wird wärmer." };
+      $("zus").querySelectorAll("button").forEach(b => b.onclick = () => { $("zus").querySelectorAll("button").forEach(x => x.classList.toggle("on", x === b)); $("za").classList.remove("hidden"); $("za").textContent = ZA[b.dataset.z]; }); }
+  }
+
+  // ---------- Drucken: zwei Bescheide je A4-Seite ----------
+  const sicher = t => String(t || "").replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;");
+  function drucken(liste, ende) {
+    const antwort = t => t && t.trim() ? `<p class="text">${sicher(t)}</p>` : `<div class="zeile"></div><div class="zeile"></div><div class="zeile"></div>`;
+    $("druck").innerHTML = `<p class="wer">Geprüft von: <span></span> Datum: <span class="kurz"></span></p>` + liste.map(f => { const A = FAELLE[f];
+      return `<section><div class="st${JA(f) ? " ja" : ""}">${JA(f) ? "GENEHMIGT" : "ABGELEHNT"}</div><h2>Prüfbescheid ${f}: „${A.name}“</h2><p>Antrag von ${A.von}. Erster Eindruck: ${EIN[S.eindruck[f]] || "–"}</p>${flussBild(f)}${f > 5 ? `<p class="klein">Pfeile halb so dick gezeichnet wie bei Bescheid 1 bis 5</p>` : ""}<p>${bilanzText(f)}${A.urteil === "ja" ? "" : `<br>Grund: ${A.urteil === "energie" ? "Energie müsste aus dem Nichts kommen." : "Entropie müsste verschwinden."}`}</p><p><b>Begründung:</b></p>${antwort(S.text[f])}</section>`; }).join("") +
+      (ende ? `<section><h2>Woran erkennt man eine Maschine, die es nicht geben kann?</h2>${antwort(S.text.ende)}</section>` : "");
+    setTimeout(() => print(), 50);
+  }
+
+  // ---------- Lehreransicht (#lehrer) ----------
+  function loesen(f) { S.eindruck[f] = S.eindruck[f] || "unsicher"; S.gelesen[f] = FAELLE[f].tore.map(t => t.nr); FELDER(f).forEach(k => S.werte[f][k] = k[0] === "e" ? String(soll(f, k)) : ct(f, k)); S.urteil[f] = FAELLE[f].urteil; S.falsch = []; feld = null; S.tab = "bogen"; }
+  function lehrerListe() {
+    return `<h1>Lehreransicht</h1><p class="note">Alle Anträge sind frei wählbar. Darunter steht jeweils die Lösung.</p><div class="wahl">${ALLE.map(f => `<button data-fall="${f}"><b>${f} ${FAELLE[f].name}</b><br><small>${soll(f, "eh")} W hinein, ${soll(f, "er")} W heraus${f > 1 ? `; ${ct(f, "sh")} Ct/s hinein, ${ct(f, "sr")} Ct/s heraus` : ""}<br>${URTKURZ[FAELLE[f].urteil]}</small></button>`).join("")}</div>
+      <h2>Zum Herleiten und Planen</h2><div class="wahl"><button data-info="eta">Herleitung: höchster Wirkungsgrad</button><button data-info="eps">Herleitung: höchste Leistungszahl</button><button data-info="plan">Einsatz im Unterricht</button><button data-regeln>Regelbuch ansehen</button></div>`;
+  }
+  const bruch = (o, u) => `<span class="br"><span>${o}</span><span>${u}</span></span>`, Pz = "P<sub>zu</sub>", Pn = "P<sub>nutz</sub>", Pa = "P<sub>ab</sub>", Th = "T<sub>h</sub>", Tk = "T<sub>k</sub>";
+  const kette = zs => `<div class="kette">${zs.map(q => `<div>${q[0]}</div><small>${q[1]}</small>`).join("")}</div>`;
+  function info(w) {
+    const PH = "P<sub>heiz</sub>", PE = "P<sub>el</sub>", PL = "P<sub>Luft</sub>", Tw = "T<sub>w</sub>";
+    const T = {
+      eta:["Höchster Wirkungsgrad (Akte 4 und 5)", `<p><b>Voraussetzungen</b><br>Energie: ${Pz} = ${Pn} + ${Pa}<br>Entropie: ${bruch(Pa, Tk)} ≥ ${bruch(Pz, Th)}, im besten Fall gleich</p>` +
+        kette([[`η = ${bruch(Pn, Pz)}`, "Was ist nutzbar?"], [`= ${bruch(Pz + " − " + Pa, Pz)}`, "Energiebilanz"], [`= 1 − ${bruch(Pa, Pz)}`, ""], [`≤ 1 − ${bruch(Tk, Th)}`, `Entropiebilanz: ${Pa} ≥ ${Pz} · ${Tk} : ${Th}`], [`= 1 − ${bruch("300 K", "600 K")} = 0,5`, "Werte der Akten 4 und 5"]]) + `<p>Der Supermotor verlangt 60 % und scheitert. Der Brave Motor schafft 30 % und ist möglich. Gleichheit gilt nur, wenn die Maschine keine Entropie erzeugt.</p>`],
+      eps:["Höchste Leistungszahl (Akte 6 und 7)", `<p><b>Voraussetzungen</b><br>Energie: ${PH} = ${PE} + ${PL}<br>Entropie: ${bruch(PH, Tw)} ≥ ${bruch(PL, Tk)}, im besten Fall gleich</p>` +
+        kette([[`ε = ${bruch(PH, PE)}`, "„Aus 1 mach …“"], [`= ${bruch(PH, PH + " − " + PL)}`, "Energiebilanz"], [`= ${bruch("1", `1 − ${PL} : ${PH}`)}`, `gekürzt durch ${PH}`], [`≤ ${bruch("1", `1 − ${Tk} : ${Tw}`)}`, `Entropiebilanz: ${PL} : ${PH} ≤ ${Tk} : ${Tw}`], [`= ${bruch(Tw, `${Tw} − ${Tk}`)}`, `erweitert mit ${Tw}`], [`= ${bruch("308 K", "35 K")} = 8,8`, "Werte der Akten 6 und 7"]]) + `<p>„Aus 1 mach 5“ liegt darunter und ist möglich, „Aus 1 mach 10“ liegt darüber. Echte Wärmepumpen liegen unter der Grenze, weil sie selbst Entropie erzeugen.</p>`],
+      plan:["Einsatz im Unterricht", `<table><tbody><tr><td>Phase&nbsp;1</td><td>Akte 1 zum Ankommen, dann Akte 2: Die Energiebilanz stimmt. Darf man genehmigen?</td></tr><tr><td>Phase&nbsp;2</td><td>Abstimmen und begründen. Akte 2 bleibt offen liegen.</td></tr><tr><td>Phase&nbsp;3</td><td>Regel 2 bei den Versuchen finden, Bescheid zu Akte 2 schreiben, dazu ein echter Versuch.</td></tr><tr><td>Phase&nbsp;4</td><td>Bescheide vergleichen: Welche Begründung überzeugt?</td></tr><tr><td>Phase&nbsp;5</td><td>Wirkungsgrad herleiten, dann Akte 3 bis 7. Direktlink für diese Stunde: <b>#fall3</b> an die Adresse hängen.</td></tr><tr><td>Phase&nbsp;6</td><td>Selbst einen Antrag erfinden, die Nachbargruppe prüft ihn.</td></tr></tbody></table><p style="margin-top:.7rem"><b>Paare:</b> Akte 2 und 3 (vollständig umladen geht nur in eine Richtung), Akte 4 und 5 (Wirkungsgrad), Akte 6 und 7 (Leistungszahl).</p><p><b>Grenze:</b> Regel 2 ist im Spiel einprogrammiert. Der Beleg muss aus dem Unterricht kommen. Der Spielstand bleibt nur, bis der Tab geschlossen wird.</p>`]
+    }[w];
+    zeig("info", `<h2>${T[0]}</h2>${T[1]}<div class="btns"><button class="go" data-zu>Schließen</button></div>`);
+  }
+
+  // ---------- Werkzeugleiste ----------
+  function setFs(v) { fs = Math.max(.8, Math.min(1.6, Math.round(v * 10) / 10)); document.documentElement.style.fontSize = (15 * fs) + "px"; sichern(lokal, "fs", fs); masse(); }
+  $("fsMinus").onclick = () => setFs(fs - .1); $("fsPlus").onclick = () => setFs(fs + .1);
+  $("view").onclick = () => { view = view === "3d" ? "sym" : "3d"; sichern(lokal, "view", view); alles(); if (S.raum === "versuch") leeren(); };
+  $("panelBtn").onclick = () => { document.body.classList.toggle("nopanel"); masse(); };
+  $("neu").onclick = () => { zeig("neu", `<h2>Neu beginnen?</h2><p>Alle Eintragungen in den Akten werden gelöscht.</p><div class="btns"><button class="go" id="jaNeu">Neu beginnen</button><button data-zu>Weiterspielen</button></div>`); $("jaNeu").onclick = () => { S = neu(); feld = null; document.body.classList.remove("nopanel"); zu(); }; };
+  const de = document.documentElement, reqFS = de.requestFullscreen || de.webkitRequestFullscreen;
+  if (!reqFS) $("full").classList.add("hidden");
+  $("full").onclick = () => { if (document.fullscreenElement || document.webkitFullscreenElement) (document.exitFullscreen || document.webkitExitFullscreen).call(document); else { const q = reqFS.call(de); if (q && q.catch) q.catch(() => {}); } };
+  $("rotGo").onclick = () => { document.body.classList.add("quer"); masse(); };
+  $("nav").onclick = e => { const b = e.target.closest("button"); if (b) gehe(b.dataset.r); };
+
+  const speichern = () => sichern(sitzung, STAND, S);
+  function alles() {
+    if (S.raum === "versuch" && !versuchOffen()) S.raum = "labor";
+    $("nav").querySelectorAll("button").forEach(b => { b.classList.toggle("on", b.dataset.r === S.raum); if (b.dataset.r === "versuch") { b.classList.toggle("hidden", !versuchOffen()); b.classList.toggle("neu", S.offen === 2 && !S.regel2 && voll(["eh", "er"]) && S.raum !== "versuch"); } });
+    $("view").textContent = view === "3d" ? "Symbol" : "3D"; $("view").classList.toggle("hidden", S.raum === "buero");
+    akte(); pultZeigen(); hinweis(); szene(); masse(); speichern();
+  }
+  addEventListener("resize", masse);
+  if (window.ResizeObserver) { const ro = new ResizeObserver(masse); ro.observe(sc); }
+  setFs(fs); alles(); if (S.raum === "versuch") leeren();
+  requestAnimationFrame(takt);
+  window.patentTest = { IS, stabT, soll, richtig, FAELLE, lage, drucken, fehlertext, get S() { return S; } };   // Zugang für automatische Tests
+})();
+</script>
+<!-- Was ist vereinfacht? -->
+<template id="vereinfachungen"><ul>
+  <li>An den Toren stehen die Werte, die im Antrag behauptet werden. Eine unmögliche Maschine könnte man in Wirklichkeit gar nicht so messen.</li>
+  <li>Alle Maschinen laufen gleichmäßig. In ihnen sammelt sich weder Energie noch Entropie an.</li>
+  <li>Die Entropieregel ist im Spiel einprogrammiert. Die Versuche zeigen sie, beweisen sie aber nicht. Der Beleg kommt aus echten Experimenten.</li>
+  <li>Der Metallstab verliert seitlich keine Energie, seine Temperatur nimmt gleichmäßig von 600 K auf 300 K ab.</li>
+  <li>Die Versuchsmaschine schafft im Grenzfall genau 500 W. Echte Maschinen erzeugen immer etwas Entropie und schaffen weniger.</li>
+  <li>Die gelben Punkte stehen für Entropiemengen. Entropie besteht nicht aus Teilchen.</li>
+  <li>Beim Boot zählt nur die Maschine. Die Reibung am Wasser liegt außerhalb der Bilanz.</li>
+  <li>Beim Alles-Heizer zählt die Temperatur der Zimmerluft. Am heißen Heizkörper selbst ist der Entropiestrom kleiner, der Rest entsteht erst in der Luft.</li>
+  <li>Alle Temperaturen an den Toren bleiben fest. Kessel, Außenluft und Kühlwasser kühlen nicht ab und werden nicht wärmer. Gerechnet wird mit 0 °C = 273 K.</li>
+  <li>Bei den Wärmepumpen sind Lüfter und Umwälzpumpe nicht extra gerechnet. In der Symbolansicht sind ihre Pfeile halb so dick gezeichnet wie bei den anderen Anträgen.</li>
+  <li>„Genehmigt“ heißt hier nur „physikalisch möglich“. Ein echtes Patentamt prüft auch, ob die Erfindung neu ist.</li>
+</ul></template>
+<!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->
+<style>
+/* eigener Streifen am unteren Rand: --ki ist seine Höhe, die Simulation endet darüber (height:calc(100dvh - var(--ki))) */
+:root{--ki:calc(22px + env(safe-area-inset-bottom))}
+#ki-hinweis{position:fixed;left:0;right:0;bottom:0;z-index:2147483000;pointer-events:none;box-sizing:border-box;height:var(--ki);text-align:right;overflow:hidden;
+  font:11px/21px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;
+  color:#5b6270;background:#f3f4f6;border-top:1px solid #d5d9e0;
+  padding:0 max(8px,env(safe-area-inset-right)) env(safe-area-inset-bottom) 8px;white-space:nowrap}
+.ki-platz::after{content:"";display:block;height:26px;flex:none}
+@media print{#ki-hinweis{position:static;text-align:right;border:0;background:none}}
+#vf-knopf{pointer-events:auto;font:inherit;color:#1f5fbf;background:none;border:0;border-radius:0;min-height:0;box-shadow:none;padding:0 8px;margin:0 -8px 0 0;line-height:21px;text-decoration:underline;cursor:pointer}
+@media (max-width:479px){.vf-lang{display:none}#vf-knopf{text-decoration:none;font-size:14px;padding:0 12px}#ki-hinweis{font-size:10px}}
+#vf-dialog{position:fixed;inset:0;z-index:2147483001;display:none;align-items:center;justify-content:center;background:rgba(15,20,30,.45);padding:16px}
+#vf-dialog.offen{display:flex}
+#vf-dialog .vf-karte{background:#fff;color:#1d2330;max-width:560px;width:100%;max-height:86%;overflow:auto;border-radius:14px;padding:16px 20px;
+  box-shadow:0 10px 40px rgba(0,0,0,.35);font:16px/1.45 -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;text-align:left;white-space:normal}
+#vf-dialog h2{font-size:19px;margin:0 0 8px}
+#vf-dialog ul{margin:0 0 10px;padding-left:20px}#vf-dialog li{margin:0 0 6px}
+#vf-dialog .vf-fuss{font-size:13px;color:#5b6270;margin:0 0 12px}
+#vf-dialog .vf-zu{font:600 16px -apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Helvetica,Arial,sans-serif;min-height:44px;padding:8px 18px;border-radius:10px;border:1px solid #c9ced8;background:#f3f4f6;color:#1d2330;cursor:pointer}
+@media print{#vf-teil,#vf-dialog{display:none!important}}
+</style>
+<div id="ki-hinweis" role="note">Mit KI erstellt · Physik nicht geprüft · Ergebnisse kritisch prüfen<span id="vf-teil"> · <button id="vf-knopf" type="button" title="Was ist in dieser Simulation vereinfacht?" aria-haspopup="dialog">ⓘ<span class="vf-lang"> Was ist vereinfacht?</span></button></span></div>
+<script>
+/* Scrollbereiche, die bis unter den Hinweis reichen, bekommen unten 20 px Luft,
+   damit ihr letzter Inhalt nicht dauerhaft vom Hinweis verdeckt wird. */
+(function(){
+  var hin=document.getElementById('ki-hinweis');
+  function platz(){
+    var alt=document.querySelectorAll('.ki-platz');
+    for(var i=0;i<alt.length;i++)alt[i].classList.remove('ki-platz');
+    var vw=innerWidth,vh=innerHeight,hb=hin.getBoundingClientRect();
+    var els=document.body.querySelectorAll('*');
+    function passt(el){
+      var cs=getComputedStyle(el);
+      if(cs.display==='block'||cs.display==='flow-root')return true;
+      return cs.display==='flex'&&/column/.test(cs.flexDirection);
+    }
+    for(var j=0;j<els.length;j++){
+      var el=els[j];if(el===hin||el.closest('svg'))continue;
+      var oy=getComputedStyle(el).overflowY;
+      if(oy!=='auto'&&oy!=='scroll')continue;
+      var r=el.getBoundingClientRect();
+      if(r.height<40||r.bottom<=vh-hb.height+2||r.right<hb.left+20||r.left>vw)continue;
+      if(passt(el))el.classList.add('ki-platz');
+    }
+    var se=document.scrollingElement||document.documentElement;
+    if(se.scrollHeight>vh+2&&passt(document.body))document.body.classList.add('ki-platz');
+  }
+  var t;function spaeter(){clearTimeout(t);t=setTimeout(platz,150);}
+  addEventListener('resize',spaeter);addEventListener('load',spaeter);
+  document.addEventListener('click',spaeter,true);
+  platz();
+})();
+</script>
+<script>
+/* „Was ist vereinfacht?“: Liste aus <template id="vereinfachungen"> als Fenster zeigen */
+(function(){
+  var k=document.getElementById('vf-knopf'),t=document.getElementById('vereinfachungen');
+  if(!k||!t){var s=document.getElementById('vf-teil');if(s)s.style.display='none';return;}
+  var d=document.createElement('div');d.id='vf-dialog';d.setAttribute('role','dialog');d.setAttribute('aria-modal','true');d.setAttribute('aria-labelledby','vf-titel');
+  d.innerHTML='<div class="vf-karte" tabindex="-1"><h2 id="vf-titel">Was ist hier vereinfacht?</h2><div class="vf-inhalt"></div>'+
+    '<p class="vf-fuss">Jede Simulation ist ein Modell. Diese Liste nennt die wichtigsten Vereinfachungen. Mit KI erstellt, physikalisch nicht systematisch geprüft.</p>'+
+    '<button type="button" class="vf-zu">Schließen</button></div>';
+  d.querySelector('.vf-inhalt').appendChild(t.content.cloneNode(true));
+  document.body.appendChild(d);
+  function zu(){d.classList.remove('offen');k.focus();}
+  k.addEventListener('click',function(e){e.stopPropagation();d.classList.add('offen');var c=d.querySelector('.vf-karte');c.scrollTop=0;c.focus({preventScroll:true});});
+  d.addEventListener('click',function(e){if(e.target===d||e.target.classList.contains('vf-zu'))zu();});
+  addEventListener('keydown',function(e){if(e.key==='Escape'&&d.classList.contains('offen'))zu();});
+})();
+</script>
+</body>
+</html>
