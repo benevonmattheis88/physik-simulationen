@@ -49,6 +49,8 @@ magnetismus/
 energie/
   mittelstufe/
     Energiefluss_Baukasten.html
+  oberstufe/
+    Patentamt.html             Lernspiel: sieben Wundermaschinen mit Energiebilanz und Entropiebilanz prüfen (Leistungskurs)
 kernphysik/
   mittelstufe/
     Kernlabor.html
@@ -73,7 +75,7 @@ archiv/                       eingefrorene ältere Stände, gleiche Ordnerstrukt
 - Ältere Stände: Seite „Ältere Versionen“ (`versionen.html`, verlinkt von der Startseite). Archivierte Stände in `archiv/` laufen direkt im Browser und werden nicht mehr verändert (außer KI-Hinweis), ihre Links bleiben fest. Alle übrigen Stände findet man im GitHub-Verlauf der jeweiligen Datei.
 - Startseite: Wer schon einmal da war, sieht oben „Neu seit deinem letzten Besuch“ mit den seitdem geänderten Simulationen. Der Besuchszeitpunkt bleibt nur im eigenen Browser. **Jede Änderung an einer Simulation bekommt einen Eintrag in `aenderungen.html`** (Datenblock `aenderungsdaten`: Zeitpunkt, Simulation, kurzer Text).
 - Änderungen an `Kernlabor.html` müssen auch in die Dateien in `Kernlabor_einzeln/` übernommen werden.
-- Startseite in zwei Teilen: oben **Lernmodule** (zum Selbstlernen mit Rückmeldung und Ergebnis-Übersicht für Moodle: Ersatzwiderstand, Aufgaben im Energiefluss-Baukasten, Nachfahren in den Bewegungsdiagrammen), darunter die **Simulationen** zum Vorführen und Erkunden, nach Thema sortiert. Die Dateien liegen trotzdem alle im Themenordner.
+- Startseite in drei Teilen: oben **Lernmodule** (zum Selbstlernen mit Rückmeldung und Ergebnis-Übersicht für Moodle: Ersatzwiderstand, Aufgaben im Energiefluss-Baukasten, Nachfahren in den Bewegungsdiagrammen), dann **Lernaufgaben mit Kontext** (Geschichte, Rolle und ein eigenes Ergebnis zum Ausdrucken: Patentamt, Unfallgutachten), darunter die **Simulationen** zum Vorführen und Erkunden, nach Thema sortiert. Die Dateien liegen trotzdem alle im Themenordner.
 - **Vorschaubilder auf der Startseite:** Jede Karte zeigt oben ein kleines Bild der Simulation (Screenshot im iPad-Querformat, 480 × 347 Pixel, WebP). Die Bilder stecken als data-URL direkt in `index.html`, es gibt also keine Bilddateien im Repository und nichts wird aus dem Netz geladen. Das Raster zeigt höchstens 4 Karten nebeneinander und geht auf schmaleren Bildschirmen automatisch auf 3, 2 oder 1 Spalte zurück (iPad quer: 3, iPad hochkant: 2, Handy: 1). Neue Simulationen bekommen ebenfalls ein Vorschaubild.
 - Einzelne Reiter lassen sich direkt verlinken, siehe [Direktlinks zu einzelnen Reitern](#direktlinks-zu-einzelnen-reitern).
 - **Startleiste für den Beamer:** Blendet man das Bedienfeld aus, bleiben die wichtigsten Knöpfe (z. B. Start, Zurück, Messwert notieren) als kleine Leiste sichtbar. Welche das sind, steht in jeder Datei im Block „Startleiste“ (`WAHL`).
@@ -243,6 +245,22 @@ Der Baukasten startet im **Standardmodus** (weniger Träger und Umlader, Ausschn
 | Gutachten | https://simulationen.familiemueller.space/mechanik/oberstufe/Unfallgutachten.html#gutachten |
 
 Lehreransicht mit Formeln und Luftkissentisch: `-lehrer` anhängen, z. B. `Unfallgutachten.html#gutachten-lehrer`.
+
+### Patentamt
+
+Ohne `#…` beginnt das Spiel bei Akte 1. Der Spielstand bleibt nur, bis der Tab geschlossen wird. Für eine spätere Stunde kann man deshalb bei einer anderen Akte einsteigen, die früheren gelten dann als geprüft. Ab `#fall3` ist die Entropieregel schon im Regelbuch.
+
+| Einstieg | Direktlink |
+|---|---|
+| Akte 1: Dauerläufer | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall1 |
+| Akte 2: Meeresmotor | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall2 |
+| Akte 3: Alles-Heizer | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall3 |
+| Akte 4: Supermotor | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall4 |
+| Akte 5: Braver Motor | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall5 |
+| Akte 6: Aus 1 mach 5 | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall6 |
+| Akte 7: Aus 1 mach 10 | https://simulationen.familiemueller.space/energie/oberstufe/Patentamt.html#fall7 |
+
+Lehreransicht mit freier Aktenwahl, Lösungen, Herleitungen und Einsatzhinweisen: `Patentamt.html#lehrer`, einzelne Akte z. B. `Patentamt.html#fall4-lehrer`.
 
 ### Wurflabor
 
