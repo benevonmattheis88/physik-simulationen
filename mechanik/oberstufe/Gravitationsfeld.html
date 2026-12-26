@@ -761,7 +761,7 @@
     ctx.save(); ctx.beginPath(); ctx.rect(gA.x, gA.y - 2, gA.w, gA.h + 2); ctx.clip();
     ctx.fillStyle = d3 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.05)"; ctx.fillRect(gA.x, gA.y, X(R) - gA.x, gA.h);
     const ra = Math.min(r1, r2), rb = Math.max(r1, r2);
-    // Fläche = Hubarbeit
+    // Fläche = Differenz der Lageenergie
     ctx.fillStyle = p.W; ctx.beginPath(); ctx.moveTo(X(ra), YF(0));
     for (let i = 0; i <= 80; i++) { const r = ra + (rb - ra) * i / 80; ctx.lineTo(X(r), YF(gm * m / r / r)); }
     ctx.lineTo(X(rb), YF(0)); ctx.closePath(); ctx.fill();
@@ -776,7 +776,7 @@
     ctx.restore();
     txt(TF("F(r) = G·M·m/r²", "F(r)"), gA.x + gA.w - 4, gA.y + fz * 0.6, fz * 0.85, p.g, "right", true);
     if ($("cbMgh").checked) txt(TF("homogen: F = m·g_0", "homogenes Feld"), gA.x + gA.w - 4, Math.max(YF(m * g0) - fz * 0.7, gA.y + fz * 1.8), fz * 0.82, p.mgh, "right", true);
-    if (X(rb) - X(ra) > fz * 2.5) txt("W", (X(ra) + X(rb)) / 2, YF(0) - fz * 0.9, fz, d3 ? "#5fe07a" : "#2E7D32", "center", true);
+    if (X(rb) - X(ra) > fz * 3.4) txt("ΔE_{pot}", (X(ra) + X(rb)) / 2, YF(0) - fz * 0.9, fz, d3 ? "#5fe07a" : "#2E7D32", "center", true);
     // ----- E_pot(r)-Diagramm -----
     const inf = S.zero === "inf", Em = ax.E;
     const E = r => inf ? -gm * m / r : gm * m * (1 / R - 1 / r);
@@ -804,7 +804,7 @@
     if (Math.abs(YE(e2) - YE(e1)) > 8) arrow(X(Math.max(r1, r2)) + 14, YE(e1), X(Math.max(r1, r2)) + 14, YE(e2), d3 ? "#5fe07a" : "#2E7D32", 2.4);
     for (const [r, e] of [[r1, e1], [r2, e2]]) { ctx.fillStyle = p.fieldS; ctx.beginPath(); ctx.arc(X(r), YE(e), 5.5, 0, 7); ctx.fill(); }
     ctx.restore();
-    if (Math.abs(YE(e2) - YE(e1)) > fz * 1.2) txt("ΔE_{pot} = W", X(Math.max(r1, r2)) + 22, (YE(e1) + YE(e2)) / 2, fz * 0.85, d3 ? "#5fe07a" : "#2E7D32", "left", true);
+    if (Math.abs(YE(e2) - YE(e1)) > fz * 1.2) txt("ΔE_{pot}", X(Math.max(r1, r2)) + 22, (YE(e1) + YE(e2)) / 2, fz * 0.85, d3 ? "#5fe07a" : "#2E7D32", "left", true);
     txt(TF(inf ? "E_{pot}(r) = −G·M·m/r" : "E_{pot}(r) = G·M·m·(1/R − 1/r)", "E_{pot}(r)"), gA.x + gA.w - 4, inf ? eA.y + eA.h - fz * 0.8 : eA.y + eA.h - fz * 0.8, fz * 0.85, p.fieldS, "right", true);
     if ($("cbMgh").checked) txt(TF("homogen: E_{pot} = m·g_0·h" + (inf ? " + E_{pot}(R)" : ""), "homogenes Feld"), gA.x + gA.w - 4, inf ? eA.y + eA.h - fz * 2.1 : eA.y + eA.h - fz * 2.1, fz * 0.82, p.mgh, "right", true);
     if (gm * m / R > Em * 1.02) label("Kurve reicht über die Achse hinaus: Achsen „groß“ oder kleinere Masse wählen", W / 2, eA.y + eA.h / 2, fz * 0.9, p.lupe, "center", d3);
@@ -1290,7 +1290,7 @@
       const m = S.val.m, r1 = R + S.val.h1 * 1000, r2 = R + S.val.h2 * 1000, W = gm * m * (1 / r1 - 1 / r2), Wh = m * g0 * (r2 - r1);
       const E = r => S.zero === "inf" ? -gm * m / r : gm * m * (1 / R - 1 / r);
       const dev = W !== 0 ? (Wh - W) / W * 100 : 0;
-      h = rows([["Hubarbeit W exakt (Fläche unter F(r))", sci(W / 1e9, 4) + " GJ", 1], [TF("Näherung m·g_0·Δh", "Näherung homogenes Feld"), sci(Wh / 1e9, 4) + " GJ"],
+      h = rows([["Differenz der Lageenergie ΔE_{pot} exakt (Fläche unter F(r))", sci(W / 1e9, 4) + " GJ", 1], [TF("Näherung m·g_0·Δh", "Näherung homogenes Feld"), sci(Wh / 1e9, 4) + " GJ"],
                 ["Näherung zu groß um", num(dev, 3) + " %"], ["E_{pot} in h_1", sci(E(r1) / 1e9, 4) + " GJ"], ["E_{pot} in h_2", sci(E(r2) / 1e9, 4) + " GJ"],
                 ["Energie bis ins Unendliche ab h_1", sci(gm * m / r1 / 1e9, 4) + " GJ"]]);
     } else if (S.scene === "flucht") {
@@ -1356,7 +1356,7 @@
         "Verkürze das Erdjahr (Gedankenexperiment), dann wird der Unterschied größer.",
     feld: "<b>Auftrag:</b> Tippe oder ziehe den Probekörper und beobachte Richtung und Länge des Feldstärkepfeils. " +
           "Vergrößere dann in der <b>Lupe</b> den Ausschnitt s: Bis zu welcher Größe darf man das Feld als <b>homogen</b> ansehen (parallele Feldlinien, überall gleiches g)?",
-    energie: "<b>Auftrag:</b> Ein Körper wird von h<sub>1</sub> auf h<sub>2</sub> gehoben (auch durch Ziehen im Bild). Die Hubarbeit W ist die Fläche unter F(r). " +
+    energie: "<b>Auftrag:</b> Ein Körper wird von h<sub>1</sub> auf h<sub>2</sub> gehoben (auch durch Ziehen im Bild). Die Differenz der Lageenergie ΔE<sub>pot</sub> ist die Fläche unter F(r). " +
              "Vergleiche sie mit der Näherung m·g<sub>0</sub>·h. Ab welcher Höhe weicht die Näherung um mehr als 1 % ab?",
     flucht: "<b>Newtons Kanone:</b> Schieße die Kugel waagerecht mit wachsender Geschwindigkeit ab. Ab welcher Geschwindigkeit fällt sie nicht mehr herunter, ab welcher kommt sie nie zurück? " +
             "Achte auf die Gesamtenergie E<sub>ges</sub>. Probiere auch den senkrechten Schuss (90°).",
@@ -1365,7 +1365,7 @@
   };
   // Schüleransicht: ohne Formeln (Lehreransicht über #…-lehrer)
   const TF = (withF, without) => S.teach ? withF : without;
-  const EXPL_S = { energie: "<b>Auftrag:</b> Ein Körper wird von h<sub>1</sub> auf h<sub>2</sub> gehoben (auch durch Ziehen im Bild). Die Hubarbeit W ist die Fläche unter F(r). " +
+  const EXPL_S = { energie: "<b>Auftrag:</b> Ein Körper wird von h<sub>1</sub> auf h<sub>2</sub> gehoben (auch durch Ziehen im Bild). Die Differenz der Lageenergie ΔE<sub>pot</sub> ist die Fläche unter F(r). " +
                             "Vergleiche sie mit der Näherung für ein homogenes Feld (gestrichelt). Ab welcher Höhe weicht die Näherung um mehr als 1 % ab?" };
   const SIMPL_S = { energie: "Der Körper wird langsam gehoben (keine Reibung, keine kinetische Energie). Die Näherung für ein homogenes Feld rechnet überall mit dem Wert g<sub>0</sub> an der Oberfläche. Der Nullpunkt der potentiellen Energie ist frei wählbar; Differenzen ΔE<sub>pot</sub> hängen nicht davon ab." };
   const fr = (a, b) => "<span class='frac'><span>" + a + "</span><span>" + b + "</span></span>";
@@ -1379,7 +1379,7 @@
     feld: "<div>Gravitationsfeldstärke: <span class='k'>g = " + fr("F", "m") + " = " + fr("G·M", "r²") + "</span></div>" +
           "<div>an der Oberfläche: <span class='k'>g<sub>0</sub> = " + fr("G·M", "R²") + "</span></div>" +
           "<div>Für h ≪ R gilt <span class='k'>g ≈ g<sub>0</sub></span>: Das Feld ist näherungsweise homogen.</div>",
-    energie: "<div><span class='k'>W = " + fr("G·M·m", "r<sub>1</sub>") + " − " + fr("G·M·m", "r<sub>2</sub>") + " = G·M·m·(" + fr("1", "r<sub>1</sub>") + " − " + fr("1", "r<sub>2</sub>") + ")</span></div>" +
+    energie: "<div><span class='k'>ΔE<sub>pot</sub> = " + fr("G·M·m", "r<sub>1</sub>") + " − " + fr("G·M·m", "r<sub>2</sub>") + " = G·M·m·(" + fr("1", "r<sub>1</sub>") + " − " + fr("1", "r<sub>2</sub>") + ")</span></div>" +
              "<div>Nullniveau im Unendlichen: <span class='k'>E<sub>pot</sub>(r) = −" + fr("G·M·m", "r") + "</span></div>" +
              "<div>Für h ≪ R: <span class='k'>ΔE<sub>pot</sub> ≈ m·g<sub>0</sub>·h</span> (homogenes Feld)</div>",
     flucht: "<div><span class='k'>E<sub>ges</sub> = " + fr("1", "2") + "m·v² − " + fr("G·M·m", "r") + "</span></div>" +
