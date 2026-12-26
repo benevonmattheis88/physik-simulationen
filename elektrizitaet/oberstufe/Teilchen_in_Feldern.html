@@ -516,11 +516,11 @@
     const sc = S.scene, o = values(), rows = [];
     rows.push(["Geschwindigkeit v" + (sc === "fs" ? "" : "<sub>0</sub>"), sci(o.v, 2, "m/s")]);
     if (sc !== "fs") {
-      rows.push(["Feldstärke E = U<sub>A</sub>/d", de(o.E / 1000, 1) + " kV/m"]);
+      rows.push(["Feldstärke E" + (S.teach ? " = U<sub>A</sub>/d" : ""), de(o.E / 1000, 1) + " kV/m"]);
       rows.push(["elektrische Kraft F<sub>el</sub>", sci(o.Fel, 2, "N")]);
     }
     if (sc === "wf" || sc === "fs") { rows.push(["Magnetfeld B", de(o.B * 1000, 3) + " mT"]); rows.push(["Lorentzkraft F<sub>L</sub>", sci(o.FL, 2, "N")]); }
-    if (sc === "wf") rows.push(["Geradeaus nur für v = E/B", isFinite(o.vEB) ? sci(o.vEB, 2, "m/s") : "– (B = 0)"]);
+    if (sc === "wf") rows.push([S.teach ? "Geradeaus nur für v = E/B" : "Geradeaus nur bei der Geschwindigkeit", isFinite(o.vEB) ? sci(o.vEB, 2, "m/s") : "– (B = 0)"]);
     if (sc !== "fs") rows.push(o.hit ? ["Strahl trifft die Platte bei", "x = " + de(o.hit.x * 100, 1) + " cm"] : ["Ablenkung am Plattenende (x = 10 cm)", "y = " + de(o.y * 100, 2) + " cm"]);
     if (sc === "fs") {
       rows.push(["Bahnradius r", !isFinite(o.r) ? "– (B = 0)" : de(o.r * 100, 2) + " cm" + (o.end === "glas" ? " (Strahl trifft das Glas)" : "")]);
@@ -601,7 +601,7 @@
     fs:"<p>Im Glaskolben ist etwas Wasserstoff, er leuchtet dort, wo Elektronen fliegen. Die Spulen erzeugen ein Magnetfeld (⊙ aus dem Bild heraus, ⊗ hinein).</p>" +
        "<p>Die <b>Lorentzkraft</b> steht immer senkrecht zur Bewegung. Sie ändert nur die Richtung, nicht den Betrag der Geschwindigkeit: Die Bahn wird ein <b>Kreis</b>. Den Durchmesser liest du an der Leiter ab (Sprossen bei 4, 6, 8 und 10 cm).</p>",
     wf:"<p>Elektrisches Feld und Magnetfeld wirken gleichzeitig. Die elektrische Kraft ist für alle Elektronen gleich, die Lorentzkraft wächst mit der Geschwindigkeit.</p>" +
-       "<p>Nur bei <b>v = E/B</b> heben sich beide Kräfte auf, diese Elektronen fliegen geradeaus durch die Blende. Schalte „verschiedene v“ ein: Langsamere werden zur Plusplatte, schnellere zur anderen Seite abgelenkt.</p>"
+       "<p>Nur bei <b>einer bestimmten Geschwindigkeit</b> heben sich beide Kräfte auf, diese Elektronen fliegen geradeaus durch die Blende. Schalte „verschiedene v“ ein: Langsamere werden zur Plusplatte, schnellere zur anderen Seite abgelenkt.</p>"
   };
   const fr = (a, b) => "<span class='frac'><span>" + a + "</span><span>" + b + "</span></span>";
   const FORM = {
@@ -633,7 +633,7 @@
     S.scene = s; linkSet(s);
     document.querySelectorAll(".tabs button").forEach(b => b.classList.toggle("on", b.dataset.tab === s));
     document.querySelectorAll("[data-sc]").forEach(e => e.classList.toggle("hidden", !e.dataset.sc.split(" ").includes(s)));
-    $("expl").innerHTML = EXPL[s]; $("formel").innerHTML = FORM[s]; $("simpl").innerHTML = SIMPL;
+    $("expl").innerHTML = S.teach ? EXPL[s].replace("bei <b>einer bestimmten Geschwindigkeit</b>", "bei <b>v = E/B</b>") : EXPL[s]; $("formel").innerHTML = FORM[s]; $("simpl").innerHTML = SIMPL;
     $("formelBox").classList.toggle("hidden", !S.teach); $("lehrerHinweis").classList.toggle("hidden", !S.teach);
     syncInputs(); resize(); showOut(); showNotes(); startLoop();
   }

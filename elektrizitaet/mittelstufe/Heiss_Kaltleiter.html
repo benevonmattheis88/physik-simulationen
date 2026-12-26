@@ -741,7 +741,7 @@
     text(c, "−", bx + 8, by + bh / 2, 16 * f, "#1d2733", "left", "700"); text(c, "+", bx + bw - 8, by + bh / 2, 16 * f, "#b91c1c", "right", "700");
     // Beschriftung
     let s1, s2;
-    if (k === "ntc") { s1 = "Freie Elektronen: " + P.el.length + " (bei " + dez(T, 0) + " °C)"; s2 = "Wärmer → mehr freie Elektronen → R kleiner"; }
+    if (k === "ntc") { s1 = "Freie Elektronen: " + P.el.length + " (bei " + dez(T, 0) + " °C)"; s2 = "Höhere Temperatur → mehr freie Elektronen → R kleiner"; }
     else { const p = pPass(); s1 = T < 55 ? "Elektronen kommen leicht über die Korngrenzen." : "Korngrenzen sperren (rot): nur " + (p > 0.1 ? Math.round(p * 100) + " %" : p > 0.001 ? dez(p * 100, 1) + " %" : "fast keine") + " kommen durch."; s2 = "Ab ca. 60 °C: Sperren wachsen → R steigt stark"; }
     fitText(c, s1, bx, by + bh + 11 * f, 12 * f, bw, "#1d2733", "600");
     fitText(c, s2, bx, by + bh + 26 * f, 12 * f, bw, "#5b6675", "400");
@@ -807,8 +807,8 @@
   const CAT = [
     { typ:"NTC", name:"Heißleiter aus dieser Simulation", r25:"1 kΩ", kenn:"B = 3950 K", use:"Übungsbauteil", R:ntcR(1000, 3950), col:"#c0561b", on:true },
     { typ:"NTC", name:"Temperaturfühler 10 kΩ", r25:"10 kΩ", kenn:"B = 3435 K", use:"Heizung, Kühlschrank, Waschmaschine", R:ntcR(10000, 3435), col:"#e08a00", on:true },
-    { typ:"NTC", name:"Temperaturfühler 100 kΩ", r25:"100 kΩ", kenn:"B = 4250 K", use:"3D-Drucker (heiße Düse)", R:ntcR(100000, 4250), col:"#a0306a", on:false },
-    { typ:"NTC", name:"Einschaltstrombegrenzer", r25:"5 Ω", kenn:"B = 2900 K", use:"Netzteile: kalt bremst er den Stromstoß beim Einschalten", R:ntcR(5, 2900), col:"#7a3d0c", on:false },
+    { typ:"NTC", name:"Temperaturfühler 100 kΩ", r25:"100 kΩ", kenn:"B = 4250 K", use:"3D-Drucker (Düse)", R:ntcR(100000, 4250), col:"#a0306a", on:false },
+    { typ:"NTC", name:"Einschaltstrombegrenzer", r25:"5 Ω", kenn:"B = 2900 K", use:"Netzteile: bei niedriger Temperatur bremst er den Stromstoß beim Einschalten", R:ntcR(5, 2900), col:"#7a3d0c", on:false },
     { typ:"PTC", name:"Kaltleiter aus dieser Simulation", r25:"100 Ω", kenn:"Schalttemp. 60 °C", use:"Übungsbauteil", R:ptcR(100, 60, 0.1, 5), col:"#1f6fb2", on:true },
     { typ:"PTC", name:"Überlastschutz (Keramik)", r25:"25 Ω", kenn:"Schalttemp. 80 °C", use:"Schutz von Motoren und Trafos vor zu großem Strom", R:ptcR(25, 80, 0.08, 4), col:"#0a8fa3", on:true },
     { typ:"PTC", name:"Motorschutz-Fühler", r25:"100 Ω", kenn:"Schalttemp. 120 °C", use:"In der Motorwicklung: meldet Überhitzung", R:ptcR(100, 120, 0.15, 4.5), col:"#3b3fb6", on:false },
@@ -957,19 +957,19 @@
     const air = S.env === "air", ui = S.dia === "ui";
     let t = "";
     if (S.mode === "list") {
-      $("expl").innerHTML = "<b>Verschiedene Bauteile im Vergleich.</b> <b>NTC</b> (<i>Negative Temperature Coefficient</i>): Die Kurve fällt, wärmer bedeutet kleinerer Widerstand. " +
+      $("expl").innerHTML = "<b>Verschiedene Bauteile im Vergleich.</b> <b>NTC</b> (<i>Negative Temperature Coefficient</i>): Die Kurve fällt, höhere Temperatur bedeutet kleinerer Widerstand. " +
         "<b>PTC</b> (<i>Positive Temperature Coefficient</i>): Die Kurve bleibt erst flach und steigt ab der Schalttemperatur steil an. " +
         "<b>Metall</b> (gestrichelt): Auch Metalle sind Kaltleiter, ihr Widerstand steigt aber nur langsam und gleichmäßig. " +
         "Tippe eine Zeile an, um ihre Kurve ein- oder auszublenden. Mit dem Regler liest du die Widerstände bei einer Temperatur ab.";
       return;
     }
-    const ntc = "<b>Heißleiter (NTC):</b> NTC steht für <i>Negative Temperature Coefficient</i>, also negativer Temperaturkoeffizient: Steigt die Temperatur, sinkt der Widerstand. Je <b>wärmer</b> er ist, desto <b>kleiner</b> ist sein Widerstand. Heiß leitet er also besser.";
-    const ptc = "<b>Kaltleiter (PTC):</b> PTC steht für <i>Positive Temperature Coefficient</i>, also positiver Temperaturkoeffizient: Steigt die Temperatur, steigt der Widerstand. Kalt leitet er gut. Bis etwa 60 °C ändert sich sein Widerstand kaum, darüber wird er sehr schnell <b>sehr groß</b>.";
+    const ntc = "<b>Heißleiter (NTC):</b> NTC steht für <i>Negative Temperature Coefficient</i>, also negativer Temperaturkoeffizient: Steigt die Temperatur, sinkt der Widerstand. Je <b>höher</b> seine Temperatur ist, desto <b>kleiner</b> ist sein Widerstand. Bei hoher Temperatur leitet er also besser, daher der Name Heißleiter.";
+    const ptc = "<b>Kaltleiter (PTC):</b> PTC steht für <i>Positive Temperature Coefficient</i>, also positiver Temperaturkoeffizient: Steigt die Temperatur, steigt der Widerstand. Bei niedriger Temperatur leitet er gut, daher der Name Kaltleiter. Bis etwa 60 °C ändert sich sein Widerstand kaum, darüber wird er sehr schnell <b>sehr groß</b>.";
     if (S.mode === "ntc") t = ntc; else if (S.mode === "ptc") t = ptc;
     else t = "NTC = <i>Negative Temperature Coefficient</i>, PTC = <i>Positive Temperature Coefficient</i>. Beide stecken im selben Wasser. Jeder hat sein eigenes Netzgerät, beide sind immer auf dieselbe Spannung eingestellt. Beim Erwärmen wird der Widerstand des <b class='n'>Heißleiters</b> kleiner, der des <b class='p'>Kaltleiters</b> größer.";
     if (ui && !air) t += " <br>Im Wasserbad bleibt die Temperatur fest. Dann gilt I ~ U: Die U-I-Kennlinie ist eine <b>Gerade</b>. Je nach Wassertemperatur ist sie steiler oder flacher.";
     if (air) {
-      if (S.mode !== "ptc") t += " <br>In Luft erwärmt der Strom den Heißleiter. Bei größerer Spannung wird er wärmer, sein Widerstand sinkt: Die U-I-Kennlinie biegt sich <b>nach oben</b>.";
+      if (S.mode !== "ptc") t += " <br>In Luft erwärmt der Strom den Heißleiter. Bei größerer Spannung steigt seine Temperatur, sein Widerstand sinkt: Die U-I-Kennlinie biegt sich <b>nach oben</b>.";
       if (S.mode !== "ntc") t += " <br>In Luft erwärmt der Strom den Kaltleiter. Ab etwa 60 °C steigt sein Widerstand so stark, dass die Stromstärke trotz größerer Spannung <b>wieder sinkt</b>. So begrenzt er den Strom selbst.";
     }
     if (S.mode === "ntc") t += " <br><i>Verwendung:</i> Temperaturfühler (z. B. im Fieberthermometer), Schutz gegen hohen Einschaltstrom.";

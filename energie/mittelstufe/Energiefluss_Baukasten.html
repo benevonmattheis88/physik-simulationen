@@ -306,7 +306,7 @@
       <label class="chk" style="font-weight:700"><input id="cbExp" type="checkbox">Expertenmodus</label>
       <div class="small" style="margin-top:-.3rem">alle Träger, Umlader, Quellen und Speicher; strenger prüfen</div>
       <div class="checks">
-        <label><input id="cbAbw" type="checkbox">Abwärme verlangen</label>
+        <label><input id="cbAbw" type="checkbox">Abgegebene Entropie verlangen</label>
         <label class="nurexp"><input id="cbGas" type="checkbox">Abgase</label>
         <label><input id="cbEta" type="checkbox">Wirkungsgrad</label>
         <label class="hidden"><input id="cbAnim" type="checkbox" checked>Animation</label>
@@ -330,7 +330,7 @@
         <b>Farben nach KPK:</b> Energiepfeile grün, Trägerpfeile gelb, Energieumlader rot. Die Breite der Energiepfeile ist proportional zur Energiestromstärke (fester Maßstab, oben links angezeigt). Der Maßstab gilt für das ganze Diagramm.<br><br>
         <b>Prüfen:</b> Geprüft wird erst auf Knopfdruck: Energiebilanz an jedem Umlader, ob zu jedem Energiepfeil ein Trägerpfeil gehört und zu jedem Trägerpfeil ein Energiepfeil (gleicher Anfang, gleiches Ende; ein Träger mit Erhaltungsgröße darf ohne eigenen Energiepfeil wieder aus einem Umlader hinausgeführt werden), ob Träger mit Erhaltungsgröße (Elektrizität, Drehimpuls, Impuls, Wasser, Luft, Öl) geschlossen oder wieder hinausgeführt sind, ob die Träger zum Umlader passen, ob die Energie in dieselbe Richtung fließt wie ihr Träger, ob ein Umlader wirklich umlädt (anderer Träger hinaus als hinein), ob Entropie nirgends verschwindet und ob Energie nicht ins Leere geht. Mit dem Schalter „Trägerstromstärke“ trägt man am Trägerpfeil Stromstärke und Antrieb ein (z. B. I und U), geprüft wird P = U·I, P = ω·M, P = v·F, P = T·I<sub>S</sub> bzw. P = Δp·I<sub>V</sub>. Bei Aufgaben wird zusätzlich mit einer Musterlösung verglichen. Die Musterlösung ist ein Vorschlag, andere sinnvolle Lösungen sind möglich.<br><br>
         <b>Standard- und Expertenmodus:</b> Im Standardmodus gibt es nur die Träger Elektrizität, Bewegung (Drehimpuls und Impuls zusammen), Entropie, Licht, bewegtes Wasser, bewegte Luft und Nahrung (für die Pflanze) und eine kleinere Auswahl an Umladern. Sonne, Steckdose und Batterie stehen als gewöhnliche Kästchen in den Gruppen. Ein Diagramm darf ein Ausschnitt sein (Pfeile von außen und nach außen), die Energiebilanz an jedem Umlader muss aber stimmen. Der Expertenmodus zeigt alle Träger, Umlader, Quellen, Speicher und Empfänger und prüft strenger. Direktlink: …/Energiefluss_Baukasten.html?modus=experte bzw. ?modus=standard.<br><br>
-        <b>Vereinfachungen:</b> Schall und Funkwellen sind hier eigene Träger (genau genommen sind Schall Impuls und Funkwellen Licht). „Warmes Wasser“ als Träger ist eine Vereinfachung, nach KPK trägt die Entropie die Energie und das Wasser transportiert sie nur. Stoffliche Träger (Brennstoff, Nahrung, Wasserstoff) werden umgewandelt und deshalb offen gezeichnet. Beim Antriebsrad wird nicht gezeigt, woher der Impuls kommt (aus der Erde). Die Zahlenwerte in den Aufgaben sind gerundete Beispielwerte.
+        <b>Vereinfachungen:</b> Schall und Funkwellen sind hier eigene Träger (genau genommen sind Schall Impuls und Funkwellen Licht). „Heizungswasser“ als Träger ist eine Vereinfachung, nach KPK trägt die Entropie die Energie und das Wasser transportiert sie nur. Stoffliche Träger (Brennstoff, Nahrung, Wasserstoff) werden umgewandelt und deshalb offen gezeichnet. Beim Antriebsrad wird nicht gezeigt, woher der Impuls kommt (aus der Erde). Die Zahlenwerte in den Aufgaben sind gerundete Beispielwerte.
         </div>
       </details>
     </div>
@@ -364,8 +364,8 @@
   // e = Erhaltungsgröße (geschlossen zeichnen oder wieder hinausführen)
   const CAR = {
     el:{n:"Elektrizität", e:1}, bew:{n:"Bewegung", e:1, p:"Bewegung (Drehimpuls, Impuls)"}, dreh:{n:"Drehimpuls", e:1}, imp:{n:"Impuls", e:1},
-    ent:{n:"Entropie", e:0, p:"Entropie (Wärme)"}, licht:{n:"Licht", e:0}, funk:{n:"Funkwellen", e:0, p:"Funk-/Mikrowellen"},
-    schall:{n:"Schall", e:0}, wasser:{n:"Wasser", e:1, s:"bewegtes Wasser"}, wwasser:{n:"warmes Wasser", e:1}, luft:{n:"Luft", e:1, s:"bewegte Luft"},
+    ent:{n:"Entropie", e:0, p:"Entropie"}, licht:{n:"Licht", e:0}, funk:{n:"Funkwellen", e:0, p:"Funk-/Mikrowellen"},
+    schall:{n:"Schall", e:0}, wasser:{n:"Wasser", e:1, s:"bewegtes Wasser"}, wwasser:{n:"Heizungswasser", e:1}, luft:{n:"Luft", e:1, s:"bewegte Luft"},
     oel:{n:"Hydrauliköl", e:1}, brenn:{n:"Brennstoff + Sauerstoff", e:0}, nahrung:{n:"Nahrung + Sauerstoff", e:0},
     h2:{n:"Wasserstoff + Sauerstoff", e:0}, kern:{n:"Kernbrennstoff", e:0}, eigen:{n:"eigener Träger", e:0}
   };
@@ -424,7 +424,7 @@
     ["Sonne","quelle",["licht"]], ["Steckdose","quelle",["el"],"Elektrizitätswerk"], ["Batterie","quelle",["el"]],
     ["Akku","speicher",["el"]], ["Stausee","speicher",["wasser"],"Pumpspeicherwerk"], ["Schwungrad","speicher",["dreh"]],
     ["Feder","speicher",["imp"],"Gummiband"], ["Tank","speicher",["brenn"],"Benzin, Gas, Öl"], ["Druckluftflasche","speicher",["luft"]],
-    ["Wärmespeicher","speicher",["ent"]], ["Fahrzeug","speicher",["imp"],"speichert Impuls und Energie"], ["Umgebung","empf",["ent"],"Luft, Erdboden"], ["Haushalte","empf",["el"],"Stadt"], ["Weltall","empf",["licht"]]
+    ["Pufferspeicher","speicher",["ent"]], ["Fahrzeug","speicher",["imp"],"speichert Impuls und Energie"], ["Umgebung","empf",["ent"],"Luft, Erdboden"], ["Haushalte","empf",["el"],"Stadt"], ["Weltall","empf",["licht"]]
   ];
   const KIND = { u:"", quelle:"Quelle", speicher:"Speicher", empf:"Empfänger" };
   const SPEC = {};
@@ -447,7 +447,7 @@
       ["Propeller",["bew"],["luft","wasser","ent"],"auch Schiffsschraube"], ["Luftpumpe",["bew"],["luft","ent"]]
     ]],
     ["Wasser und Luft", [
-      ["Wasserturbine",["wasser"],["bew","ent"],"Wasserrad"], ["Windrad",["luft"],["bew","ent"]], ["Heizkörper",["wasser"],["ent"],"warmes Wasser hinein"]
+      ["Wasserturbine",["wasser"],["bew","ent"],"Wasserrad"], ["Windrad",["luft"],["bew","ent"]], ["Heizkörper",["wasser"],["ent"],"Heizungswasser hinein"]
     ]],
     ["Entropie", [
       ["Thermogenerator",["ent"],["el","ent"]], ["Peltier-Element",["el","ent"],["el","ent"],"als Wärmepumpe oder Thermogenerator"]
@@ -512,7 +512,7 @@
          ["e",0,"g:b:0.7",[0,150],1,{abw:1}],["t","ent","g:b:0.3",[0,150],0,{abw:1}],
          ["e",0,"l:r:0.3",[190,0],4],["t","licht","l:r:0.72",[190,0]],
          ["e",0,"l:b:0.7",[0,150],7,{abw:1}],["t","ent","l:b:0.3",[0,150],0,{abw:1}]] },
-    { t:"Zentralheizung", scale:5000, txt:"Eine Ölheizung erwärmt über warmes Wasser einen Heizkörper, der das Zimmer heizt. Baue das Energieflussdiagramm vom Tank bis ins Zimmer.",
+    { t:"Zentralheizung", scale:5000, txt:"Eine Ölheizung erwärmt über Heizungswasser einen Heizkörper, der das Zimmer heizt. Baue das Energieflussdiagramm vom Tank bis ins Zimmer.",
       n:[["ta","Tank","speicher",150,320],["k","Heizkessel","u",460,320],["h","Heizkörper","u",790,320]],
       a:[["e",0,"ta:r:0.3","k:l:0.3",10000],["t","brenn","ta:r:0.75","k:l:0.75"],
          ["e",0,"k:r:0.3","h:l:0.3",9000],["t","wwasser","k:r:0.8","h:l:0.8",0,{r:1}],
@@ -550,7 +550,7 @@
          ["e",0,"mo:b:0.7",[0,150],0.5,{abw:1}],["t","ent","mo:b:0.3",[0,150],0,{abw:1}],
          ["e",0,"v:r:0.3",[180,0],1.2],["t","luft","v:r:0.72",[180,0]],
          ["e",0,"v:b:0.7",[0,150],0.3,{abw:1}],["t","ent","v:b:0.3",[0,150],0,{abw:1}]] },
-    { t:"Föhn", scale:500, txt:"Ein Föhn an der Steckdose bläst warme Luft. Baue das Energieflussdiagramm von der Steckdose bis zur Luft und zur Wärme.",
+    { t:"Föhn", scale:500, txt:"Ein Föhn an der Steckdose bläst Luft mit höherer Temperatur. Baue das Energieflussdiagramm von der Steckdose bis zu allem, was aus dem Föhn herauskommt.",
       n:[["s","Steckdose","quelle",300,320],["f","Föhn","u",650,320]],
       a:[["e",0,"s:r:0.3","f:l:0.3",2000],["t","el","s:r:0.8","f:l:0.8",0,{r:1}],
          ["e",0,"f:r:0.3",[200,0],100],["t","luft","f:r:0.72",[200,0]],
@@ -1327,12 +1327,12 @@
         if (cin.size && cout.size && [...cout].every(c => cin.has(c)) && !gleich)
           warn(nm + " gibt die Energie mit demselben Träger weiter, mit dem sie ankommt. Ein Energieumlader lädt die Energie auf einen anderen Träger um (Ausnahmen: Transformator, Getriebe).", [n.id]);
         if (o.abw && (pin > 0 || ins.length) && !(sp && !sp.raus.includes("ent")) && !T.some(t => t.c === "ent" && t.a.n === n.id))
-          warn("Bei " + nm + " fehlt die Abwärme (Trägerpfeil Entropie, der herauskommt).", [n.id]);
+          warn("Bei " + nm + " fehlt der Trägerpfeil Entropie, der herauskommt.", [n.id]);
         if (o.gas && EXP && T.some(t => t.c === "brenn" && t.b.n === n.id) && !D.arrows.some(a => a.k === "g" && a.a.n === n.id))
           warn("Bei " + nm + " fehlen die Abgase.", [n.id]);
       }
     }
-    if (bilanzHinweis) msgs.push(["warn", "Bei manchen Umladern fließt weniger Energie heraus als hinein. Das geht nur auf, wenn man die Abwärme mitzeichnet (Schalter „Abwärme verlangen“)."]);
+    if (bilanzHinweis) msgs.push(["warn", "Bei manchen Umladern fließt weniger Energie heraus als hinein. Das geht nur auf, wenn man auch die Energie mitzeichnet, die mit der Entropie abfließt (Schalter „Abgegebene Entropie verlangen“)."]);
     const res = msgs.length ? msgs : [["ok", "Alles stimmig! Keine Fehler gefunden."]];
     if (U.mode === "auf" && U.task != null) { const cmp = compare(); res.push(...cmp); sumRecord(!msgs.some(m => m[0] === "err") && cmp[0][0] === "ok"); }
     show(res, flags);
@@ -1732,7 +1732,7 @@
   <li>Im Standardmodus fasst der Träger „Bewegung“ Drehimpuls und Impuls zusammen. Physikalisch ist „Bewegung“ keine eigene Größe: Bei Drehungen (Welle, Rad) trägt der Drehimpuls die Energie, bei geradliniger Bewegung der Impuls. Der Expertenmodus unterscheidet beides.</li>
   <li>Im Standardmodus darf ein Diagramm ein Ausschnitt sein: Pfeile dürfen von außen kommen und nach außen gehen. In Wirklichkeit ist die Energiekette länger.</li>
   <li>Schall und Funkwellen sind hier eigene Träger. Genau genommen trägt beim Schall der Impuls und bei Funkwellen das Licht (elektromagnetisches Feld) die Energie.</li>
-  <li>„Warmes Wasser“ als Träger ist eine Vereinfachung: Nach KPK trägt die Entropie die Energie, das Wasser transportiert sie nur.</li>
+  <li>„Heizungswasser“ als Träger ist eine Vereinfachung: Nach KPK trägt die Entropie die Energie, das Wasser transportiert sie nur.</li>
   <li>Stoffliche Träger (Brennstoff, Nahrung, Wasserstoff) werden umgewandelt und deshalb offen gezeichnet.</li>
   <li>Beim Antriebsrad wird nicht gezeigt, woher der Impuls kommt (aus der Erde).</li>
   <li>Die Zahlenwerte in den Aufgaben sind gerundete Beispielwerte. Die Musterlösung ist ein Vorschlag, andere sinnvolle Lösungen sind möglich.</li>

@@ -263,7 +263,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
           <div class="bar"><span>Gesamtimpuls nachher</span><div class="track"><div class="zero"></div><div class="fill pfill" id="bp1"></div></div><span class="val" id="vp1">–</span></div>
           <div class="bar"><span>E<sub>kin</sub> vorher</span><div class="track"><div class="fill efill" id="be0"></div></div><span class="val" id="ve0">–</span></div>
           <div class="bar"><span>E<sub>kin</sub> nachher</span><div class="track"><div class="fill efill" id="be1"></div></div><span class="val" id="ve1">–</span></div>
-          <div class="bar"><span>Wärme, Verformung</span><div class="track"><div class="fill wfill" id="bw1"></div></div><span class="val" id="vw1">–</span></div>
+          <div class="bar"><span>Innere Energie</span><div class="track"><div class="fill wfill" id="bw1"></div></div><span class="val" id="vw1">–</span></div>
         </div>
         <div class="summary">
           <span>Impulsänderung: <b id="sp">–</b></span>
@@ -391,7 +391,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
     const emax = Math.max(e0, 0.08);
     $("be0").style.left = "0"; $("be0").style.width = (e0 / emax * 100) + "%";
     $("be1").style.left = "0"; $("be1").style.width = (e1 / emax * 100) + "%";
-    // Energie bleibt erhalten: Was an Bewegungsenergie fehlt, steckt in Wärme und Verformung (Balken setzt dort an, wo E_kin endet)
+    // Energie bleibt erhalten: Was an Bewegungsenergie fehlt, steckt danach als innere Energie in den Wagen (Balken setzt dort an, wo E_kin endet)
     const ew = nz(e0 - e1);
     $("vw1").textContent = fmt(ew, 4) + " J";
     $("bw1").style.left = (e1 / emax * 100) + "%"; $("bw1").style.width = (ew / emax * 100) + "%";
@@ -615,7 +615,7 @@ td { font-family: var(--mono); font-size: 0.9rem; }
   <li>Die Stoßzahl k ist fest eingestellt und hängt nicht von der Geschwindigkeit ab.</li>
   <li>Ohne „Rollreibung“ rollen die Wagen reibungsfrei, Luftwiderstand gibt es nicht.</li>
   <li>Die Messung endet, sobald ein Wagen das Ende der Fahrbahn erreicht. Dort würde der Aufprall Impuls an die Erde abgeben.</li>
-  <li>Beim nicht elastischen Stoß geht die fehlende Bewegungsenergie in Wärme und Verformung über. Sie wird nicht weiter aufgeteilt.</li>
+  <li>Beim nicht elastischen Stoß steckt die fehlende Bewegungsenergie danach als innere Energie in den Wagen (Verformung, höhere Temperatur). Dabei wird Entropie erzeugt. Sie wird nicht weiter aufgeteilt.</li>
   <li>Jede graue Scheibe wiegt genau 0,25 kg.</li>
 </ul></template>
 <!-- KI-Hinweis: einheitlich in allen Simulationen, immer sichtbar unten rechts -->

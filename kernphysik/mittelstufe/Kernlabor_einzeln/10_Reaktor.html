@@ -1112,7 +1112,7 @@ const Fission = {
     <button class="btn" id="f_reset">Zurücksetzen</button>
     <h3>Spaltprodukte</h3>${seg('f_ch', [['r','zufällig'],['0','Ba + Kr'],['1','Xe + Sr'],['2','Cs + Rb'],['3','Te + Zr']], this.choice)}
     <div class="info" id="f_info">Ein langsames Neutron trifft einen Uran-235-Kern. Der Kern nimmt es auf, gerät ins Schwingen und zerplatzt in zwei mittelgroße Kerne. Dabei werden 2 oder 3 neue Neutronen frei und sehr viel Energie.</div>
-    <details><summary>Wie viel Energie?</summary><div>Bei einer einzigen Spaltung werden etwa <b>200 MeV</b> frei. Das ist etwa 50 Millionen Mal so viel wie beim Verbrennen eines Kohlenstoffatoms.<br>Die vollständige Spaltung von 1 kg Uran-235 liefert so viel Energie wie das Verbrennen von etwa <b>2800 Tonnen Steinkohle</b>.<br>Die Energie steckt vor allem in der Bewegung der beiden Bruchstücke. Sie werden im Material abgebremst, dabei wird es heiß.</div></details>
+    <details><summary>Wie viel Energie?</summary><div>Bei einer einzigen Spaltung werden etwa <b>200 MeV</b> frei. Das ist etwa 50 Millionen Mal so viel wie beim Verbrennen eines Kohlenstoffatoms.<br>Die vollständige Spaltung von 1 kg Uran-235 liefert so viel Energie wie das Verbrennen von etwa <b>2800 Tonnen Steinkohle</b>.<br>Die Energie steckt vor allem in der Bewegung der beiden Bruchstücke. Sie werden im Material abgebremst, dabei steigt seine Temperatur stark.</div></details>
     <details><summary>Die Bruchstücke</summary><div>Die Bruchstücke haben zu viele Neutronen. Sie sind deshalb radioaktiv (meist β⁻-Strahler) und bilden den gefährlichen Atommüll, z. B. Caesium-137 oder Strontium-90.</div></details>
     <details><summary>Warum Uran-235?</summary><div>Uran-235 lässt sich besonders gut von langsamen Neutronen spalten. Natürliches Uran besteht aber zu 99,3 % aus Uran-238. Uran-238 fängt langsame Neutronen meistens nur ein, ohne sich zu spalten.</div></details>`;
   },
@@ -1202,7 +1202,7 @@ const STEPS = [
   {t:'Einfang', d:1.8, txt:'Das Neutron wird vom Kern <b>eingefangen</b>. Es entsteht kurzzeitig der Zwischenkern <b>Uran-236</b>. Er ist instabil.'},
   {t:'Verformung', d:2.2, txt:'Der Zwischenkern gerät ins <b>Schwingen</b> und wird in die Länge gezogen, ähnlich wie ein schwingender Wassertropfen.'},
   {t:'Spaltung', d:1.4, txt:'Der Kern <b>zerplatzt</b> in zwei mittelschwere Bruchstücke, hier <b>Barium-144</b> und <b>Krypton-89</b>. Dabei werden <b>3 sehr schnelle Neutronen</b> frei (mehr als 10 000 km/s).'},
-  {t:'Abbremsen und Wärme', d:2.6, txt:'Die Bruchstücke sind positiv geladen und <b>stoßen sich ab</b>. Sie können nicht frei wegfliegen, sondern werden im Kristallgitter schnell <b>abgebremst</b>. Ihre Bewegungsenergie wird zu <b>Wärme</b>: Die Atome des Gitters schwingen stärker.'},
+  {t:'Abbremsen, Temperatur steigt', d:2.6, txt:'Die Bruchstücke sind positiv geladen und <b>stoßen sich ab</b>. Sie können nicht frei wegfliegen, sondern werden im Kristallgitter schnell <b>abgebremst</b>. Ihre Energie steckt danach im Gitter: Seine Atome schwingen stärker, die <b>Temperatur steigt</b>.'},
   {t:'Kettenreaktion und Zerfall', d:3.2, txt:'Ein Neutron wird abgebremst und fliegt auf den nächsten Uran-235-Kern zu. Es kann ihn spalten: <b>Kettenreaktion</b>. Die Bruchstücke sind <b>radioaktiv</b> und zerfallen weiter, meist durch β⁻-Strahlung.<br>Mit „Weiter zum Anfang“ zoomst du zum nächsten Kern: Für ihn beginnt alles wieder bei Schritt 1.'}
 ];
 const ease = t => t < .5 ? 2*t*t : 1 - 2*(1 - t)*(1 - t);
@@ -1225,7 +1225,7 @@ const Steps = {
     ${sw('a_slow', 'Zeitlupe', this.slow)}
     <div class="info big" id="a_txt"></div>
     <details><summary>Tipp für den Unterricht</summary><div>Ein Tippen auf das Bild geht ebenfalls einen Schritt weiter. Mit einer Tastatur gehen auch die Pfeiltasten.<br>Die Schritte entsprechen der Filmleiste auf dem Arbeitsblatt. Das Bild mit dem langgezogenen Kern und der Beschriftung „Uran-235“ passt nicht: Verformt wird erst der Zwischenkern Uran-236.</div></details>
-    <details><summary>Woher kommt die Energie?</summary><div>Die Bruchstücke sind zusammen etwas leichter als der Uran-236-Kern. Diese fehlende Masse ist als Energie frei geworden (E = m · c²), etwa <b>200 MeV</b> pro Spaltung. Den größten Teil nehmen die Bruchstücke als Bewegungsenergie mit. Beim Abbremsen im Gitter wird daraus Wärme.</div></details>
+    <details><summary>Woher kommt die Energie?</summary><div>Die Bruchstücke sind zusammen etwas leichter als der Uran-236-Kern. Diese fehlende Masse ist als Energie frei geworden (E = m · c²), etwa <b>200 MeV</b> pro Spaltung. Den größten Teil nehmen die Bruchstücke als Bewegungsenergie mit. Beim Abbremsen geht diese Energie auf das Gitter über, seine Temperatur steigt.</div></details>
     <details><summary>Was ist hier vereinfacht?</summary><div>• Atome und Kerne sind nicht maßstäblich. In Wirklichkeit ist ein Atom etwa 100 000-mal so groß wie sein Kern.<br>• Das Abbremsen der Neutronen geschieht in einem Kernkraftwerk vor allem im Wasser (Moderator), nicht im Brennstab.<br>• Statt Barium-144 und Krypton-89 können auch viele andere Bruchstücke entstehen, mit 2 oder 3 Neutronen.<br>• Die Bewegungen sind stark verlangsamt.</div></details>`;
   },
   bind(){
@@ -1271,7 +1271,7 @@ const Steps = {
       `${H_N()} + ${U5} → ${U6}<span class="small">Zwischenkern Uran-236</span>`,
       `${U6}<span class="small">instabil: schwingt und verformt sich</span>`,
       `${U6} → ${BA} + ${KR} + 3 ${H_N()}<span class="small">zwei Bruchstücke und drei schnelle Neutronen</span>`,
-      `${U6} → ${BA} + ${KR} + 3 ${H_N()} + Energie<span class="small">etwa 200 MeV, wird zu Wärme</span>`,
+      `${U6} → ${BA} + ${KR} + 3 ${H_N()} + Energie<span class="small">etwa 200 MeV, erhöht vor allem die Temperatur</span>`,
       `${BA} + ${KR} + 3 ${H_N()}<span class="small">Neutronen → weitere Spaltungen · Bruchstücke radioaktiv</span>`
     ][this.k]);
   },
@@ -1343,7 +1343,7 @@ const Steps = {
       const x = x0 + Math.sin(this.t*(9 + Math.abs(i)*1.3) + j)*amp*0.6, y = y0 + Math.cos(this.t*(8 + j*1.1) + i)*amp*0.6;
       ball(x, y, Math.max(3, s*0.55), h > 0.3 ? '#c98a5a' : '#6f7b8f', 0.45 + h*0.3);
     }
-    if (st.heat > 0){glow(g.cx, g.cy, W*0.45, `rgba(255,120,40,${0.12*st.heat})`); label('Wärme: Die Gitteratome schwingen stärker', g.cx, g.cy + g.R + 64, 15, `rgba(255,190,140,${Math.min(1, st.heat*1.5)})`, 'center', 700);}
+    if (st.heat > 0){glow(g.cx, g.cy, W*0.45, `rgba(255,120,40,${0.12*st.heat})`); label('Die Gitteratome schwingen stärker', g.cx, g.cy + g.R + 64, 15, `rgba(255,190,140,${Math.min(1, st.heat*1.5)})`, 'center', 700);}
     if (this.k === 0 || this.k === 1) label('Atome des Kristallgitters (nicht maßstäblich)', W - 12, H - 30, 12, '#8798b8', 'right');
     // weitere Urankerne
     const op = [[W*0.86, g.cy - H*0.3], [W*0.12, g.cy + H*0.3]];
@@ -1740,9 +1740,9 @@ const Reactor = {
     ${sw('r_src', 'Anfahr-Neutronenquelle', this.src)}
     <div class="legend"><span><i class="dot" style="background:#ff6a4d"></i>schnelles Neutron</span><span><i class="dot" style="background:#43a6ff"></i>langsames Neutron</span></div>
     <div class="info" id="r_msg"></div>
-    <details><summary>Wozu das Wasser?</summary><div>Uran-235 wird am besten von <b>langsamen</b> Neutronen gespalten. Bei der Spaltung entstehen aber schnelle Neutronen. Im Wasser stoßen sie viele Male mit Wasserstoffkernen zusammen und werden dabei langsam. Das Wasser heißt deshalb <b>Moderator</b> (Bremser). Gleichzeitig transportiert es die Wärme ab.</div></details>
+    <details><summary>Wozu das Wasser?</summary><div>Uran-235 wird am besten von <b>langsamen</b> Neutronen gespalten. Bei der Spaltung entstehen aber schnelle Neutronen. Im Wasser stoßen sie viele Male mit Wasserstoffkernen zusammen und werden dabei langsam. Das Wasser heißt deshalb <b>Moderator</b> (Bremser). Gleichzeitig transportiert es die Energie zusammen mit Entropie ab.</div></details>
     <details><summary>Wozu die Steuerstäbe?</summary><div>Steuerstäbe enthalten Bor oder Cadmium. Diese Stoffe schlucken langsame Neutronen. Fährt man die Stäbe weiter hinein, werden weniger Kerne gespalten und die Leistung sinkt. Fährt man sie heraus, steigt sie. Im Normalbetrieb wird so geregelt, dass jede Spaltung im Mittel genau eine neue Spaltung auslöst (k = 1).</div></details>
-    <details><summary>Reaktor und Bombe</summary><div>Im Reaktor ist das Uran nur zu 3 bis 5 % mit Uran-235 angereichert und die Kettenreaktion wird geregelt. Eine Kernexplosion wie bei einer Bombe ist damit nicht möglich. Fällt das Wasser weg, bricht die Kettenreaktion sogar ab. Die Bruchstücke strahlen aber weiter und erzeugen Wärme (Nachwärme). Diese muss auch nach dem Abschalten noch lange abgeführt werden, sonst kann der Kern schmelzen (Fukushima 2011).</div></details>
+    <details><summary>Reaktor und Bombe</summary><div>Im Reaktor ist das Uran nur zu 3 bis 5 % mit Uran-235 angereichert und die Kettenreaktion wird geregelt. Eine Kernexplosion wie bei einer Bombe ist damit nicht möglich. Fällt das Wasser weg, bricht die Kettenreaktion sogar ab. Die Bruchstücke strahlen aber weiter und geben dabei Energie ab (Nachwärme). Diese muss auch nach dem Abschalten noch lange abgeführt werden, sonst kann der Kern schmelzen (Fukushima 2011).</div></details>
     <details><summary>Modell und Grenzen</summary><div>Stark vereinfacht und verlangsamt. In echten Reaktoren werden einige Neutronen erst Sekunden später frei (verzögerte Neutronen). Nur dadurch lässt sich die Kettenreaktion so ruhig regeln.</div></details>`;
   },
   bind(){
