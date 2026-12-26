@@ -761,10 +761,11 @@
     ctx.save(); ctx.beginPath(); ctx.rect(gA.x, gA.y - 2, gA.w, gA.h + 2); ctx.clip();
     ctx.fillStyle = d3 ? "rgba(255,255,255,.07)" : "rgba(0,0,0,.05)"; ctx.fillRect(gA.x, gA.y, X(R) - gA.x, gA.h);
     const ra = Math.min(r1, r2), rb = Math.max(r1, r2);
-    // Fläche = Differenz der Lageenergie
+    // Fläche = Differenz der Lageenergie (nur bis zum rechten Bildrand zeichnen, sonst wird die Kurve zu grob)
+    const rs = Math.min(rb, rmax);
     ctx.fillStyle = p.W; ctx.beginPath(); ctx.moveTo(X(ra), YF(0));
-    for (let i = 0; i <= 80; i++) { const r = ra + (rb - ra) * i / 80; ctx.lineTo(X(r), YF(gm * m / r / r)); }
-    ctx.lineTo(X(rb), YF(0)); ctx.closePath(); ctx.fill();
+    for (let i = 0; i <= 80; i++) { const r = ra + (rs - ra) * i / 80; ctx.lineTo(X(r), YF(gm * m / r / r)); }
+    ctx.lineTo(X(rs), YF(0)); ctx.closePath(); ctx.fill();
     if ($("cbMgh").checked) {
       ctx.strokeStyle = p.mgh; ctx.lineWidth = 2; ctx.setLineDash([8, 6]);
       ctx.beginPath(); ctx.moveTo(X(R), YF(m * g0)); ctx.lineTo(gA.x + gA.w, YF(m * g0)); ctx.stroke();
@@ -776,7 +777,7 @@
     ctx.restore();
     txt(TF("F(r) = G·M·m/r²", "F(r)"), gA.x + gA.w - 4, gA.y + fz * 0.6, fz * 0.85, p.g, "right", true);
     if ($("cbMgh").checked) txt(TF("homogen: F = m·g_0", "homogenes Feld"), gA.x + gA.w - 4, Math.max(YF(m * g0) - fz * 0.7, gA.y + fz * 1.8), fz * 0.82, p.mgh, "right", true);
-    if (X(rb) - X(ra) > fz * 3.4) txt("ΔE_{pot}", (X(ra) + X(rb)) / 2, YF(0) - fz * 0.9, fz, d3 ? "#5fe07a" : "#2E7D32", "center", true);
+    if (X(rs) - X(ra) > fz * 3.4) txt("ΔE_{pot}", Math.min((X(ra) + X(rs)) / 2, X(ra) + fz * 3.5), YF(0) - fz * 0.9, fz, d3 ? "#5fe07a" : "#2E7D32", "center", true);
     // ----- E_pot(r)-Diagramm -----
     const inf = S.zero === "inf", Em = ax.E;
     const E = r => inf ? -gm * m / r : gm * m * (1 / R - 1 / r);
