@@ -309,7 +309,7 @@ body.big #title{font-size:17px}
     <li><b>Wechselspannung</b> (Knopf <b>~</b> am Netzgerät ein- und ausschalten, nicht bei Kennlinie, Draht und Aufgaben): Die Spannung ändert sich sinusförmig. Der Regler stellt den <b>Effektivwert</b> U<sub>eff</sub> ein wie bei einem echten Netzgerät; die Spitze ist Û = √2 · U<sub>eff</sub> (bei 12 V also etwa 17 V). Die Pole sind abwechselnd Plus- und Minuspol. Die feste Farbskala reicht dann von −17 V bis +17 V: negative Potenziale sind türkis, blau und violett, 0 V bleibt grün. Das Netzgerät ist dabei ideal (R<sub>i</sub> = 0).</li>
     <li><b>Zeitlupe und 50 Hz</b>: Mit f = 0,2 Hz bis 2 Hz pendeln die Ladungsträger sichtbar hin und her, die Messgeräte zeigen Momentanwerte (mit Vorzeichen), Lampen flackern im Takt der Leistung (zweimal pro Periode). Bei „50 Hz“ geht alles zu schnell fürs Auge: Lampen leuchten gleichmäßig, Ladungsträger zittern nur, die Farben werden grau und die Messgeräte zeigen Effektivwerte (~).</li>
     <li><b>Vereinfachungen bei Wechselspannung</b>: Die Ladungsträger pendeln in Wirklichkeit nur winzige Strecken (bei 50 Hz und 1 A in 1 mm² Kupfer etwa 0,3 µm, also unter einem Tausendstel Millimeter). Die Animation zeigt das stark vergrößert und verlangsamt; das Animationstempo vergrößert den Ausschlag. Der Glühdraht hat eine kleine Trägheit (etwa 0,06 s). Es gibt keine Spulen und Kondensatoren, Strom und Spannung sind deshalb nicht phasenverschoben. Ein Gleichstrommotor ruckelt in der Zeitlupe hin und her und bleibt bei 50 Hz stehen.</li>
-    <li><b>Lampen realistisch</b>: Der Glühdraht hat kalt etwa ein Zwölftel seines Betriebswiderstands, also gilt das ohmsche Gesetz für Lampen nicht.</li>
+    <li><b>Lampen realistisch</b>: Der Glühdraht hat bei Zimmertemperatur etwa ein Zwölftel seines Betriebswiderstands, also gilt das ohmsche Gesetz für Lampen nicht.</li>
     <li><b>Wasserkreis</b> (nach Plappert): Druck ≙ Potenzial, Druckunterschied ≙ Spannung, Wasserstrom ≙ Stromstärke, Engstelle ≙ Widerstand, Turbine ≙ Lampe, Pumpe ≙ Netzgerät. Die Steigrohre zeigen den Druck.</li>
     <li><b>Höhenmodell</b>: Höhe ≙ Potenzial. Das Netzgerät hebt die Ladung an, in den Bauteilen geht es bergab. Gezeigt wird die technische Stromrichtung.</li>
     <li><b>↻ Masche</b>: zeigt einen geschlossenen Weg. Die Summe der Anstiege ist gleich der Summe der Abfälle (Maschenregel).</li>
@@ -1626,7 +1626,7 @@ function drawEnergyPanel(){
   c.textBaseline='top'; c.fillText(fP(Pin),10,cy+wIn/2+4);
   // Netzgerät
   box(c,sx,cy,bxw,64,'Netzgerät',fP(Pin));
-  if(Pi>0.0005){ const w=Math.max(1.5,Pi*k); arrowV(c,sx,cy+32,cy+90,w,'rgba(220,38,38,.75)'); c.fillStyle='#7f1d1d'; c.font=fnt('600',11,'Arial'); c.textAlign='left'; c.textBaseline='top'; c.fillText('Entropie (Wärme) '+fP(Pi),sx+w/2+6,cy+60); }
+  if(Pi>0.0005){ const w=Math.max(1.5,Pi*k); arrowV(c,sx,cy+32,cy+90,w,'rgba(220,38,38,.75)'); c.fillStyle='#7f1d1d'; c.font=fnt('600',11,'Arial'); c.textAlign='left'; c.textBaseline='top'; c.fillText('Entropie '+fP(Pi),sx+w/2+6,cy+60); }
   // Verzweigung zu den Empfängern
   const rx=W*0.62, rbw=Math.min(90,W*0.19);
   let Pout=recv.reduce((a,r)=>a+r.P,0); const wTot=Math.max(1.5,Pout*k);
@@ -1648,7 +1648,7 @@ function drawEnergyPanel(){
   });
   // Maßstab
   c.fillStyle='rgba(234,88,12,.85)'; const w1=Math.max(1,k*1); c.fillRect(12,H-18-w1/2,26,w1); c.fillStyle='#5d6779'; c.font=fnt('500',11,'Arial'); c.textAlign='left'; c.textBaseline='middle'; c.fillText('≙ 1 W',42,H-18);
-  c.fillText('Wärme wird im KPK mit dem Träger Entropie dargestellt.',90,H-18);
+  c.fillText('Roter Pfeil: Energie mit dem Träger Entropie.',90,H-18);
 }
 function box(c,x,y,w,h,title,sub,name){
   c.fillStyle='#fff'; c.strokeStyle='#1d2433'; c.lineWidth=2; roundRect(c,x-w/2,y-h/2,w,h,8); c.fill(); c.stroke();
@@ -1749,7 +1749,7 @@ function drawKpkPanel(){
   c.strokeStyle=KPK.T; c.lineWidth=4; c.beginPath(); c.moveTo(lx,ly); c.lineTo(lx+22,ly); c.stroke(); c.fillStyle='#5d6779'; c.fillText('Träger',lx+28,ly);
   lx+=28+c.measureText('Träger').width+14;
   c.fillStyle=KPK.U; c.strokeStyle=KPK.Urand; c.lineWidth=2; roundRect(c,lx,ly-7,20,14,3); c.fill(); c.stroke(); c.fillStyle='#5d6779'; c.fillText('Energieumlader',lx+26,ly);
-  c.fillText('Wärme wird im KPK mit dem Träger Entropie dargestellt.',12,H-15);
+  c.fillText('Gelbe Linie „Entropie“: Diese Energie hat den Träger Entropie.',12,H-15);
 }
 function umlader(c,x,y,w,h,title,sub,name,ty){
   c.save(); c.shadowColor='rgba(127,29,29,.25)'; c.shadowBlur=6; c.shadowOffsetY=2;
@@ -2037,9 +2037,9 @@ function collectWarnings(){
       else if(c.kind==='Di') w.push({h:`${nm} ist zerstört: Der Strom war größer als 1 A. Ein Vorwiderstand begrenzt den Strom.`,b:'Neue Diode',f:()=>{c.burned=false;c.vd=0.5;solve();}});
       else w.push({h:`${nm} ist durchgebrannt: Die Spannung war zu hoch.`,b:'Neue Lampe',f:()=>{c.burned=false;c.Rl=null;solve();}}); }
     if(c.open||c.burned) continue;
-    if(c.kind==='R'&&(st.ac&&e.ac?e.ac.Pm:powerOf(e))>st.pmax) w.push({h:`${nm} wird sehr heiß (P über ${st.pmax} W).`});
-    if(c.kind==='D'&&c.T>250) w.push({h:`Der Draht ist ${nf(c.T,0)} °C heiß${c.T>500?' und glüht':''}. Sein Widerstand ist dadurch ${c.mat===2?'kaum':'deutlich'} größer.`});
-    if(c.kind==='Mo'&&c.block&&(st.ac&&e.ac?e.ac.Pm:powerOf(e))>2) w.push({h:`${nm} ist festgehalten: Ohne Drehung fehlt die Gegenspannung, der Strom ist groß und der Motor wird heiß.`}); }
+    if(c.kind==='R'&&(st.ac&&e.ac?e.ac.Pm:powerOf(e))>st.pmax) w.push({h:`${nm} erreicht eine sehr hohe Temperatur (P über ${st.pmax} W).`});
+    if(c.kind==='D'&&c.T>250) w.push({h:`Der Draht hat eine Temperatur von ${nf(c.T,0)} °C${c.T>500?' und glüht':''}. Sein Widerstand ist dadurch ${c.mat===2?'kaum':'deutlich'} größer.`});
+    if(c.kind==='Mo'&&c.block&&(st.ac&&e.ac?e.ac.Pm:powerOf(e))>2) w.push({h:`${nm} ist festgehalten: Ohne Drehung fehlt die Gegenspannung, der Strom ist groß und die Temperatur im Motor steigt stark.`}); }
   for(const m of S.meters){
     if(m.type==='A'&&m.mode==='parallel') w.push({t:'Amperemeter parallel angeschlossen: Es überbrückt den Abschnitt fast ohne Widerstand.',b:'Amperemeter entfernen',f:()=>removeMeter(m)});
     if(m.type==='V'&&m.mode==='series') w.push({t:'Voltmeter in Reihe eingebaut: Sein großer Widerstand unterbricht den Stromkreis fast.',b:'Voltmeter entfernen',f:()=>removeMeter(m)}); }
@@ -2326,7 +2326,7 @@ window.__setKind=setKind; window.__lab={st,get S(){return S;},solve,countParticl
   <li>Kabel sind zunächst ideal (0 Ω). Einen Kabelwiderstand kannst du unten einstellen.</li>
   <li>Das Netzgerät hat einen einstellbaren Innenwiderstand R<sub>i</sub> (zu Beginn 0 Ω) und eine Sicherung bei 5 A.</li>
   <li>Strommesser haben fast keinen Widerstand, Spannungsmesser 10 MΩ. Sie verändern den Stromkreis deshalb kaum.</li>
-  <li>Widerstände folgen dem ohmschen Gesetz, ihr Wert hängt nicht von der Temperatur ab. Glühlampen nur mit „Lampen realistisch“: Kalt haben sie etwa ein Zwölftel ihres Betriebswiderstands.</li>
+  <li>Widerstände folgen dem ohmschen Gesetz, ihr Wert hängt nicht von der Temperatur ab. Glühlampen nur mit „Lampen realistisch“: Bei Zimmertemperatur haben sie etwa ein Zwölftel ihres Betriebswiderstands.</li>
   <li>Die Ladungsträger sind in Wirklichkeit viel langsamer (Bruchteile eines Millimeters pro Sekunde). Ihr Tempo in der Animation zeigt nur, wie groß die Stromstärke ist.</li>
   <li>Diagramme der Messreihe haben feste Achsen: Spannung bis zur Höchstspannung, Stromstärke bzw. Widerstand bis zum gewählten Messbereich.</li>
   <li>Potenzialfarben mit fester Skala: 0 V (Erdung) ist grün, 12 V rot. In den Aufgaben reicht die Skala bis 30 V bzw. 240 V.</li>

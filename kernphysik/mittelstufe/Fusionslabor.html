@@ -892,7 +892,7 @@ const Reactor = {
     ${sw('r_field', 'Magnetfeld an', this.field)}
     <div class="info" id="r_info"></div>
     <div class="info" id="r_type_info"></div>
-    <details><summary>Wie funktioniert das?</summary><div>Ein Gas aus Deuterium und Tritium wird auf über 100 Millionen Grad erhitzt. Die Atome verlieren dabei ihre Elektronen, es entsteht ein <b>Plasma</b> aus geladenen Teilchen.<br>Kein Material hält diese Temperatur aus. Deshalb hält ein starkes <b>Magnetfeld</b> das Plasma von der Wand fern: Geladene Teilchen laufen auf Schraubenbahnen um die Feldlinien.<br>Die Neutronen aus der Fusion sind nicht geladen. Sie fliegen durch das Magnetfeld in die Wand und erhitzen sie. Mit dieser Wärme könnte man wie in anderen Kraftwerken Strom erzeugen.</div></details>
+    <details><summary>Wie funktioniert das?</summary><div>Ein Gas aus Deuterium und Tritium wird auf über 100 Millionen Grad erhitzt. Die Atome verlieren dabei ihre Elektronen, es entsteht ein <b>Plasma</b> aus geladenen Teilchen.<br>Kein Material hält diese Temperatur aus. Deshalb hält ein starkes <b>Magnetfeld</b> das Plasma von der Wand fern: Geladene Teilchen laufen auf Schraubenbahnen um die Feldlinien.<br>Die Neutronen aus der Fusion sind nicht geladen. Sie fliegen durch das Magnetfeld in die Wand, deren Temperatur dadurch steigt. Mit dieser Energie könnte man wie in anderen Kraftwerken Strom erzeugen.</div></details>
     <details><summary>Zündung</summary><div>Die Heliumkerne aus der Fusion bleiben im Plasma und heizen es weiter auf. Wenn das reicht, um alle Verluste auszugleichen, brennt das Plasma von selbst weiter, ohne Heizung. Das nennt man <b>Zündung</b>. Probiere es mit großer Dichte aus.<br>Q gibt an, wie viel mehr Fusionsleistung herauskommt, als man zum Heizen hineinsteckt. ITER soll Q = 10 erreichen.</div></details>
     <details><summary>Ist das gefährlich?</summary><div>Schaltest du das Magnetfeld ab, berührt das Plasma die Wand und kühlt in Sekundenbruchteilen ab. Die Fusion hört sofort auf. Eine Kettenreaktion wie bei der Kernspaltung gibt es nicht.<br>Tritium ist radioaktiv (Halbwertszeit 12,3 Jahre), und die Neutronen machen die Wand radioaktiv. Diese Strahlung klingt aber viel schneller ab als der Abfall aus Kernkraftwerken.</div></details>
     <details><summary>Was ist hier vereinfacht?</summary><div>• Gezeigt werden einige hundert Teilchen, in Wirklichkeit sind es etwa 10<sup>20</sup> pro Kubikmeter.<br>• Die Werte (840 m³ Plasma, Einschlusszeit 3 s) sind an ITER angelehnt. Die Rechnung ist eine einfache Energiebilanz.<br>• Ein echter Reaktor muss außerdem ständig Brennstoff nachfüllen und Helium abführen.<br>• Bisher liefert noch kein Fusionskraftwerk Strom ins Netz. ITER und Wendelstein 7-X sind Forschungsanlagen.</div></details>`;
@@ -939,7 +939,7 @@ const Reactor = {
     const Q = this.heat > 0 ? this.pf/this.heat : null;
     let st;
     if (!this.field && Tk < 1e6) st = 'Ohne Magnetfeld berührt das Plasma die Wand und kühlt sofort ab.';
-    else if (Tk < 3e6) st = this.heat ? 'Das Plasma wird aufgeheizt …' : 'Kein heißes Plasma. Stell die Heizung an.';
+    else if (Tk < 3e6) st = this.heat ? 'Das Plasma wird aufgeheizt …' : 'Die Temperatur ist noch zu niedrig. Stell die Heizung an.';
     else if (this.heat === 0 && this.pf > 50) st = '<span class="badge b-ok">gezündet</span> Das Plasma brennt von selbst.';
     else if (this.heat === 0) st = 'Das Plasma kühlt ab.';
     else st = 'Q = ' + (Q < 10 ? fmt(Q, 1) : fmtInt(Q));
@@ -1049,7 +1049,7 @@ const Compare = {
     <div class="info">Tippe auf eine Zeile der Tabelle, um sie hervorzuheben.</div>
     <div class="info" id="c_det"></div>
     <details><summary>Die Wasserstoffbombe</summary><div>In einer Wasserstoffbombe zündet zuerst eine Atombombe, die mit Kernspaltung arbeitet. Sie erzeugt für einen winzigen Moment Temperaturen und Drücke wie im Inneren eines Sterns. Dadurch verschmelzen Deuterium und Tritium, und es wird noch viel mehr Energie frei.<br>Wasserstoffbomben können hundert- bis tausendmal stärker sein als die Atombomben, die 1945 auf Hiroshima und Nagasaki abgeworfen wurden. Sie wurden ab 1952 getestet, im Krieg aber nie eingesetzt.<br>In einem Fusionsreaktor ist so eine Explosion nicht möglich: Dort ist nur sehr wenig Brennstoff gleichzeitig im Plasma, weniger als ein Gramm.</div></details>
-    <details><summary>Warum gibt es noch keine Fusionskraftwerke?</summary><div>Das Plasma muss über 100 Millionen Grad heiß sein und lange genug zusammengehalten werden. Das gelingt bisher nur für Sekunden bis Minuten, und meist steckt man mehr Energie hinein, als herauskommt. Außerdem müssen Wände entwickelt werden, die den Neutronenbeschuss lange aushalten.</div></details>`;
+    <details><summary>Warum gibt es noch keine Fusionskraftwerke?</summary><div>Das Plasma muss eine Temperatur von über 100 Millionen Grad haben und lange genug zusammengehalten werden. Das gelingt bisher nur für Sekunden bis Minuten, und meist steckt man mehr Energie hinein, als herauskommt. Außerdem müssen Wände entwickelt werden, die den Neutronenbeschuss lange aushalten.</div></details>`;
   },
   bind(){$('#c_go').onclick = () => {this.t = 0;}; this.detail();},
   enter(){
